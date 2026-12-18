@@ -9,4 +9,8 @@ read-only for this project. Core changes they need go into
 ## Status
 
 - Step 1, done: [map of the core edits CoA classes depend on](docs/core-map/README.md).
-- Step 2, next: class identity in the FTA core, the shared CoA class layer, then Barbarian end to end.
+- Step 2, in progress:
+  - done: class identity in the FTA core (AzerothCore_FTA `89d4d1e`): class IDs 10 and 12 to 32, `MAX_CLASSES` = 33,
+    stock-class fallbacks for per-class formulas, ammo/armor/shield rules, spell effects 165 to 198 (no handlers yet);
+    random playerbots stay on the stock classes.
+  - next: the shared CoA class layer and its hooks, then Barbarian end to end.
