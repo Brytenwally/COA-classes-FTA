@@ -1,0 +1,14 @@
+[worldserver]
+
+###################################################################################################
+# CONQUEST OF AZEROTH CLASSES
+#
+#    CoAClasses.Enable
+#        Description: Runs the Conquest of Azeroth class mechanics (spell changes, procs, resources).
+#                     Spell data changes are applied when spells load, so changing this needs a restart.
+#        Default:     1 - enabled
+#                     0 - disabled
+
+CoAClasses.Enable = 1
+
+###################################################################################################
