@@ -57,7 +57,7 @@ The edited upstream files, by area (`core-edits.csv` has every file):
 ### 1. Into AzerothCore_FTA (core edits)
 
 **Class identity**, needed before any class works:
-- `SharedDefines.h`: the class enum grows from 12 to 33 (`CLASS_HERO` = 10, CoA classes 12 to 32), `MAX_CLASSES`
+- `SharedDefines.h`: the class enum grows from 12 to 33 (CoA classes 12 to 32; CoA's Hero, 10, is not ported), `MAX_CLASSES`
   = 33, `IsAscensionClass()`, a base-class mapping (Barbarian counts as Rogue, Witch Doctor as Shaman, and so on),
   and class masks. Every array sized by `MAX_CLASSES` grows with it.
 - `DBCfmt.h` / `DBCStructure.h`: `SpellEntryfmt` reads two more columns (`StancesHigh` and `StancesNotHigh`, forms 33
@@ -120,7 +120,8 @@ progression and talent data, and the racial abilities.
    They are creature classes and player classes, so they can live side by side, but any code that reads a class
    number without checking whether the unit is a bot or a player will mix them up. NPCBots code needs an audit for
    that in step 2. `NpcBot.Enable = 0` now turns NPCBots off completely, as a fallback.
-3. **Class 10.** CoA uses 10 for `CLASS_HERO`, which FTA leaves unused.
+3. **Class 10.** CoA uses 10 for its classless Hero. FTA does not use Hero: class 10 stays an empty slot, character
+   creation refuses it, and the `AscensionHero*` files (22) are not ported.
 4. **Spell.dbc format.** The server's `Spell.dbc` must be CoA's, with the stance columns above. The server cannot run
    CoA spell data against the stock format.
 
