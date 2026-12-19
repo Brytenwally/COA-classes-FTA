@@ -114,7 +114,7 @@ class aura_ascension_templar_lifecycle : public AuraScript
         }
         if (id == 527272)
         {
-            GetTarget()->Mount(14584);
+            GetTarget()->Mount(TemplarMountDisplay);
             return;
         }
         if (id == 300513)
@@ -217,7 +217,7 @@ class aura_ascension_templar_lifecycle : public AuraScript
             GetTarget()->UpdateSpeed(MOVE_RUN, true);
         if (id == 527272)
         {
-            if (GetTarget()->GetMountID() == 14584)
+            if (GetTarget()->GetMountID() == TemplarMountDisplay)
                 GetTarget()->Dismount();
             GetTarget()->RemoveAurasDueToSpell(527270, GetCasterGUID());
         }

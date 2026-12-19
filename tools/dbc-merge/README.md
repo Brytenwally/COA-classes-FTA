@@ -12,7 +12,7 @@ ID for something else, the CoA row gets a new ID and every reference to it is re
 | `dbcmerge.py` | Builds the merged DBCs and the remap tables. Reads only; writes into the output folder. |
 | `verifymerge.py` | Checks a merge: FTA rows unchanged, no duplicate IDs, no new broken references. |
 | `fkscan.py` | Lists which columns look like references to which tables (used to check the reference map). |
-| `artpatch.py` | Packs CoA's icons and models for the merged rows into a second client patch. |
+| `artpatch.py` | Packs the art the classes use (icons, effects, sounds, form and summon models) into a second client patch. |
 | `buildpatch.py` | Packs the tables the merge changed into a client patch MPQ and checks it. |
 | `dbclib.py` | WDBC reader and writer used by the others. |
 | `mpqlib.py` | MPQ reader and writer (format 1 archives, zlib), checked against StormLib. |
@@ -53,11 +53,16 @@ python buildpatch.py "FTA/Data/dbc" merged/dbc patch-J.mpq --client-patch "FTA C
 
 Put `patch-J.mpq` in the client's `Data` folder. It must load after the client's own DBC patch.
 
-Then the art patch, from both clients' `Data` folders (it writes a `.files.tsv` and a `.missing.txt` next to
-the patch):
+For the classes' own creatures, list their CoA displays as seeds (`CreatureDisplayInfo <id>` per line,
+from CoA's world DB) and pass the file as a fifth argument to `dbcmerge.py`.
+
+Then the art patch. It reads the merge output and the module's numbers after the remap
+(`code_ids_mapped.txt`), and `--summons` takes the class creatures with their merged display IDs
+(`display`, `entry`, `name` columns, as in `docs/class-creatures.tsv`). `--entries-out` writes the
+creature entries the class spells summon, to look them up in CoA's world DB:
 
 ```bash
-python artpatch.py "FTA/Data/dbc" merged/dbc "FTA Client/Data" "CoA Client/Data" patch-K.mpq
+python artpatch.py merged code_ids_mapped.txt "FTA Client/Data" "CoA Client/Data" patch-K.mpq --summons class-creatures.tsv
 ```
 
 The merge is deterministic: the same inputs give the same files and the same new IDs. If the inputs

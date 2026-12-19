@@ -15,6 +15,9 @@ class AuraEffect;
 struct SpellModifier;
 namespace AscensionTemplar
 {
+// Templar's mount display: CoA display 14584, moved because FTA uses 14584 (docs/creature-display-remap.tsv).
+constexpr uint32 TemplarMountDisplay = 999440;
+
 struct TemplarState
 {
     EventMap cooldowns;

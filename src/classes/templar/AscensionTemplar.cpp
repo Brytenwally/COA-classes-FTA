@@ -373,7 +373,7 @@ void SpreadCondemn(Player* player, Unit* target)
 bool DivineSteed(Unit const* unit)
 {
     Aura const* aura = unit ? unit->GetAura(527272) : nullptr;
-    return aura && unit->IsMounted() && unit->GetMountID() == 14584 && Owner(aura->GetCaster());
+    return aura && unit->IsMounted() && unit->GetMountID() == TemplarMountDisplay && Owner(aura->GetCaster());
 }
 }
 

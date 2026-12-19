@@ -137,54 +137,93 @@ the module code; their 2,736 occurrences were checked one by one:
 - `ScalingBaseSpells` is searched with `std::lower_bound`; it was sorted again and now has a
   `static_assert` that it stays sorted.
 
-### Client patch
+### Sounds and creature displays
 
-`tools/dbc-merge/buildpatch.py` packs the merged DBCs into a patch MPQ. It takes only the 41 tables the
-merge changed; CoA's own tables (CharacterAdvancement, SpellCharges and the rest) stay server-only because
-the FTA client never reads them. Before writing, it checks that the FTA client's DBC patch (`Patch-I.mpq`)
-holds the same files the merge started from: it does, for all 41 tables, so the patch drops no client
-change.
+The merge also takes `SoundEntries` (with `SoundEntriesAdvanced`, `NPCSounds` and `CreatureSoundData`),
+`CreatureDisplayInfo`, `CreatureModelData` and `CreatureDisplayInfoExtra`, but only the CoA rows something imported points to:
+the sounds of the merged spell visuals, the displays of the CoA shapeshift forms, and seeds for the
+classes' own creatures. CoA's other creatures and sounds stay out. The same FTA-first rule applies.
 
-The result is `patch-J.mpq` (20.8 MB). It goes in the client's `Data` folder: it loads after FTA's
-`Patch-I.mpq`, and no later FTA patch holds these tables. The client also needs the class support that
-the modified client provides; the DBCs alone do not add classes to an unmodified `Wow.exe`.
+| Table | CoA rows added | Moved to new IDs |
+|---|---|---|
+| SoundEntries | 3,724 | 195 |
+| SoundEntriesAdvanced | 898 | 0 |
+| NPCSounds | 3 | 0 |
+| CreatureSoundData | 21 | 2 |
+| CreatureDisplayInfo | 140 | 36 |
+| CreatureModelData | 133 | 36 |
+| CreatureDisplayInfoExtra | 1 | 0 |
 
-### Art patch
+The creature seeds (`summon_seeds.txt`, one `CreatureDisplayInfo <id>` per line) came from CoA's world
+database (`creature_template_model`):
 
-`tools/dbc-merge/artpatch.py` builds `patch-K.mpq` with CoA's art for the merged rows. It starts from the
-spell icons (SpellIcon), spell effect models (SpellVisualEffectName) and talent backgrounds (TalentTab)
-of the rows FTA did not have, and follows each model's `.skin`, external `.anim`, texture and particle
-model files. A file the FTA client already has is never replaced; the rest comes from the CoA archive
-with the highest priority.
+- creatures the class spells summon, turn into or ride (effects 28 and 56, auras 56 and 78) with entries
+  above 45,000. Lower entries are Blizzard creatures that FTA's world DB already has, with FTA's displays;
+- creatures the module code summons: Tinker's spider bombs (226012, 840028), Cultist's contract creatures
+  (250043, 250044) and hallucination (840025), and the Knight of Xoroth warsteed (914505);
+- displays the code sets directly (Starcaller and Templar mounts, Venomancer's Spider Lord, Bloodmage's
+  worgen, Witch Doctor's Bwonsamdi, Pyromancer's draconic form, Barbarian's pet, Necromancer's corpses,
+  Cultist's Black Empire, Knight of Xoroth's flayed corpse).
+
+[`creature-display-remap.tsv`](creature-display-remap.tsv) lists the 36 displays that moved, and
+[`class-creatures.tsv`](class-creatures.tsv) lists the 222 class creature/display pairs with the display
+ID to use in FTA. Two of the code's displays moved, and the code now uses the new IDs: Starcaller's mount
+9991 is 999431, Templar's mount 14584 is 999440.
+
+Five class displays are humanoid NPC looks (`CreatureDisplayInfoExtra`). Four of them (Millhouse
+Manastorm, Skeletal Smith, Icebound and Gravebound Champion) are FTA's own display rows, so they keep
+FTA's look. Bloodmage's worgen form (142818) needs Extra row 500031, which FTA lacks: it is added, with
+its baked texture in the art patch. The Extra rows' equipment (ItemDisplayInfo) is not merged.
+
+The spell IDs are the same as before: the spell remap and the code map are unchanged.
+
+### Client patches
+
+`tools/dbc-merge/buildpatch.py` packs the merged DBCs into `patch-J.mpq` (48 tables, 26.0 MB). It takes
+only the tables the merge changed; CoA's own tables (CharacterAdvancement, SpellCharges and the rest) stay
+server-only because the FTA client never reads them. Before writing, it checks that the FTA client's DBC
+patch (`Patch-I.mpq`) holds the same files the merge started from: it does, so the patch drops no client
+change. The client also needs the class support that the modified client provides; the DBCs alone do not
+add classes to an unmodified `Wow.exe`.
+
+`tools/dbc-merge/artpatch.py` builds `patch-K.mpq` with the art the classes use, and nothing else:
+
+- the class spells: spells of the CoA class families (18-38), the spells classes 12-32 learn
+  (SkillLineAbility, SkillRaceClassInfo, their talents) and the CoA spells the module code names, then
+  every spell those trigger, apply or put on a form's action bar (26,214 spells);
+- their icons and visuals: SpellVisual, its kits and attached models, the effect models, and the sounds
+  of all of these;
+- the models of the classes' shapeshift forms, pets, summons and mounts (183 displays), with their
+  creature sounds.
+
+Each model brings its `.skin` views, external `.anim` sequences, textures and particle models. A file the
+FTA client already has is never replaced; the rest comes from the CoA archive with the highest priority.
 
 | | Files |
 |---|---|
-| Packed (682 MB) | 22,574 |
-| Already in the FTA client, left alone | 4,074 |
-| In neither client | 621 |
+| Packed (605 MB) | 16,505 |
+| Already in the FTA client, left alone | 9,800 |
+| In neither client | 396 |
 
-The packed files come mostly from CoA's `patch-N` (12,377, spell effects), `patch-I` (5,471, icons),
-`patch-WC2` (2,865), `patch-U` (834) and `patch-TA` (656). All 5,220 models are WotLK M2s (version 264).
-Every packed file was read back and matches its CoA source.
+By type: 7,114 textures and icons, 3,017 sounds, 2,842 models with 2,949 skins and 583 animations. All
+models are WotLK M2s (version 264). Most files come from CoA's `patch-N` (spell effects), `patch-O`
+(sounds), `patch-I` (icons) and `patch-WC2`. Every packed file was read back and matches its CoA source.
 
-The 621 missing files are CoA's own gaps: 432 models and 62 icons whose paths CoA's client does not
-have either (some with typos such as `.blp.blp`), about 25 models whose texture names are cut short in
-CoA's files, 73 `.anim` files, and the 16 talent backgrounds of 4 tabs (CoA draws talents with its own
-UI). `patch-K.mpq.missing.txt` lists each one with the row or model that asked for it.
+The 396 missing files are CoA's own gaps: mostly sounds (255, such as Bwonsamdi's voice lines) and
+animations (73) that CoA's client does not have either, and a few models, textures and talent
+backgrounds. `patch-K.mpq.missing.txt` lists each one with what asked for it.
 
-`patch-K.mpq` goes in the client's `Data` folder next to `patch-J.mpq`.
+Both patches go in the client's `Data` folder. They load after FTA's `Patch-I.mpq`.
 
 ### Still to do
 
-- Art the patch does not cover: sounds (SpellVisualKit names SoundEntries rows, which are not merged),
-  the models of CoA's summoned creatures and shapeshift forms (CreatureDisplayInfo, not merged) and the
-  621 files in neither client (`patch-K.mpq.missing.txt`).
 - Not merged yet: `SpellChainEffects` (packed records with a string; no shared IDs, so it can be appended)
   and CoA's HD tables.
 - World DB rows that name spells (`spell_ranks`, `spell_proc`, `spell_bonus_data`, trainers,
   `playercreateinfo_spell`, ...) need the same remap when they are imported. FTA's `spell_dbc` table must
   also be checked for IDs in 691000 to 693658.
-- The CoA creatures the classes summon (entries 50036, 500360, 500464, ...) must exist in FTA's world DB,
-  and their entries checked against FTA's own creatures.
+- The CoA creatures the classes summon must exist in FTA's world DB, and their entries checked against
+  FTA's own creatures. [`class-creatures.tsv`](class-creatures.tsv) has each one with the display ID to
+  put in `creature_template_model`.
 - CoA's spell IDs go up to 13,977,920. The server and the client size their spell lookup tables by the
   highest ID (about 112 MB of pointers on a 64-bit server).

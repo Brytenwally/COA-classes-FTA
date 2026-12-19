@@ -28,7 +28,8 @@ struct ClassMount
     uint32 AuraId;
     uint32 DisplayId;
 };
-constexpr std::array<ClassMount, 2> ClassMounts = {{{524643, 704772, 9991}, {525075, 707752, 141231}}};
+// Display 999431 is CoA display 9991, moved because FTA uses 9991 (docs/creature-display-remap.tsv).
+constexpr std::array<ClassMount, 2> ClassMounts = {{{524643, 704772, 999431}, {525075, 707752, 141231}}};
 }
 bool CanLearnMount(Player const* player, uint32 spellId)
 {

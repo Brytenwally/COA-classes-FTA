@@ -1,10 +1,11 @@
 """Merge the CoA class DBC data into FTA's DBCs.
 
-Usage: python dbcmerge.py FTA_DBC_DIR COA_DBC_DIR CODE_IDS_FILE OUT_DIR
+Usage: python dbcmerge.py FTA_DBC_DIR COA_DBC_DIR CODE_IDS_FILE OUT_DIR [SEEDS_FILE]
 
 CODE_IDS_FILE lists the numbers that appear in the module code (whitespace separated); CoA spells
 among them are always imported. OUT_DIR receives dbc/ (the merged tables), remap/ (the new IDs)
-and summary.txt. Nothing is written into the FTA or CoA folders.
+and summary.txt. Nothing is written into the FTA or CoA folders. SEEDS_FILE lists extra CoA rows to
+import, one "Table id" per line (the creature displays of the classes' summons, from CoA's world DB).
 
 The rule (from the project owner): FTA IDs have precedence. A CoA row whose ID is free in FTA keeps
 its ID. A CoA row whose ID FTA already uses for something else gets a NEW ID, and every reference
@@ -18,6 +19,8 @@ Kinds of tables:
              Spell rows with the same name as FTA's row count as the same spell: FTA's row is used.
   class    - only CoA rows for classes 12-32 are imported (class masks are cut to those classes).
   gt       - per-class game tables: the CoA blocks for classes 12-32 are appended to FTA's.
+  referenced - sounds and creature displays: a CoA row comes in only when an imported row (or a seed)
+             references it, under the generic rules. CoA's other creatures and sounds stay out.
   coa_only - tables FTA does not have: copied whole, spell references rewritten in place.
 """
 import os
@@ -51,10 +54,15 @@ KNOWN_STRING_COLS = {
     "SpellFocusObject": _loc(1),
     "SpellRange": _loc(6, 23),
     "SpellDescriptionVariables": {1},
+    "SoundEntries": {2, 23} | set(range(3, 13)),
+    "SoundEntriesAdvanced": {23},
+    "CreatureDisplayInfo": {6, 7, 8, 9},
+    "CreatureModelData": {2},
+    "CreatureDisplayInfoExtra": {20},
 }
 NO_STRINGS = """SpellVisual SpellVisualKit SpellVisualKitModelAttach SpellMissile SpellDuration SpellRadius SpellCastTimes
 SpellCategory SpellRuneCost SpellDifficulty SummonProperties OverrideSpellData SkillLineAbility SkillRaceClassInfo
-Talent""".split()
+Talent CreatureSoundData NPCSounds""".split()
 for _n in NO_STRINGS:
     KNOWN_STRING_COLS[_n] = set()
 SPELL_STRING_COLS = KNOWN_STRING_COLS["Spell"]
@@ -68,8 +76,16 @@ STATIC_REFS = {
               232: "SpellDescriptionVariables", 233: "SpellDifficulty"},
     "SpellDifficulty": {1: "Spell", 2: "Spell", 3: "Spell", 4: "Spell"},
     "SpellVisual": {**{c: "SpellVisualKit" for c in (1, 2, 3, 4, 5, 6, 14, 15, 22, 23, 24, 25)},
-                    8: "SpellVisualEffectName", 21: "SpellMissileMotion"},
-    "SpellVisualKit": {c: "SpellVisualEffectName" for c in range(3, 15)},
+                    8: "SpellVisualEffectName", 11: "SoundEntries", 12: "SoundEntries", 21: "SpellMissileMotion"},
+    "SpellVisualKit": {**{c: "SpellVisualEffectName" for c in range(3, 15)}, 15: "SoundEntries"},
+    "SoundEntries": {29: "SoundEntriesAdvanced"},
+    "SoundEntriesAdvanced": {1: "SoundEntries"},
+    "NPCSounds": {c: "SoundEntries" for c in range(1, 5)},
+    "CreatureSoundData": {**{c: "SoundEntries" for c in (*range(1, 23), 24, *range(26, 31), *range(33, 37))},
+                          23: "NPCSounds", 37: "CreatureSoundData"},
+    "CreatureDisplayInfo": {1: "CreatureModelData", 2: "CreatureSoundData", 3: "CreatureDisplayInfoExtra",
+                            12: "NPCSounds"},
+    "CreatureModelData": {13: "CreatureSoundData"},
     "SpellVisualKitModelAttach": {1: "SpellVisualKit", 2: "SpellVisualEffectName"},
     "SpellItemEnchantment": {34: "SpellItemEnchantmentCondition"},
     "SkillLine": {37: "SpellIcon"},
@@ -77,7 +93,7 @@ STATIC_REFS = {
     # col 1 (tab) is remapped when the talents are imported, with their tab
     "Talent": {**{c: "Spell" for c in range(4, 13)}, 13: "Talent", 14: "Talent", 15: "Talent"},
     "CreatureFamily": {5: "SkillLine", 6: "SkillLine"},
-    "SpellShapeshiftForm": {c: "Spell" for c in range(27, 35)},
+    "SpellShapeshiftForm": {**{c: "CreatureDisplayInfo" for c in range(23, 27)}, **{c: "Spell" for c in range(27, 35)}},
     "OverrideSpellData": {c: "Spell" for c in range(1, 11)},
     "SkillLineAbility": {1: "SkillLine", 2: "Spell", 8: "Spell"},
     "SkillRaceClassInfo": {1: "SkillLine"},
@@ -138,6 +154,8 @@ GENERIC = """Spell SpellIcon SpellVisual SpellVisualKit SpellVisualEffectName Sp
 SpellMissileMotion SpellDuration SpellRange SpellRadius SpellCastTimes SpellCategory SpellRuneCost SpellDifficulty
 SpellFocusObject SpellItemEnchantment SpellItemEnchantmentCondition SummonProperties SpellShapeshiftForm
 SpellDescriptionVariables CreatureFamily SkillLine OverrideSpellData""".split()
+REFERENCED = """SoundEntries SoundEntriesAdvanced NPCSounds CreatureSoundData CreatureDisplayInfo
+CreatureModelData CreatureDisplayInfoExtra""".split()
 CLASS = "ChrClasses CharBaseInfo CharStartOutfit SkillRaceClassInfo SkillLineAbility TalentTab Talent".split()
 GT = """gtChanceToMeleeCrit gtChanceToMeleeCritBase gtChanceToSpellCrit gtChanceToSpellCritBase gtOCTClassCombatRatingScalar
 gtOCTRegenHP gtOCTRegenMP gtRegenHPPerSpt gtRegenMPPerSpt""".split()
@@ -249,12 +267,13 @@ class Table:
 def main():
     global FTA_DIR, COA_DIR, DBC_OUT
     FTA_DIR, COA_DIR, code_ids_file, out = sys.argv[1:5]
+    seeds_file = sys.argv[5] if len(sys.argv) > 5 else None
     DBC_OUT = os.path.join(out, "dbc")
     remap_out = os.path.join(out, "remap")
     os.makedirs(DBC_OUT, exist_ok=True)
     os.makedirs(remap_out, exist_ok=True)
 
-    tables = {n: Table(n) for n in GENERIC + CLASS + GT}
+    tables = {n: Table(n) for n in GENERIC + REFERENCED + CLASS + GT}
     print("loaded", len(tables), "tables")
 
     # ------------------------------------------------------------ closure
@@ -379,6 +398,14 @@ def main():
         if 18 <= row[208] <= 38 or (cid >= 100000 and cid in code_ids):
             resolve("Spell", cid)
     drain()
+
+    #    seeds: extra CoA rows named on the command line (creature displays of the classes' summons)
+    if seeds_file:
+        for line in open(seeds_file):
+            parts = line.split()
+            if len(parts) == 2 and parts[1].isdigit():
+                resolve(parts[0], int(parts[1]))
+        drain()
 
     # 5) children of imported parents
     for n, (pcol, parent) in CHILD_OF.items():

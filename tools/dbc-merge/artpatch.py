@@ -1,16 +1,28 @@
-"""Builds the client patch with CoA's art for the merged DBC rows.
+"""Builds the client art patch for the CoA classes (12-32).
 
-    python artpatch.py <FTA server dbc> <merged dbc> <FTA client Data> <CoA client Data> <out.mpq>
+    python artpatch.py <merge out folder> <code_ids.txt> <FTA client Data> <CoA client Data> <out.mpq>
+                       [--summons <summon_displays.tsv>] [--entries-out <file>]
 
-It starts from the files the merged rows name and the FTA server rows do not: spell icons (SpellIcon),
-spell effect models (SpellVisualEffectName) and talent tab backgrounds (TalentTab). Each model brings its
-own files: .skin views, external .anim sequences, its textures and the models its particles use.
+It packs only what the classes use, never art for the rest of CoA:
 
-A file the FTA client already has is left alone (FTA's copy wins). Every other file is taken from the CoA
-client archive that the CoA client itself would load it from, the one with the highest priority.
+* their spells: spells of the CoA class families (18-38), spells the classes learn (SkillLineAbility and
+  SkillRaceClassInfo of classes 12-32, their talents) and CoA spells the module code names, then every
+  spell those trigger, apply or put on a form's action bar;
+* the icons and visuals of those spells: SpellVisual, its kits and their attached models, the effect
+  models, and the sounds of all of these (SoundEntries);
+* the models of the classes' shapeshift forms (SpellShapeshiftForm displays) and of their pets and
+  summons (--summons: the merged CreatureDisplayInfo IDs of the creatures, with their entries), with the
+  creatures' sounds.
 
-Next to the patch it writes <out>.missing.txt (files neither client has, and who asked for them) and
-<out>.files.tsv (each packed file and the CoA archive it came from).
+Each model brings its .skin views, external .anim sequences, textures and particle models. A file the FTA
+client already has is left alone (FTA's copy wins); the rest comes from the CoA archive with the highest
+priority.
+
+--entries-out writes the creature entries the class spells summon, turn into or ride (one per line), to
+look up their displays in CoA's world database.
+
+Next to the patch it writes <out>.files.tsv (each packed file and its CoA archive) and <out>.missing.txt
+(files neither client has, and what asked for them).
 """
 
 import os
@@ -20,33 +32,35 @@ from collections import Counter
 
 from mpqlib import MpqReader, MpqWriter
 
-
-def dbc_rows(path):
-    data = open(path, "rb").read()
-    _, count, fields, size, _ = struct.unpack("<4s4I", data[:20])
-    strings = data[20 + count * size:]
-    rows = {}
-    for i in range(count):
-        record = data[20 + i * size:20 + (i + 1) * size]
-        rows[struct.unpack_from("<I", record)[0]] = record
-    return rows, strings, fields
+CUSTOM_CLASS_BITS = 0xFFFFF800
+SUMMON_EFFECTS = {28, 56}       # SUMMON, SUMMON_PET: MiscValue is a creature entry
+CREATURE_AURAS = {56, 78}       # TRANSFORM, MOUNTED: MiscValue is a creature entry
+SHAPESHIFT_AURA = 36            # MiscValue is a SpellShapeshiftForm
 
 
-def dbc_string(record, strings, column):
-    offset = struct.unpack_from("<I", record, column * 4)[0]
-    return strings[offset:strings.index(b"\0", offset)].decode("latin-1")
+class Table:
+    """Reads columns of a WDBC file on demand (Spell.dbc is too large to decode whole)."""
 
+    def __init__(self, folder, name):
+        self.data = open(os.path.join(folder, name + ".dbc"), "rb").read()
+        _, self.count, self.fields, self.size, _ = struct.unpack_from("<4s4I", self.data)
+        self.strings = 20 + self.count * self.size
+        self.at = {}
+        for i in range(self.count):
+            self.at[struct.unpack_from("<I", self.data, 20 + i * self.size)[0]] = 20 + i * self.size
 
-def new_strings(fta_dir, merged_dir, table, column=None):
-    """(id, string) of the merged rows the FTA table does not have. column None: the last one."""
-    old, _, _ = dbc_rows(os.path.join(fta_dir, table))
-    rows, strings, fields = dbc_rows(os.path.join(merged_dir, table))
-    column = fields - 1 if column is None else column
-    for key, record in sorted(rows.items()):
-        if key not in old:
-            value = dbc_string(record, strings, column)
-            if value:
-                yield key, value
+    def ids(self):
+        return self.at.keys()
+
+    def get(self, key, column):
+        return struct.unpack_from("<I", self.data, self.at[key] + column * 4)[0]
+
+    def text(self, key, column):
+        start = self.strings + self.get(key, column)
+        return self.data[start:self.data.index(b"\0", start)].decode("latin-1")
+
+    def where(self, column, values):
+        return [k for k in self.at if self.get(k, column) in values]
 
 
 def normal(path):
@@ -55,6 +69,155 @@ def normal(path):
     if ext.lower() in (".mdx", ".mdl"):
         return base + ".m2"
     return path
+
+
+def class_spells(dbc, code_ids):
+    spell = dbc["Spell"]
+    seeds = {k for k in spell.ids() if 18 <= spell.get(k, 208) <= 38}
+    seeds |= {k for k in code_ids if k >= 100000 and k in spell.at}  # as the merge: CoA spells only
+
+    sla, srci = dbc["SkillLineAbility"], dbc["SkillRaceClassInfo"]
+    skills = {srci.get(k, 1) for k in srci.ids() if srci.get(k, 3) & CUSTOM_CLASS_BITS}
+    for k in sla.ids():
+        if sla.get(k, 4) & CUSTOM_CLASS_BITS or (sla.get(k, 4) == 0 and sla.get(k, 1) in skills):
+            seeds.update(sla.get(k, c) for c in (2, 8))
+
+    tabs = {k for k in dbc["TalentTab"].ids() if dbc["TalentTab"].get(k, 20) & CUSTOM_CLASS_BITS}
+    talent = dbc["Talent"]
+    for k in talent.where(1, tabs):
+        seeds.update(talent.get(k, c) for c in range(4, 13))
+
+    forms, overrides, difficulty = dbc["SpellShapeshiftForm"], dbc["OverrideSpellData"], dbc["SpellDifficulty"]
+    found, queue, form_ids = set(), [s for s in seeds if s in spell.at], set()
+    while queue:
+        key = queue.pop()
+        if key in found:
+            continue
+        found.add(key)
+        linked = [spell.get(key, c) for c in (24, 25, 26, 27, 116, 117, 118)]
+        for i in range(3):
+            aura, misc = spell.get(key, 95 + i), spell.get(key, 110 + i)
+            if aura == SHAPESHIFT_AURA and misc in forms.at:
+                form_ids.add(misc)
+                linked += [forms.get(misc, c) for c in range(27, 35)]
+            if aura == 293 and misc in overrides.at:
+                linked += [overrides.get(misc, c) for c in range(1, 11)]
+        diff = spell.get(key, 233)
+        if diff in difficulty.at:
+            linked += [difficulty.get(diff, c) for c in range(1, 5)]
+        queue += [s for s in linked if s and s in spell.at and s not in found]
+    return found, form_ids
+
+
+def class_needs(dbc, spells, form_ids, summon_displays):
+    """(file path, asked for by) of everything the class spells, forms and summons show or play."""
+    spell, icon = dbc["Spell"], dbc["SpellIcon"]
+    visual, kit, effect = dbc["SpellVisual"], dbc["SpellVisualKit"], dbc["SpellVisualEffectName"]
+    attach, sound = dbc["SpellVisualKitModelAttach"], dbc["SoundEntries"]
+    forms, display, model = dbc["SpellShapeshiftForm"], dbc["CreatureDisplayInfo"], dbc["CreatureModelData"]
+    creature_sound, npc_sound = dbc["CreatureSoundData"], dbc["NPCSounds"]
+    extra = dbc["CreatureDisplayInfoExtra"]
+
+    files = []
+    sounds = {}
+    effects = {}
+
+    def add_sound(key, asker):
+        if key and key in sound.at and key not in sounds:
+            sounds[key] = asker
+
+    attached = {}
+    for k in attach.ids():
+        attached.setdefault(attach.get(k, 1), []).append(attach.get(k, 2))
+
+    entries = set()
+    visuals = {}
+    for key in sorted(spells):
+        for c in (133, 134):
+            if spell.get(key, c) in icon.at:
+                files.append((normal(icon.text(spell.get(key, c), 1)) + ".blp", "Spell %d icon" % key))
+        for c in (131, 132):
+            if spell.get(key, c) in visual.at:
+                visuals.setdefault(spell.get(key, c), key)
+        for i in range(3):
+            effect_type, aura, misc = spell.get(key, 71 + i), spell.get(key, 95 + i), spell.get(key, 110 + i)
+            if misc and (effect_type in SUMMON_EFFECTS or aura in CREATURE_AURAS):
+                entries.add(misc)
+
+    kits = {}
+    for key, asker in visuals.items():
+        why = "Spell %d visual %d" % (asker, key)
+        for c in (1, 2, 3, 4, 5, 6, 14, 15, 22, 23, 24, 25):
+            if visual.get(key, c) in kit.at:
+                kits.setdefault(visual.get(key, c), why)
+        if visual.get(key, 8) in effect.at:
+            effects.setdefault(visual.get(key, 8), why)
+        add_sound(visual.get(key, 11), why)
+        add_sound(visual.get(key, 12), why)
+    for key, why in kits.items():
+        for c in range(3, 15):
+            if kit.get(key, c) in effect.at:
+                effects.setdefault(kit.get(key, c), why)
+        for name in attached.get(key, []):
+            if name in effect.at:
+                effects.setdefault(name, why)
+        add_sound(kit.get(key, 15), why)
+    for key, why in effects.items():
+        path = effect.text(key, 2)
+        if path:
+            files.append((normal(path), why))
+
+    displays = {}
+    for key in form_ids:
+        for c in range(23, 27):
+            if forms.get(key, c) in display.at:
+                displays.setdefault(forms.get(key, c), "SpellShapeshiftForm %d" % key)
+    for key, why in summon_displays.items():
+        if key in display.at:
+            displays.setdefault(key, why)
+
+    creature_sounds = {}
+    npc_sounds = {}
+    for key, why in sorted(displays.items()):
+        why = "%s display %d" % (why, key)
+        model_id = display.get(key, 1)
+        if model_id in model.at:
+            path = normal(model.text(model_id, 2))
+            files.append((path, why))
+            folder = os.path.dirname(path)
+            for c in (6, 7, 8):
+                texture = display.text(key, c)
+                if texture:
+                    files.append((os.path.join(folder, texture) + ".blp", why))
+            creature_sounds.setdefault(model.get(model_id, 13), why)
+        extra_id = display.get(key, 3)
+        if extra_id in extra.at and extra.text(extra_id, 20):
+            # humanoid NPC look: its face, skin and gear are baked into one texture
+            files.append(("Textures\\BakedNpcTextures\\" + extra.text(extra_id, 20), why))
+        creature_sounds.setdefault(display.get(key, 2), why)
+        npc_sounds.setdefault(display.get(key, 12), why)
+    seen = set()
+    while creature_sounds:
+        key, why = creature_sounds.popitem()
+        if not key or key not in creature_sound.at or key in seen:
+            continue
+        seen.add(key)
+        for c in (*range(1, 23), 24, *range(26, 31), *range(33, 37)):
+            add_sound(creature_sound.get(key, c), why)
+        npc_sounds.setdefault(creature_sound.get(key, 23), why)
+        creature_sounds.setdefault(creature_sound.get(key, 37), why)
+    for key, why in npc_sounds.items():
+        if key in npc_sound.at:
+            for c in range(1, 5):
+                add_sound(npc_sound.get(key, c), why)
+
+    for key, why in sounds.items():
+        folder = sound.text(key, 23)
+        for c in range(3, 13):
+            name = sound.text(key, c)
+            if name:
+                files.append((normal(os.path.join(folder, name) if folder else name), "%s sound %d" % (why, key)))
+    return files, entries, displays
 
 
 def open_archives(data_dir):
@@ -100,10 +263,10 @@ def m2_files(path, data):
 
     base = os.path.splitext(path)[0]
     out = []
-    views = struct.unpack_from("<I", data, 68)[0]
+    views = struct.unpack_from("<I", data, 0x44)[0]
     out += ["%s%02d.skin" % (base, i) for i in range(views)]
 
-    count, offset = array(28)  # sequences, 64 bytes each
+    count, offset = array(0x1C)  # sequences, 64 bytes each
     for i in range(count):
         entry = offset + i * 64
         anim_id, variation = struct.unpack_from("<HH", data, entry)
@@ -111,7 +274,7 @@ def m2_files(path, data):
         if not flags & 0x20 and not flags & 0x40:
             out.append("%s%04d-%02d.anim" % (base, anim_id, variation))
 
-    count, offset = array(80)  # textures, 16 bytes each
+    count, offset = array(0x50)  # textures, 16 bytes each
     for i in range(count):
         kind, _, name_count, name_offset = struct.unpack_from("<IIII", data, offset + i * 16)
         if kind == 0 and name_count:
@@ -128,16 +291,36 @@ def m2_files(path, data):
 
 
 def main():
-    fta_dbc, merged_dbc, fta_data, coa_data, out_path = sys.argv[1:6]
+    args = sys.argv[1:]
+    options = {}
+    for flag in ("--summons", "--entries-out"):
+        if flag in args:
+            at = args.index(flag)
+            options[flag] = args[at + 1]
+            del args[at:at + 2]
+    merge_out, code_ids_file, fta_data, coa_data, out_path = args
+    merged_dbc = os.path.join(merge_out, "dbc")
 
-    wanted = []  # (path, asked for by)
-    for key, value in new_strings(fta_dbc, merged_dbc, "SpellIcon.dbc", 1):
-        wanted.append((normal(value) + ".blp", "SpellIcon %d" % key))
-    for key, value in new_strings(fta_dbc, merged_dbc, "SpellVisualEffectName.dbc", 2):
-        wanted.append((normal(value), "SpellVisualEffectName %d" % key))
-    for key, value in new_strings(fta_dbc, merged_dbc, "TalentTab.dbc"):
-        for corner in ("TopLeft", "TopRight", "BottomLeft", "BottomRight"):
-            wanted.append(("Interface\\TalentFrame\\%s-%s.blp" % (value, corner), "TalentTab %d" % key))
+    names = """Spell SpellIcon SpellVisual SpellVisualKit SpellVisualEffectName SpellVisualKitModelAttach SoundEntries
+    SpellShapeshiftForm OverrideSpellData SpellDifficulty SkillLineAbility SkillRaceClassInfo TalentTab Talent
+    CreatureDisplayInfo CreatureModelData CreatureSoundData NPCSounds CreatureDisplayInfoExtra""".split()
+    dbc = {name: Table(merged_dbc, name) for name in names}
+    code_ids = {int(x) for x in open(code_ids_file).read().split() if x.isdigit()}
+
+    summon_displays = {}
+    if "--summons" in options:
+        for line in open(options["--summons"], encoding="utf-8"):
+            parts = line.rstrip("\n").split("\t")
+            if parts and parts[0].isdigit():
+                summon_displays[int(parts[0])] = "creature " + " ".join(parts[1:])
+
+    spells, form_ids = class_spells(dbc, code_ids)
+    wanted, entries, displays = class_needs(dbc, spells, form_ids, summon_displays)
+    print("class spells %d, shapeshift forms %d, creature displays %d, summoned entries %d, files named %d"
+          % (len(spells), len(form_ids), len(displays), len(entries), len(wanted)))
+    if "--entries-out" in options:
+        with open(options["--entries-out"], "w") as out:
+            out.write("".join("%d\n" % e for e in sorted(entries)))
 
     print("opening the FTA client archives")
     fta = [reader for _, reader in open_archives(fta_data)]
@@ -149,10 +332,11 @@ def main():
     in_fta = 0
     missing = []
     sources = Counter()
+    kinds = Counter()
     versions = Counter()
     failures = []
     listing = open(out_path + ".files.tsv", "w", encoding="utf-8")
-    queue = list(wanted)
+    queue = list(reversed(wanted))
     while queue:
         path, asker = queue.pop()
         key = path.upper()
@@ -173,7 +357,8 @@ def main():
             continue
         writer.add(path, data)
         sources[source[0]] += 1
-        listing.write("%s\t%s\n" % (path, source[0]))
+        kinds[os.path.splitext(path)[1].lower()] += 1
+        listing.write("%s\t%s\t%s\n" % (path, source[0], asker))
         if path.lower().endswith(".m2"):
             try:
                 deps, version = m2_files(path, data)
@@ -182,8 +367,6 @@ def main():
                 failures.append((path, source[0], "M2 not parsed: %s" % error))
             versions[version] += 1
             queue.extend((dep, path) for dep in deps)
-        if len(writer.names) % 2000 == 0:
-            print("  %d files, %.0f MB" % (len(writer.names), writer.size() / 1e6))
     listing.close()
     packed = len(writer.names)
     writer.close()
@@ -193,12 +376,11 @@ def main():
             report.write("%s\t%s\n" % (path, asker))
 
     print("wrote %s: %d files, %.0f MB" % (out_path, packed, os.path.getsize(out_path) / 1e6))
+    print("by type: %s" % dict(kinds.most_common()))
     print("already in the FTA client (left alone): %d" % in_fta)
     print("in neither client: %d (see %s.missing.txt)" % (len(missing), out_path))
     print("M2 versions: %s" % dict(versions))
-    print("taken from:")
-    for name, count in sources.most_common():
-        print("  %-28s %d" % (name, count))
+    print("taken from: %s" % ", ".join("%s %d" % item for item in sources.most_common()))
     if failures:
         print("could not read %d files:" % len(failures))
         for item in failures[:20]:

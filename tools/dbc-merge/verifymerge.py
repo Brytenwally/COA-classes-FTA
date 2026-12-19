@@ -39,7 +39,7 @@ def main():
     fta_dir, coa_dir, merged = sys.argv[1:4]
     problems = 0
     sets = {"fta": {}, "coa": {}, "merged": {}}
-    for name in R.GENERIC + R.CLASS:
+    for name in R.GENERIC + R.REFERENCED + R.CLASS:
         f = Dbc(os.path.join(fta_dir, name + ".dbc"))
         c = Dbc(os.path.join(coa_dir, name + ".dbc"))
         m = Dbc(os.path.join(merged, "dbc", name + ".dbc"))
