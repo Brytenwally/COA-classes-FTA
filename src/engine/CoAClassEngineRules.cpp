@@ -58,32 +58,7 @@ public:
     }
 };
 
-class CoAClassEnginePlayerScript : public PlayerScript
-{
-public:
-    CoAClassEnginePlayerScript() : PlayerScript("CoAClassEnginePlayerScript",
-        { PLAYERHOOK_ON_BEFORE_UPDATE_ATTACK_POWER_AND_DAMAGE }) { }
-
-    // CoA StatSystem.cpp: melee attack power formulas of the CoA classes. FTA's own formula
-    // chain matches only the stock classes, so the value set here is kept.
-    void OnPlayerBeforeUpdateAttackPowerAndDamage(Player* player, float& level, float& val2, bool ranged) override
-    {
-        if (!CoAClassesConfig::Enabled() || ranged)
-            return;
-
-        switch (player->getClass())
-        {
-            case CLASS_BARBARIAN:
-                val2 = level * 3.0f + player->GetStat(STAT_STRENGTH) + player->GetStat(STAT_AGILITY) - 20.0f;
-                break;
-            default:
-                break;
-        }
-    }
-};
-
 void AddCoAClassEngineRules()
 {
     new CoAClassEngineUnitScript();
-    new CoAClassEnginePlayerScript();
 }

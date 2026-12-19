@@ -43,6 +43,23 @@ namespace AscensionBattlegroundCombat
         return value;
     }
 
+    // FTA has no battleground bracket output scaling: these are identity values.
+    inline uint8 SharedTopLevel(Unit const* /*self*/, Unit const* /*other*/) { return 0; }
+
+    inline uint32 ScaledOutput(Unit const* /*source*/, Unit const* /*target*/, uint32 amount,
+        SpellInfo const* /*spell*/, bool /*healing*/, bool /*absorb*/ = false)
+    {
+        return amount;
+    }
+
+    inline float UnscaledFactor(Unit const* /*source*/, Unit const* /*target*/, SpellInfo const* /*spell*/,
+        bool /*healing*/, bool /*absorb*/ = false)
+    {
+        return 1.0f;
+    }
+
+    inline float UnitUnscaledFactor(Unit const* /*unit*/) { return 1.0f; }
+
     inline int32 StatTermSpellPowerForSpell(Unit const* /*caster*/, SpellInfo const* /*spell*/, int32 value)
     {
         return value;
