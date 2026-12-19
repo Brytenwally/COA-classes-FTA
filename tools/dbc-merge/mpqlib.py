@@ -208,30 +208,35 @@ class MpqReader:
         self.file.close()
 
 
-def write_mpq(path, files, sector_shift=3):
-    """Writes a format-1 MPQ. files: list of (archive name, bytes); a (listfile) is added."""
-    names = [name.replace("/", "\\") for name, _ in files]
-    if len(set(n.upper() for n in names)) != len(names):
-        raise ValueError("duplicate file names")
-    entries = [(n, data) for n, (_, data) in zip(names, files)]
-    entries.append(("(listfile)", "".join(n + "\r\n" for n in names).encode("ascii")))
+class MpqWriter:
+    """Writes a format-1 MPQ to disk file by file; close() adds the (listfile) and the tables."""
 
-    sector_size = 512 << sector_shift
-    hash_count = 16
-    while hash_count < len(entries) * 2:
-        hash_count *= 2
+    def __init__(self, path, sector_shift=3, level=9):
+        self.out = open(path, "wb")
+        self.out.write(bytes(32))
+        self.sector_shift = sector_shift
+        self.sector_size = 512 << sector_shift
+        self.level = level
+        self.names = []
+        self.seen = set()
+        self.blocks = []
 
-    body = bytearray()
-    blocks = []
-    header_size = 32
-    for name, data in entries:
-        pos = header_size + len(body)
+    def add(self, name, data):
+        name = name.replace("/", "\\")
+        if name.upper() in self.seen:
+            raise ValueError("duplicate file name " + name)
+        self.seen.add(name.upper())
+        self.names.append(name)
+        self._store(data)
+
+    def _store(self, data):
+        pos = self.out.tell()
         size = len(data)
-        sectors = max(1, (size + sector_size - 1) // sector_size)
+        sectors = max(1, (size + self.sector_size - 1) // self.sector_size)
         chunks = []
         for n in range(sectors):
-            plain = data[n * sector_size:(n + 1) * sector_size]
-            packed = b"\x02" + zlib.compress(plain, 9)
+            plain = data[n * self.sector_size:(n + 1) * self.sector_size]
+            packed = b"\x02" + zlib.compress(plain, self.level)
             chunks.append(packed if len(packed) < len(plain) else plain)
         offset = (sectors + 1) * 4
         offsets = []
@@ -239,29 +244,45 @@ def write_mpq(path, files, sector_shift=3):
             offsets.append(offset)
             offset += len(chunk)
         offsets.append(offset)
-        body += struct.pack("<%dI" % len(offsets), *offsets)
+        self.out.write(struct.pack("<%dI" % len(offsets), *offsets))
         for chunk in chunks:
-            body += chunk
-        blocks.append((pos, offset, size, FLAG_EXISTS | FLAG_COMPRESS))
+            self.out.write(chunk)
+        self.blocks.append((pos, offset, size, FLAG_EXISTS | FLAG_COMPRESS))
 
-    hash_table = [(0xFFFFFFFF, 0xFFFFFFFF, 0xFFFF, 0xFFFF, 0xFFFFFFFF)] * hash_count
-    for index, (name, _) in enumerate(entries):
-        slot = hash_string(name, HASH_OFFSET) % hash_count
-        while hash_table[slot][4] != 0xFFFFFFFF:
-            slot = (slot + 1) % hash_count
-        hash_table[slot] = (hash_string(name, HASH_NAME_A), hash_string(name, HASH_NAME_B), 0, 0, index)
+    def close(self):
+        entries = self.names + ["(listfile)"]
+        self._store("".join(n + "\r\n" for n in self.names).encode("latin-1"))
+        hash_count = 16
+        while hash_count < len(entries) * 2:
+            hash_count *= 2
+        empty = (0xFFFFFFFF, 0xFFFFFFFF, 0xFFFF, 0xFFFF, 0xFFFFFFFF)
+        hash_table = [empty] * hash_count
+        for index, name in enumerate(entries):
+            slot = hash_string(name, HASH_OFFSET) % hash_count
+            while hash_table[slot][4] != 0xFFFFFFFF:
+                slot = (slot + 1) % hash_count
+            hash_table[slot] = (hash_string(name, HASH_NAME_A), hash_string(name, HASH_NAME_B), 0, 0, index)
+        hash_raw = b"".join(struct.pack("<IIHHI", *e) for e in hash_table)
+        block_raw = b"".join(struct.pack("<IIII", *b) for b in self.blocks)
+        hash_pos = self.out.tell()
+        block_pos = hash_pos + len(hash_raw)
+        archive_size = block_pos + len(block_raw)
+        if archive_size >= 1 << 32:
+            raise ValueError("archive over 4 GiB: split it")
+        self.out.write(encrypt(hash_raw, hash_string("(hash table)", HASH_FILE_KEY)))
+        self.out.write(encrypt(block_raw, hash_string("(block table)", HASH_FILE_KEY)))
+        self.out.seek(0)
+        self.out.write(struct.pack("<4sIIHHIIII", b"MPQ\x1a", 32, archive_size, 0, self.sector_shift,
+                                   hash_pos, block_pos, hash_count, len(self.blocks)))
+        self.out.close()
 
-    hash_raw = b"".join(struct.pack("<IIHHI", *e) for e in hash_table)
-    block_raw = b"".join(struct.pack("<IIII", *b) for b in blocks)
-    hash_pos = header_size + len(body)
-    block_pos = hash_pos + len(hash_raw)
-    archive_size = block_pos + len(block_raw)
-    if archive_size >= 1 << 32:
-        raise ValueError("archive over 4 GiB")
-    header = struct.pack("<4sIIHHIIII", b"MPQ\x1a", header_size, archive_size, 0, sector_shift,
-                         hash_pos, block_pos, hash_count, len(blocks))
-    with open(path, "wb") as out:
-        out.write(header)
-        out.write(body)
-        out.write(encrypt(hash_raw, hash_string("(hash table)", HASH_FILE_KEY)))
-        out.write(encrypt(block_raw, hash_string("(block table)", HASH_FILE_KEY)))
+    def size(self):
+        return self.out.tell()
+
+
+def write_mpq(path, files, sector_shift=3):
+    """Writes a format-1 MPQ. files: list of (archive name, bytes); a (listfile) is added."""
+    writer = MpqWriter(path, sector_shift)
+    for name, data in files:
+        writer.add(name, data)
+    writer.close()

@@ -149,13 +149,36 @@ The result is `patch-J.mpq` (20.8 MB). It goes in the client's `Data` folder: it
 `Patch-I.mpq`, and no later FTA patch holds these tables. The client also needs the class support that
 the modified client provides; the DBCs alone do not add classes to an unmodified `Wow.exe`.
 
+### Art patch
+
+`tools/dbc-merge/artpatch.py` builds `patch-K.mpq` with CoA's art for the merged rows. It starts from the
+spell icons (SpellIcon), spell effect models (SpellVisualEffectName) and talent backgrounds (TalentTab)
+of the rows FTA did not have, and follows each model's `.skin`, external `.anim`, texture and particle
+model files. A file the FTA client already has is never replaced; the rest comes from the CoA archive
+with the highest priority.
+
+| | Files |
+|---|---|
+| Packed (682 MB) | 22,574 |
+| Already in the FTA client, left alone | 4,074 |
+| In neither client | 621 |
+
+The packed files come mostly from CoA's `patch-N` (12,377, spell effects), `patch-I` (5,471, icons),
+`patch-WC2` (2,865), `patch-U` (834) and `patch-TA` (656). All 5,220 models are WotLK M2s (version 264).
+Every packed file was read back and matches its CoA source.
+
+The 621 missing files are CoA's own gaps: 432 models and 62 icons whose paths CoA's client does not
+have either (some with typos such as `.blp.blp`), about 25 models whose texture names are cut short in
+CoA's files, 73 `.anim` files, and the 16 talent backgrounds of 4 tabs (CoA draws talents with its own
+UI). `patch-K.mpq.missing.txt` lists each one with the row or model that asked for it.
+
+`patch-K.mpq` goes in the client's `Data` folder next to `patch-J.mpq`.
+
 ### Still to do
 
-- CoA's art is not in the FTA client yet. Of the icons and spell effect models the merged rows add, 5,882
-  icons and 6,879 models are missing from the FTA client. Almost all are in CoA's client: icons in CoA's
-  `patch-I.MPQ`, spell effects mostly in `patch-N.MPQ`, item and world models in `patch-U`, `patch-TA` and
-  `patch-WC2`. Those need their own patch, with each model's `.skin` files and textures. 63 icons and 433
-  models are in neither client (CoA's own broken paths, such as `Azzar_Aura_01.blp.blp`).
+- Art the patch does not cover: sounds (SpellVisualKit names SoundEntries rows, which are not merged),
+  the models of CoA's summoned creatures and shapeshift forms (CreatureDisplayInfo, not merged) and the
+  621 files in neither client (`patch-K.mpq.missing.txt`).
 - Not merged yet: `SpellChainEffects` (packed records with a string; no shared IDs, so it can be appended)
   and CoA's HD tables.
 - World DB rows that name spells (`spell_ranks`, `spell_proc`, `spell_bonus_data`, trainers,
