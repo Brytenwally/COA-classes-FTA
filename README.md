@@ -27,6 +27,7 @@ class script off.
 ## Status
 
 - Step 1, done: [map of the core edits CoA classes depend on](docs/core-map/README.md).
+- [Client data (DBC) the classes need](docs/client-data.md).
 - Step 2, done: class identity in the FTA core (class IDs 12 to 32, no Hero, `MAX_CLASSES` = 33).
 - Step 3, in progress: all 21 classes are in `src/classes/` and compile against the FTA core. The FTA core has the
   CoA APIs they call: script values on spells and auras, spell mod ops 32 to 46, CoA aura types 317 to 365,
