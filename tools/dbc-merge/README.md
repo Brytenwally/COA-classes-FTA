@@ -12,7 +12,9 @@ ID for something else, the CoA row gets a new ID and every reference to it is re
 | `dbcmerge.py` | Builds the merged DBCs and the remap tables. Reads only; writes into the output folder. |
 | `verifymerge.py` | Checks a merge: FTA rows unchanged, no duplicate IDs, no new broken references. |
 | `fkscan.py` | Lists which columns look like references to which tables (used to check the reference map). |
+| `buildpatch.py` | Packs the tables the merge changed into a client patch MPQ and checks it. |
 | `dbclib.py` | WDBC reader and writer used by the others. |
+| `mpqlib.py` | MPQ reader and writer (format 1 archives, zlib), checked against StormLib. |
 
 ## Run
 
@@ -41,6 +43,14 @@ The output folder gets:
   `remap/spell_ids_in_code.tsv` is the part of the spell remap that appears in the module code.
 - `remap/spell_same_name_kept_fta.tsv`: CoA spells that are FTA's spell with changes; FTA's row is used.
 - `summary.txt`: rows per table.
+
+Then the client patch, with the FTA client's own DBC patch as a check:
+
+```bash
+python buildpatch.py "FTA/Data/dbc" merged/dbc patch-J.mpq --client-patch "FTA Client/Data/Patch-I.mpq"
+```
+
+Put `patch-J.mpq` in the client's `Data` folder. It must load after the client's own DBC patch.
 
 The merge is deterministic: the same inputs give the same files and the same new IDs. If the inputs
 change (a new FTA or CoA DBC), new IDs can change too, and the code must follow the new remap.

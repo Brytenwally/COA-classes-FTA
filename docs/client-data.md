@@ -137,10 +137,25 @@ the module code; their 2,736 occurrences were checked one by one:
 - `ScalingBaseSpells` is searched with `std::lower_bound`; it was sorted again and now has a
   `static_assert` that it stays sorted.
 
+### Client patch
+
+`tools/dbc-merge/buildpatch.py` packs the merged DBCs into a patch MPQ. It takes only the 41 tables the
+merge changed; CoA's own tables (CharacterAdvancement, SpellCharges and the rest) stay server-only because
+the FTA client never reads them. Before writing, it checks that the FTA client's DBC patch (`Patch-I.mpq`)
+holds the same files the merge started from: it does, for all 41 tables, so the patch drops no client
+change.
+
+The result is `patch-J.mpq` (20.8 MB). It goes in the client's `Data` folder: it loads after FTA's
+`Patch-I.mpq`, and no later FTA patch holds these tables. The client also needs the class support that
+the modified client provides; the DBCs alone do not add classes to an unmodified `Wow.exe`.
+
 ### Still to do
 
-- The client needs the same merged files in an MPQ patch (`DBFilesClient\*.dbc`), plus CoA's art (icons,
-  models, sounds) from its MPQs.
+- CoA's art is not in the FTA client yet. Of the icons and spell effect models the merged rows add, 5,882
+  icons and 6,879 models are missing from the FTA client. Almost all are in CoA's client: icons in CoA's
+  `patch-I.MPQ`, spell effects mostly in `patch-N.MPQ`, item and world models in `patch-U`, `patch-TA` and
+  `patch-WC2`. Those need their own patch, with each model's `.skin` files and textures. 63 icons and 433
+  models are in neither client (CoA's own broken paths, such as `Azzar_Aura_01.blp.blp`).
 - Not merged yet: `SpellChainEffects` (packed records with a string; no shared IDs, so it can be appended)
   and CoA's HD tables.
 - World DB rows that name spells (`spell_ranks`, `spell_proc`, `spell_bonus_data`, trainers,
