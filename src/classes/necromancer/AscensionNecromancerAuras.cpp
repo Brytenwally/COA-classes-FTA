@@ -16,9 +16,9 @@ namespace
 using namespace AscensionNecromancer;
 enum StanceSpells
 {
-    SPELL_UNDEAD_ASSAULT = 500982,
-    SPELL_UNDEAD_PACIFY = 500983,
-    SPELL_UNDEAD_PROTECT = 500985
+    SPELL_UNDEAD_ASSAULT = 692235,
+    SPELL_UNDEAD_PACIFY = 692236,
+    SPELL_UNDEAD_PROTECT = 692238
 };
 
 enum WardSpells
@@ -99,7 +99,7 @@ class aura_ascension_necromancer_lifecycle : public AuraScript
             GetAura()->SetScriptValue(801747, 1);
         if (id == 807796)
             _expired = false;
-        if (Named(GetSpellInfo(), 500968))
+        if (Named(GetSpellInfo(), 692223))
             _harvestPlagueRoll = HarvestPlagueRoll(player);
         if (GetTarget() != player)
             return;
@@ -116,9 +116,9 @@ class aura_ascension_necromancer_lifecycle : public AuraScript
                 if (Aura* ward = player->AddAura(GetSpellInfo(), WardMinionEffectMask(GetSpellInfo()), minion))
                     ward->SetDuration(GetDuration());
         }
-        if (id == 500981 || id == 804371)
+        if (id == 692234 || id == 804371)
             Cast(player, player, 504747);
-        if (id == 500981)
+        if (id == 692234)
             Cast(player, player, 504691);
         if (id == 804371)
             player->ApplySpellImmune(id, IMMUNITY_DISPEL, DISPEL_DISEASE, true);
@@ -161,9 +161,9 @@ class aura_ascension_necromancer_lifecycle : public AuraScript
         if (!player || !player->IsAlive())
             return;
         uint32 id = GetId();
-        if (Named(GetSpellInfo(), 500338) && effect->GetEffIndex() == 0)
+        if (Named(GetSpellInfo(), 691787) && effect->GetEffIndex() == 0)
             Cast(player, player, 804272);
-        if (Named(GetSpellInfo(), 500968) && effect->GetEffIndex() == 0)
+        if (Named(GetSpellInfo(), 692223) && effect->GetEffIndex() == 0)
             HarvestPlagueSiphon(player);
         if (Named(GetSpellInfo(), 562210))
         {
@@ -175,7 +175,7 @@ class aura_ascension_necromancer_lifecycle : public AuraScript
             minion->ModifyPower(POWER_MANA, -int32(take));
             player->EnergizeBySpell(player, id, take / 2, POWER_RUNIC_POWER);
         }
-        if (Named(GetSpellInfo(), 500217) && effect->GetEffIndex() == 1)
+        if (Named(GetSpellInfo(), 691683) && effect->GetEffIndex() == 1)
             PreventDefaultAction();
         if (id == 561138 && effect->GetEffIndex() == 0)
         {
@@ -184,7 +184,7 @@ class aura_ascension_necromancer_lifecycle : public AuraScript
             Summon(player, 561316, victim && player->IsInCombatWith(victim) ? victim : nullptr, player->GetPosition());
             player->EnergizeBySpell(player, id, 300, POWER_RUNIC_POWER);
         }
-        if (id == 704676 && player->HasAura(500981))
+        if (id == 704676 && player->HasAura(692234))
             for (uint32 champion : {805049, 807811, 807813})
                 Reduce(player, champion, 5000);
         if (id == 301207 && effect->GetEffIndex() == 1)
@@ -222,31 +222,31 @@ class aura_ascension_necromancer_lifecycle : public AuraScript
             return;
         uint32 id = GetId();
         bool expired = GetTargetApplication()->GetRemoveMode() == AURA_REMOVE_BY_EXPIRE;
-        if (Named(GetSpellInfo(), 500217) && expired)
+        if (Named(GetSpellInfo(), 691683) && expired)
         {
-            Copy(player, GetTarget(), 500267, std::max(0, Amount(id, 1, player)));
+            Copy(player, GetTarget(), 691729, std::max(0, Amount(id, 1, player)));
             int32 percent = player->HasAura(302920) ? 50 : player->HasAura(302888) ? 25 : 0;
             SpellInfo const* blightInfo = GetSpellInfo();
             int32 baseCost = int32(blightInfo->ManaCost) +
                              int32(CalculatePct(player->GetCreateMana(), blightInfo->ManaCostPercentage));
             if (percent && baseCost > 0)
-                player->EnergizeBySpell(player, 500307, CalculatePct(baseCost, percent),
+                player->EnergizeBySpell(player, 691766, CalculatePct(baseCost, percent),
                                         Powers(blightInfo->PowerType));
         }
         if (Family(GetSpellInfo(), 0, 2) && expired && player->HasAura(560800))
             Summon(player, 805977, GetTarget(), GetTarget()->GetPosition());
-        if (id == 500730 && State(player).shade)
+        if (id == 692117 && State(player).shade)
         {
             State(player).shade = false;
-            player->RemoveAurasDueToSpell(500729);
+            player->RemoveAurasDueToSpell(692116);
             if (player->IsAlive())
                 Unit::Kill(player, player);
         }
         if (GetTarget() == player)
         {
-            if (id == 500981)
+            if (id == 692234)
                 player->RemoveAurasDueToSpell(504691);
-            if ((id == 500981 || id == 804371) && !player->HasAura(500981) && !player->HasAura(804371))
+            if ((id == 692234 || id == 804371) && !player->HasAura(692234) && !player->HasAura(804371))
                 player->RemoveAurasDueToSpell(504747);
             if (id == 804371)
                 player->ApplySpellImmune(id, IMMUNITY_DISPEL, DISPEL_DISEASE, false);

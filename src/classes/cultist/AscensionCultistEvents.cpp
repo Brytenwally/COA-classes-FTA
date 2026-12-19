@@ -24,7 +24,7 @@
 namespace
 {
 using namespace AscensionCultist;
-constexpr uint32 NzothTentacleSummon = 500707;
+constexpr uint32 NzothTentacleSummon = 692095;
 constexpr uint32 PresenceOfNzothTentacles = 2;
 constexpr uint32 YshaarjCurse = 807632;
 constexpr uint32 DespoiledGround = 805180;
@@ -78,7 +78,7 @@ class aura_ascension_cultist_event : public AuraScript
         {
             switch (id)
             {
-                case 300278: return avoided && Chance(player, id);
+                case 691386: return avoided && Chance(player, id);
                 case 706182: return avoided;
                 case 800463: return (avoided || (damage && damage->GetAbsorb())) && Chance(player, id);
                 case 802043: return avoided;
@@ -94,17 +94,17 @@ class aura_ascension_cultist_event : public AuraScript
         bool ability = info && !periodic;
         switch (id)
         {
-            case 300280: case 301262: case 504642: return dealt && melee && critical;
-            case 300286: return event.GetHealInfo() && event.GetHealInfo()->GetHeal() && !periodic &&
+            case 691388: case 301262: case 504642: return dealt && melee && critical;
+            case 691393: return event.GetHealInfo() && event.GetHealInfo()->GetHeal() && !periodic &&
                 !(event.GetTypeMask() & TAKEN_HIT_PROC_FLAG_MASK);
-            case 300300: return dealt && (periodic || (info && info->IsChanneled())) && Chance(player, id);
-            case 300308: case 704527: return dealt && (periodic || (info && info->IsChanneled()));
-            case 300313: return dealt && Chance(player, id);
+            case 691407: return dealt && (periodic || (info && info->IsChanneled())) && Chance(player, id);
+            case 691415: case 704527: return dealt && (periodic || (info && info->IsChanneled()));
+            case 691420: return dealt && Chance(player, id);
             case 520388: return (dealt || healed) && !periodic && event.GetActor() == player &&
                 Chance(player, id, 3000);
-            case 500719: case 500767: return dealt && Named(info, 805573);
+            case 692107: case 692149: return dealt && Named(info, 805573);
             case 520405: return dealt && info && info->Id == Thoughtseize;
-            case 524887: case 525078: return dealt && Named(info, 500720);
+            case 524887: case 525078: return dealt && Named(info, 692108);
             case 560091: case 561336: return dealt && info && (info->SchoolMask & SPELL_SCHOOL_MASK_SHADOW) && Chance(player, id);
             case 560320: return dealt && melee && Chance(player, id);
             case 572064: return event.GetTypeMask() & PROC_FLAG_KILL;
@@ -114,7 +114,7 @@ class aura_ascension_cultist_event : public AuraScript
             case 681425: case 681474: return dealt && ability && critical && event.GetActor() == player;
             case 706245: return dealt && Any(info, {800416, 800413}) && Chance(player, id);
             case 706911: return dealt && Named(info, 520332) && Chance(player, id);
-            case 707640: return dealt && Named(info, 500720) && Chance(player, id);
+            case 707640: return dealt && Named(info, 692108) && Chance(player, id);
             case 803035:
                 return dealt && event.GetActor() == player && (!info || (info->Id != Thoughtseize &&
                     info->Id != DespoiledGround)) && Chance(player, id);
@@ -123,7 +123,7 @@ class aura_ascension_cultist_event : public AuraScript
             case 805110: return dealt && !periodic && Chance(player, id);
             case 807307: return dealt && melee && ability;
             case 255283: return dealt && critical;
-            case 300295: return dealt && !State(player).covenant.IsEmpty();
+            case 691402: return dealt && !State(player).covenant.IsEmpty();
             case 525307: case 706926: case 600327: case 704871: case 707749: case 707785:
                 return dealt && automatic && event.GetActor() == player;
             case 680581: return dealt && Named(info, 524876);
@@ -170,24 +170,24 @@ class aura_ascension_cultist_event : public AuraScript
         }
         switch (id)
         {
-            case 300278: case 504642:
+            case 691386: case 504642:
                 RestoreBlade(player);
                 if (id == 504642)
                     Mana(player, CalculatePct(player->GetCreateMana(), Amount(505172, 1)));
                 break;
-            case 300280:
+            case 691388:
                 Reduce(player, 806250, std::abs(Amount(505168)));
-                Reduce(player, 500110, std::abs(Amount(505168)));
+                Reduce(player, 691597, std::abs(Amount(505168)));
                 break;
-            case 300286: Cast(player, target, 301982); break;
-            case 300300: Cast(player, target, 560943); break;
-            case 300308:
+            case 691393: Cast(player, target, 301982); break;
+            case 691407: Cast(player, target, 560943); break;
+            case 691415:
                 Resource(player, Insanity, 2);
                 Cast(player, player, 300605);
                 break;
-            case 300313: case 706245:
-                Reduce(player, 500110, INT32_MAX);
-                if (id == 300313)
+            case 691420: case 706245:
+                Reduce(player, 691597, INT32_MAX);
+                if (id == 691420)
                     Resource(player, Insanity, 5);
                 break;
             case 301262: Cast(player, player, 600327); break;
@@ -202,14 +202,14 @@ class aura_ascension_cultist_event : public AuraScript
                     for (Unit* ally : Allies(player, target, Radius(520497)))
                         Copy(player, ally, 520497, CalculatePct(healing, Amount(id)));
                 break;
-            case 500719: case 500767: Cast(player, target, 804369); break;
+            case 692107: case 692149: Cast(player, target, 804369); break;
             case 520405: Reduce(player, 560321, std::abs(Amount(520872))); break;
             case 524887: case 525078:
                 for (Unit* ally : Allies(player, player, 40, 1))
                 {
-                    int32 base = Amount(500748, 0, player);
-                    if (SpellInfo const* heal = sSpellMgr->GetSpellInfo(500748))
-                        if (SpellEntry const* entry = sSpellStore.LookupEntry(500748))
+                    int32 base = Amount(692130, 0, player);
+                    if (SpellInfo const* heal = sSpellMgr->GetSpellInfo(692130))
+                        if (SpellEntry const* entry = sSpellStore.LookupEntry(692130))
                             if (float perLevel = entry->EffectRealPointsPerLevel[0]; perLevel != 0.0f)
                             {
                                 int32 level = int32(player->GetLevel());
@@ -227,8 +227,8 @@ class aura_ascension_cultist_event : public AuraScript
                     if (derived)
                         derived = uint32(std::max<long long>(0, std::llround(double(derived) *
                             double(AscensionBattlegroundCombat::UnscaledFactor(
-                                player, ally, sSpellMgr->GetSpellInfo(500748), true)))));
-                    Copy(player, ally, 500748, derived + uint32(std::max(0.0f, flat)));
+                                player, ally, sSpellMgr->GetSpellInfo(692130), true)))));
+                    Copy(player, ally, 692130, derived + uint32(std::max(0.0f, flat)));
                     MarkVoidTouched(player, ally);
                 }
                 break;
@@ -246,7 +246,7 @@ class aura_ascension_cultist_event : public AuraScript
                 if (player->isHonorOrXPTarget(target))
                     player->RemoveAurasDueToSpell(805801);
                 break;
-            case 574318: Cast(player, player, 300277); break;
+            case 574318: Cast(player, player, 691385); break;
             case 680508: Cast(player, target, 572046); break;
             case 680579:
                 Reduce(player, 806175, std::abs(Amount(681475)));
@@ -267,7 +267,7 @@ class aura_ascension_cultist_event : public AuraScript
                 Summon(player, 533030, target->GetNearPosition(3, 0), 12000, target, id);
                 break;
             case 707640: Cast(player, player, 805113); break;
-            case 800463: Cast(player, player, 502133); break;
+            case 800463: Cast(player, player, 693098); break;
             case 802043: Cast(player, player, 572613); break;
             case 803035:
                 if (target && target->IsAlive() &&
@@ -302,12 +302,12 @@ class aura_ascension_cultist_event : public AuraScript
                         aura->SetDuration(std::max(0, aura->GetDuration() - std::abs(Amount(807308))));
                 break;
             case 255283: Copy(player, player, 680769, CalculatePct(damage, Amount(255283, 2))); break;
-            case 300295:
+            case 691402:
                 if (Unit* ally = ObjectAccessor::GetUnit(*player, State(player).covenant);
-                    ally && ally->IsAlive() && ally->GetAura(500751, player->GetGUID()) && player->IsWithinDistInMap(ally, 100))
+                    ally && ally->IsAlive() && ally->GetAura(692133, player->GetGUID()) && player->IsWithinDistInMap(ally, 100))
                 {
-                    uint32 amount = CalculatePct(damage, Amount(300295) + (player->HasAura(806384) ? Amount(806384) : 0));
-                    Copy(player, ally, 500862, amount);
+                    uint32 amount = CalculatePct(damage, Amount(691402) + (player->HasAura(806384) ? Amount(806384) : 0));
+                    Copy(player, ally, 692170, amount);
                 }
                 break;
             case 525307: case 706926:
@@ -316,7 +316,7 @@ class aura_ascension_cultist_event : public AuraScript
                 allies.remove_if([player](Unit* ally) { return !ally->HasAura(BlackBlood, player->GetGUID()); });
                 if (!allies.empty())
                 {
-                    Copy(player, allies.front(), 500773, CalculatePct(damage, Amount(id)));
+                    Copy(player, allies.front(), 692155, CalculatePct(damage, Amount(id)));
                     MarkVoidTouched(player, allies.front());
                 }
                 break;

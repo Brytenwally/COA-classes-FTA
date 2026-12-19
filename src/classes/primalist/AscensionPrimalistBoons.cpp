@@ -15,8 +15,8 @@ namespace
 {
 constexpr uint32 FuryOfTheWild = 801234;
 constexpr uint32 PrimalConvergence = 800181;
-constexpr uint32 BoonOfTheHawk = 500943;
-constexpr std::array<uint32, 5> Boons = {500935, 500939, BoonOfTheHawk, 800137, 504856};
+constexpr uint32 BoonOfTheHawk = 692204;
+constexpr std::array<uint32, 5> Boons = {692197, 692201, BoonOfTheHawk, 800137, 504856};
 std::array<PetAura, 5> const BoonPetAuras = {
     PetAura(0, Boons[0], true, 0),
     PetAura(0, Boons[1], true, 0),

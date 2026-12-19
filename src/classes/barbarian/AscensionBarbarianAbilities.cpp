@@ -22,7 +22,7 @@ namespace
 {
 using namespace AscensionBarbarian;
 
-constexpr uint32 SPELL_WHIRLING_ADVANCE = 500919;
+constexpr uint32 SPELL_WHIRLING_ADVANCE = 692185;
 
 class spell_ascension_barbarian_ability : public SpellScript
 {

@@ -143,7 +143,7 @@ void ApplyContracts(SpellInfo* info)
         info->Effects[1].MiscValue = 127;
         dummy(2);
     }
-    if (id == 500206)
+    if (id == 691673)
     {
         info->Effects[1].ApplyAuraName = SPELL_AURA_PERIODIC_DUMMY;
         info->Effects[1].TriggerSpell = 0;
@@ -272,7 +272,7 @@ void ApplyContracts(SpellInfo* info)
         info->TargetAuraSpell = 0;
     if (Any(info, {801978, 801125, 800496}))
         info->AscensionFlatAfterWeaponPercent = true;
-    if (id == 680213 || id == 300256)
+    if (id == 680213 || id == 691366)
     {
         info->Effects[0].ApplyAuraName = SPELL_AURA_PERIODIC_DUMMY;
         info->Effects[0].TriggerSpell = 0;

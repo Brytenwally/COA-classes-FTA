@@ -161,7 +161,7 @@ class aura_ascension_templar_lifecycle : public AuraScript
             Cast(player, player, 563269);
         }
         if (id == 563269)
-            Replacement(player, 801446, 500689);
+            Replacement(player, 801446, 692079);
         if (Named(GetSpellInfo(), 805409) && player->HasAura(300504))
         {
             Cast(player, player, 301340);

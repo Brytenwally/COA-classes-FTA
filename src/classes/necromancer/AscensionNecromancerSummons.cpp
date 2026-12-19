@@ -179,7 +179,7 @@ bool Responds(uint32 entry, uint32 command)
     case 504316:
     case 504865:
         return entry == 50068;
-    case 500991:
+    case 692242:
     case 504868:
     case 504907:
     case 504908:
@@ -450,7 +450,7 @@ bool Summon(Player* player, uint32 spell, Unit* target, Position const& position
                 }
                 else if (stationary)
                     unit->GetMotionMaster()->MoveIdle();
-                else if (target && player->IsValidAttackTarget(target) && !player->HasAura(500983))
+                else if (target && player->IsValidAttackTarget(target) && !player->HasAura(692236))
                     unit->AI()->AttackStart(target);
                 else
                     unit->GetMotionMaster()->MoveFollow(player, distance, angle);
@@ -465,7 +465,7 @@ void Order(Player* player, Unit* target, uint32 spell)
         target = player->GetVictim();
     if (!target || !player->IsValidAttackTarget(target))
         target = ObjectAccessor::GetUnit(*player, player->GetTarget());
-    if (!target || !player->IsValidAttackTarget(target) || player->HasAura(500983))
+    if (!target || !player->IsValidAttackTarget(target) || player->HasAura(692236))
         return;
     if (Creature* creature = target->ToCreature())
         if (!creature->IsDamageEnoughForLootingAndReward())
@@ -506,7 +506,7 @@ class npc_ascension_necromancer : public ScriptedAI
 
     bool Pacified(Player const* player) const
     {
-        return _travelling || player->HasAura(500983) || player->IsCharmed();
+        return _travelling || player->HasAura(692236) || player->IsCharmed();
     }
     void IsSummonedBy(WorldObject* summoner) override
     {
@@ -692,7 +692,7 @@ class npc_ascension_necromancer : public ScriptedAI
             !Responds(me->GetEntry(), _command) || me->HasUnitState(UNIT_STATE_CONTROLLED))
             return;
         AttackStart(target);
-        if (_command == 500991)
+        if (_command == 692242)
             return;
         uint32 entry = me->GetEntry();
         if ((_command == 504316 && entry != 50068) || (_command == 504489 && entry != 50075) ||
@@ -793,7 +793,7 @@ class npc_ascension_necromancer : public ScriptedAI
                 Scale(player, me, Cost(player, _spell), _inheritedSpeed);
                 bool passive = Pacified(player) || Stationary(me->GetEntry());
                 me->SetReactState(passive                   ? REACT_PASSIVE
-                                  : player->HasAura(500982) ? REACT_AGGRESSIVE
+                                  : player->HasAura(692235) ? REACT_AGGRESSIVE
                                                             : REACT_DEFENSIVE);
                 if (me->GetEntry() == 523032)
                 {
@@ -851,7 +851,7 @@ class npc_ascension_necromancer : public ScriptedAI
                             if (!reference->IsSuppressedFor(player))
                                 consider(reference->GetOther(player));
                     }
-                    if (!target && player->HasAura(500982))
+                    if (!target && player->HasAura(692235))
                         for (Unit* unit : Nearby(me, 20.0f))
                             if (AggressiveTarget(player, me, unit))
                             {
@@ -868,11 +868,11 @@ class npc_ascension_necromancer : public ScriptedAI
                     if (Aura* stealth = me->AddAura(1784, me))
                         if (AuraEffect* slow = stealth->GetEffect(EFFECT_2))
                             slow->ChangeAmount(0);
-                if (me->GetEntry() == 50132 && player->HasAura(500730) && me->IsWithinDistInMap(player, 3.0f))
+                if (me->GetEntry() == 50132 && player->HasAura(692117) && me->IsWithinDistInMap(player, 3.0f))
                 {
                     State(player).shade = false;
-                    player->RemoveAurasDueToSpell(500730);
-                    player->RemoveAurasDueToSpell(500729);
+                    player->RemoveAurasDueToSpell(692117);
+                    player->RemoveAurasDueToSpell(692116);
                     player->SetHealth(player->CountPctFromMaxHealth(40));
                     me->DespawnOrUnsummon();
                     return;
@@ -896,13 +896,13 @@ class npc_ascension_necromancer : public ScriptedAI
                 if (me->GetEntry() == 523032)
                     Cast(me, me, 707010);
                 else
-                    Cast(me, me, 500585);
+                    Cast(me, me, 691998);
                 me->DespawnOrUnsummon(100ms);
             }
             if (event == 4 && _raises < 5)
             {
                 ++_raises;
-                player->CastSpell(me->GetPositionX(), me->GetPositionY(), me->GetPositionZ(), 500365, true);
+                player->CastSpell(me->GetPositionX(), me->GetPositionY(), me->GetPositionZ(), 691808, true);
                 if (_raises < 5)
                     _events.ScheduleEvent(4, 5s);
             }

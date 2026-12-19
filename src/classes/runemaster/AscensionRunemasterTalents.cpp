@@ -37,7 +37,7 @@ void SyncStonePetroglyph(Player* player)
 
 constexpr uint32 SPELL_RUNIC_BREAKOUT = 705583;
 constexpr uint32 SPELL_RUNIC_BREAKOUT_WINDOW = 520767;
-constexpr uint32 SPELL_WAVEFORGED_WINDOW = 500469;
+constexpr uint32 SPELL_WAVEFORGED_WINDOW = 691884;
 
 void OpenRunicBreakoutWindow(Player* player, Aura const* runeshroud, AuraRemoveMode mode)
 {
@@ -49,7 +49,7 @@ void OpenRunicBreakoutWindow(Player* player, Aura const* runeshroud, AuraRemoveM
 
 void SyncRuneshroudOrWaveforged(Player* player)
 {
-    bool active = player->HasAura(500288, player->GetGUID()) ||
+    bool active = player->HasAura(691749, player->GetGUID()) ||
         player->HasAura(SPELL_WAVEFORGED_WINDOW, player->GetGUID()) ||
         player->HasAura(SPELL_RUNIC_BREAKOUT_WINDOW, player->GetGUID());
     if (!active)
@@ -62,7 +62,7 @@ constexpr uint32 SPELL_PERMAFROST_RUNE = 804060;
 constexpr uint32 SPELL_PERMAFROST_MARKER = 807114;
 constexpr uint32 SPELL_CRYOBRAND = 807822;
 constexpr uint32 SPELL_GLACIAL_RUNE_FREEZE = 805730;
-constexpr uint32 SPELL_RUNESHROUD = 500288;
+constexpr uint32 SPELL_RUNESHROUD = 691749;
 constexpr uint32 SPELL_FRACTURE = 803018;
 constexpr int32 FREEZE_PLAYER_DURATION = 8000;
 
@@ -194,7 +194,7 @@ public:
         uint32 id = aura->GetId();
         if (id == 707157 || id == 712310 || IsEarthTattoo(id))
             SyncStonePetroglyph(player);
-        if (id == 500288 || id == SPELL_WAVEFORGED_WINDOW || id == SPELL_RUNIC_BREAKOUT_WINDOW)
+        if (id == 691749 || id == SPELL_WAVEFORGED_WINDOW || id == SPELL_RUNIC_BREAKOUT_WINDOW)
             SyncRuneshroudOrWaveforged(player);
     }
 
@@ -211,12 +211,12 @@ public:
         uint32 id = aura->GetId();
         if (id == 707157 || IsEarthTattoo(id))
             SyncStonePetroglyph(player);
-        if (id == 500288 && aura->GetCasterGUID() == player->GetGUID() && mode != AURA_REMOVE_BY_DEATH &&
+        if (id == 691749 && aura->GetCasterGUID() == player->GetGUID() && mode != AURA_REMOVE_BY_DEATH &&
             player->IsAlive() && player->IsInWorld() && player->HasAura(520054))
             player->CastSpell(player, 520768, true);
         if (id == SPELL_RUNESHROUD)
             OpenRunicBreakoutWindow(player, aura, mode);
-        if (id == 500288 || id == SPELL_WAVEFORGED_WINDOW || id == SPELL_RUNIC_BREAKOUT_WINDOW)
+        if (id == 691749 || id == SPELL_WAVEFORGED_WINDOW || id == SPELL_RUNIC_BREAKOUT_WINDOW)
             SyncRuneshroudOrWaveforged(player);
     }
 };

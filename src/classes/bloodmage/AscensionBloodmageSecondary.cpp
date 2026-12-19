@@ -47,7 +47,7 @@ enum BloodmageSecondarySpells : uint32
     SPELL_BLOOD_FEAST_RESTORE = 706608,
     SPELL_ROTCLAW = 804197,
     SPELL_ROTCLAW_ENERGIZE = 522124,
-    SPELL_LUNGE = 500126,
+    SPELL_LUNGE = 691612,
     SPELL_LUNGE_ENERGIZE = 804864,
     SPELL_BLOOD_THIRST = 706613,
     SPELL_TORTURE = 504071,
@@ -91,7 +91,7 @@ enum BloodmageSecondarySpells : uint32
 constexpr uint32 TORTURE_MINIMUM_THIRST_STACKS = 9;
 constexpr uint32 VampiricFangRanks[] = {804726, 504093, 504094, 504095, 504096, 504097, 553271, 553272};
 constexpr std::array<uint32, 10> BLOODMOON_BLAST_RANKS = {
-    500125, 501607, 501608, 501609, 501610, 501611, 501612, 501613, 501614, 572332 };
+    691611, 692730, 692731, 692732, 692733, 692734, 692735, 692736, 692737, 572332 };
 
 class spell_ascension_bloodmage_bloodfang_bite : public SpellScript
 {

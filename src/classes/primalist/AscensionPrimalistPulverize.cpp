@@ -14,7 +14,7 @@ enum PulverizeSpells : uint32
 {
     TotemicSmash = 800178,
     Pulverize = 301087,
-    SmashArea = 500945,
+    SmashArea = 692206,
     EightYardRadius = 14
 };
 

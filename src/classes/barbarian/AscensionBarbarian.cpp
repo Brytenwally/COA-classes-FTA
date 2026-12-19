@@ -15,14 +15,14 @@ namespace
 constexpr uint32 HEADHUNTER = 92082;
 constexpr uint32 HEADHUNTER_EFFECTS = 706432;
 constexpr uint32 FILL_LEVEL = 92083;
-constexpr uint32 FILL_LEVEL_EFFECTS = 500061;
+constexpr uint32 FILL_LEVEL_EFFECTS = 691556;
 constexpr uint32 TANKARD = 805813;
 constexpr uint32 BODY_BUILDER = 706481;
 constexpr uint32 BODY_BUILDER_SIZE = 706508;
 constexpr uint32 SPEAR_THROWER = 574321;
 
-constexpr uint32 BRUTAL_SWING_FIRST_HIGHER_RANK = 500996;
-constexpr uint32 BRUTAL_SWING_LAST_RANK = 501002;
+constexpr uint32 BRUTAL_SWING_FIRST_HIGHER_RANK = 692246;
+constexpr uint32 BRUTAL_SWING_LAST_RANK = 692252;
 constexpr uint32 DECAPITATE_FIRST_HIGHER_RANK = 806905;
 constexpr uint32 DECAPITATE_LAST_RANK = 806908;
 
@@ -169,7 +169,7 @@ void HandleAscensionBarbarianCast(Spell* spell)
     {
         (void)cooldown;
         uint32 root = sSpellMgr->GetFirstSpellInChain(spellId);
-        if (root == 804137 || root == 500984 || root == 560881 || root == 804139)
+        if (root == 804137 || root == 692237 || root == 560881 || root == 804139)
             reset.push_back(spellId);
     }
     for (uint32 spellId : reset)

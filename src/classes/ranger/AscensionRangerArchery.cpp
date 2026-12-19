@@ -45,13 +45,13 @@ enum RangerArcherySpells : uint32
 enum RangerArcheryChains : uint32
 {
     CHAIN_SKULLPIERCER = 802036,
-    CHAIN_PRECISION_SHOT = 500075,
+    CHAIN_PRECISION_SHOT = 691569,
     CHAIN_HUNTING_SHOT = 801191
 };
 
 constexpr uint32 RANGER_FAMILY = 27;
 constexpr uint32 SPELL_RANGE_HUNTER_30YD = 113;
-constexpr uint32 SPELL_QUICK_SHOT_RANK_1 = 500074;
+constexpr uint32 SPELL_QUICK_SHOT_RANK_1 = 691568;
 constexpr uint32 SPELL_QUICK_SHOT_RANK_2 = 572727;
 constexpr uint32 SPELL_QUICK_SHOT_RANK_7 = 572732;
 constexpr uint32 PRECISION_SHOT_FLAG = 8388608;

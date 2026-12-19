@@ -458,7 +458,7 @@ struct npc_ascension_cultist_summon : public ScriptedAI
         if (entry == 533030 && !portalCast)
         {
             portalCast = true;
-            uint32 roots[] = {500110, 800416, 805572};
+            uint32 roots[] = {691597, 800416, 805572};
             uint32 spell = Highest(player, roots[urand(0, 2)]);
             me->CastSpell(target, spell, false);
             me->DespawnOrUnsummon(sSpellMgr->GetSpellInfo(spell)->IsChanneled() ? 10000ms : 5000ms);

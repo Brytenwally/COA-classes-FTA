@@ -13,7 +13,7 @@ thread_local uint32 WarDrumsEchoDepth = 0;
 
 bool IsGuardianBalladCast(uint32 id)
 {
-    return id == 801776 || id == 801772 || (id >= 501066 && id <= 501074) ||
+    return id == 801776 || id == 801772 || (id >= 692316 && id <= 692324) ||
         (id >= 572717 && id <= 572719) || (id >= 574340 && id <= 574341) ||
         (id >= 574363 && id <= 574364);
 }

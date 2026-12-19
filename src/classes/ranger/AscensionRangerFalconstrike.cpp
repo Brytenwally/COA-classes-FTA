@@ -25,7 +25,7 @@ enum FalconstrikeSpells : uint32
     NPC_DRAGONHAWK = 52393
 };
 
-constexpr std::array<uint32, 7> QuickShots = {500074, 572727, 572728, 572729, 572730, 572731, 572732};
+constexpr std::array<uint32, 7> QuickShots = {691568, 572727, 572728, 572729, 572730, 572731, 572732};
 constexpr std::array<uint32, 8> Falconstrikes = {806345, 806437, 806438, 806439, 806440, 806441, 806442, 806443};
 
 bool FalconstrikeReady(Player* player)

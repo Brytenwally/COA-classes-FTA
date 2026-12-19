@@ -22,11 +22,11 @@ bool Select(uint32 id, SpellInfo const* info)
     switch (id)
     {
         case 707250: case 707261: case 653273:
-            return Named(info,500549) || (info && info->Id == 500213);
+            return Named(info,691964) || (info && info->Id == 691679);
         case 707272: return Named(info,801005);
-        case 537247: return Named(info,500235);
+        case 537247: return Named(info,691697);
         case 503553: return Any(info,{801707,802684});
-        case 680998: return info && info->Id == 500213;
+        case 680998: return info && info->Id == 691679;
         case 681245: return info && info->Id == 504594;
         default: return false;
     }
@@ -55,8 +55,8 @@ void Finish(Player* player, Spell* spell)
     for (uint32 id : TinkerFinite)
         if (uint64 generation = spell->GetScriptValue(id))
         {
-            if (spell->GetSpellInfo()->Id == 500213)
-                if (Aura* channel = player->GetAura(500213,player->GetGUID()))
+            if (spell->GetSpellInfo()->Id == 691679)
+                if (Aura* channel = player->GetAura(691679,player->GetGUID()))
                 {
                     channel->SetScriptValue(id,generation);
                     continue;
@@ -87,7 +87,7 @@ public:
             return;
         if ((info->Id == GatlingGun || Any(info,{801387,801389,805372})) && !player->HasAura(Mechsuit))
             result = SPELL_FAILED_ONLY_MOUNTED;
-        else if (Named(info,500549) && player->HasAura(Mechsuit))
+        else if (Named(info,691964) && player->HasAura(Mechsuit))
             result = SPELL_FAILED_NOT_MOUNTED;
         if (result != SPELL_CAST_OK)
             return;
@@ -125,7 +125,7 @@ public:
         if (!player || !target || info->SpellFamilyName != 34)
             return;
         if ((Named(info,805351) && target->GetCreatureType() == CREATURE_TYPE_MECHANICAL) || info->Id == 801745 ||
-            (info->Id == 500220 && player->HasAura(707244) && target->GetAuraOfRankedSpell(500232,player->GetGUID())) ||
+            (info->Id == 691686 && player->HasAura(707244) && target->GetAuraOfRankedSpell(691694,player->GetGUID())) ||
             (Named(info,680196) && player->HasAura(560791) && Nanobots(player,target)))
             chance = 100;
     }
@@ -148,9 +148,9 @@ public:
                 Cast(player,player,504749);
         }
         Finish(player,spell);
-        bool shot = Named(info,500549);
-        bool sticky = Named(info,500232);
-        bool rocket = Named(info,500235);
+        bool shot = Named(info,691964);
+        bool sticky = Named(info,691694);
+        bool rocket = Named(info,691697);
         bool bomb = Named(info,801005);
         if (player->HasAura(92141) && (shot || sticky))
             Resource(player,Scrap,shot ? 3 : 10);
@@ -192,7 +192,7 @@ public:
             if (player->HasAura(706695))
                 PetCast(player,nullptr,706698,true);
         }
-        if (id == 500535 && player->HasAura(707271))
+        if (id == 691950 && player->HasAura(707271))
         {
             Reduce(player,801005,INT32_MAX);
             Grant(player,707272);
@@ -201,12 +201,12 @@ public:
         {
             Reduce(player,801005,INT32_MAX);
             if (player->HasAura(707273))
-                Reduce(player,500232,std::abs(Amount(707274)));
+                Reduce(player,691694,std::abs(Amount(707274)));
         }
         if (bomb && player->HasAura(707237))
             PetCast(player,target,707238,true);
         if (rocket && player->HasAura(707259))
-            PetCast(player,target,Highest(player,500235),true);
+            PetCast(player,target,Highest(player,691697),true);
         if (bomb || rocket)
             for (Creature* device : Devices(player))
                 if (device->GetEntry() == 467073)
@@ -215,7 +215,7 @@ public:
                     {
                         Position position = device->GetPosition();
                         device->MovePositionToFirstCollision(position,1.5f,n * 2 * float(M_PI) / 3);
-                        Summon(player,target,500535,&position);
+                        Summon(player,target,691950,&position);
                     }
                     break;
                 }
@@ -231,14 +231,14 @@ public:
                 Cast(player,device,505161);
         if (Build(info))
         {
-            Reduce(player,500236,std::abs(Amount(807225)));
+            Reduce(player,691698,std::abs(Amount(807225)));
             if (info->SpellFamilyFlags & flag96(0,512,0))
                 if (player->HasAura(560782))
                     Reduce(player,560744,std::abs(Amount(560783)));
         }
         if ((id == 800349 || id == 806757) && player->HasAura(806758))
             Summon(player,target,806760);
-        if (id == 500249)
+        if (id == 691711)
         {
             ObjectGuid ownerGuid = player->GetGUID();
             ObjectGuid targetGuid = target ? target->GetGUID() : State(player).focus;
@@ -246,7 +246,7 @@ public:
             {
                 if (Player* owner = ObjectAccessor::FindPlayer(ownerGuid))
                     if (Unit* enemy = ObjectAccessor::GetUnit(*owner,targetGuid))
-                        PetCast(owner,enemy,500579,true);
+                        PetCast(owner,enemy,691992,true);
             });
         }
         Refresh(player);
@@ -263,7 +263,7 @@ public:
             if (Aura* tracer = target->GetAura(653247,player->GetGUID()); tracer && tracer->GetStackAmount() >= 10)
                 Cast(player,target,803438);
         if (Nanobots(player,target) && player->HasAura(560734) &&
-            Any(info,{801809,801709,502537,801808,803552}))
+            Any(info,{801809,801709,693439,801808,803552}))
             Cast(player,target,560736);
         if (uint32 shotHealing = spell->GetScriptHealingIncludingOverheal(); shotHealing && critical &&
             Named(info,680196) && player->HasAura(805306))
@@ -281,9 +281,9 @@ public:
             if (Creature* device = target->ToCreature(); device && Owned(player,device))
                 Overcharge(player,device);
         bool brilliance = spell->GetScriptValue(653273) != 0;
-        if (info->Id == 500577)
+        if (info->Id == 691990)
             if (Spell* channel = player->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
-                channel && channel->GetSpellInfo()->Id == 500213 && channel->GetScriptValue(653273) &&
+                channel && channel->GetSpellInfo()->Id == 691679 && channel->GetScriptValue(653273) &&
                 !channel->GetScriptValue(653244) && damage)
             {
                 channel->SetScriptValue(653244,1);
@@ -305,7 +305,7 @@ class spell_ascension_tinker_ability : public SpellScript
             return;
         uint32 id = GetSpellInfo()->Id;
         auto type = GetSpellInfo()->Effects[index].Effect;
-        if (id == 500470)
+        if (id == 691885)
         {
             PreventHitDefaultEffect(index);
             if (handled)
@@ -346,7 +346,7 @@ class spell_ascension_tinker_ability : public SpellScript
             });
         }
         bool summon = type == SPELL_EFFECT_SUMMON || type == SPELL_EFFECT_SUMMON_OBJECT_WILD || type == SPELL_EFFECT_TRANS_DOOR ||
-            id == 500535 || id == 500600;
+            id == 691950 || id == 692013;
         if (summon)
         {
             PreventHitDefaultEffect(index);

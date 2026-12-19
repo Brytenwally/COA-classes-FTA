@@ -10,10 +10,10 @@
 
 namespace
 {
-constexpr uint32 SpellReapedSoul = 500363;
-constexpr uint32 SpellScytheSweep = 500489;
-constexpr uint32 SpellSpectralScythe = 500484;
-constexpr uint32 SpellSpectralScytheSpiritCulling = 500576;
+constexpr uint32 SpellReapedSoul = 691807;
+constexpr uint32 SpellScytheSweep = 691904;
+constexpr uint32 SpellSpectralScythe = 691899;
+constexpr uint32 SpellSpectralScytheSpiritCulling = 691989;
 constexpr uint32 NpcSpectralScythe = 250305;
 
 class spell_ascension_reaper_spectral_scythe : public SpellScript

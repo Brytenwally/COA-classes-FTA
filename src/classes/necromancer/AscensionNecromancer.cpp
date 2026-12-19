@@ -79,19 +79,19 @@ uint8 Cost(Player* player, uint32 spell)
 {
     switch (sSpellMgr->GetFirstSpellInChain(spell))
     {
-    case 500329:
-    case 500335:
+    case 691779:
+    case 691784:
     case 803139:
-    case 500989:
+    case 692240:
         return 3;
-    case 500331:
+    case 691781:
         return player->HasAura(807937) ? 1 : 2;
     case 504859:
     case 504861:
         return 2;
-    case 500969:
-    case 500970:
-    case 500971:
+    case 692224:
+    case 692225:
+    case 692226:
     case 504901:
     case 504682:
     case 600992:
@@ -286,7 +286,7 @@ void ExtendWorms(Player* player, Unit* target, int32 milliseconds)
         return;
     for (auto const& [key, application] : target->GetAppliedAuras())
         if (Aura* aura = application->GetBase(); aura->GetCasterGUID() == player->GetGUID() &&
-                                                 Named(aura->GetSpellInfo(), 500338) && aura->GetDuration() > 0)
+                                                 Named(aura->GetSpellInfo(), 691787) && aura->GetDuration() > 0)
         {
             aura->SetDuration(int32(std::min<int64>(int64(aura->GetDuration()) + milliseconds, INT32_MAX)));
             aura->SetMaxDuration(int32(std::min<int64>(int64(aura->GetMaxDuration()) + milliseconds, INT32_MAX)));
@@ -310,7 +310,7 @@ void Plague(Player* player, Unit* target, uint8 stacks)
 }
 void RefreshDisease(Aura* aura)
 {
-    if (Named(aura->GetSpellInfo(), 500338))
+    if (Named(aura->GetSpellInfo(), 691787))
         aura->SetMaxDuration(aura->CalcMaxDuration());
     aura->RefreshDuration();
 }
@@ -323,7 +323,7 @@ void Spread(Player* player, Unit* source, bool refresh, bool allDiseases, uint32
     {
         Aura* aura = application->GetBase();
         if (aura->GetCasterGUID() == player->GetGUID() &&
-            (allDiseases ? Disease(aura->GetSpellInfo()) : Named(aura->GetSpellInfo(), 500338)))
+            (allDiseases ? Disease(aura->GetSpellInfo()) : Named(aura->GetSpellInfo(), 691787)))
         {
             ids.push_back(aura->GetId());
             if (refresh)
@@ -382,7 +382,7 @@ class necromancer_sessions : public PlayerScript
     }
     void OnPlayerLogin(Player* player) override
     {
-        if (player->HasAura(500981) && !player->HasAura(504691))
+        if (player->HasAura(692234) && !player->HasAura(504691))
             Cast(player, player, 504691);
     }
     void OnPlayerLogout(Player* player) override
@@ -437,7 +437,7 @@ class necromancer_lifecycle : public UnitScript
             if (event == 1)
             {
                 Sync(player);
-                for (uint32 id : {572638, 706472, 531126, 560012, 500982, 500985, 301207})
+                for (uint32 id : {572638, 706472, 531126, 560012, 692235, 692238, 301207})
                     if (Aura* aura = player->GetOwnedAura(id))
                         aura->RecalculateAmountOfEffects();
                 state.events.ScheduleEvent(1, 500ms);

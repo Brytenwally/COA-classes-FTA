@@ -115,7 +115,7 @@ class templar_casts : public AllSpellScript
             return;
         if (Aura* aura = player->GetAura(704576))
             spell->SetScriptValue(704576, aura->GetStackAmount());
-        if ((Breaker(info) && Ability(info)) || info->Id == 500689)
+        if ((Breaker(info) && Ability(info)) || info->Id == 692079)
             if (Aura* aura = player->GetAura(807648))
                 spell->SetScriptValue(807648, aura->GetStackAmount());
         if (Named(info, 803157) && player->HasAura(524617))
@@ -184,7 +184,7 @@ class templar_casts : public AllSpellScript
         if (Named(info, 805421))
             talent(301309, 680870);
         Unit* target = spell->m_targets.GetUnitTarget();
-        if (Family(info, 2, 1) || info->Id == 500689)
+        if (Family(info, 2, 1) || info->Id == 692079)
         {
             uint32 oath = Named(info, 801443)   ? 804904
                           : Named(info, 801445) ? 804903
@@ -209,9 +209,9 @@ class templar_casts : public AllSpellScript
                         }
             if (!player->HasAura(92109) && !player->HasAura(803149) && !Named(info, 805409))
                 ClearOaths(player);
-            if (Named(info, 501562))
+            if (Named(info, 692685))
                 player->RemoveAurasDueToSpell(807764);
-            if (player->HasAura(707606) && (Named(info, 501562) || Named(info, 803872)))
+            if (player->HasAura(707606) && (Named(info, 692685) || Named(info, 803872)))
                 GrantOath(player, 804924);
             talent(806273, 806353);
             if (player->HasAura(804927))
@@ -221,7 +221,7 @@ class templar_casts : public AllSpellScript
             if (player->HasAura(504807))
             {
                 Zealotry(player, target ? target : player->GetVictim());
-                for (uint32 root : {500694, 806153, 801455})
+                for (uint32 root : {692083, 806153, 801455})
                     Reduce(player, root, 1000);
                 ReduceLibrams(player, 1000);
             }
@@ -273,7 +273,7 @@ class templar_casts : public AllSpellScript
             player->RemoveAurasDueToSpell(301172);
             talent(301254, 521240);
         }
-        if (info->Id == 500689)
+        if (info->Id == 692079)
         {
             State(player).zealotry = 0;
             player->RemoveAurasDueToSpell(563270);
@@ -342,14 +342,14 @@ class templar_casts : public AllSpellScript
             if (!spell->IsTriggered() &&
                 (Chance(player, 520883) || (!player->HasAura(520883) && Chance(player, 520017))))
                 Cast(player, target, info->Id);
-            if (player->HasAura(500011))
+            if (player->HasAura(691515))
                 if (Aura* aura = target->GetAura(560116, player->GetGUID()))
-                    aura->SetDuration(std::min(aura->GetMaxDuration(), aura->GetDuration() + Amount(500014)));
+                    aura->SetDuration(std::min(aura->GetMaxDuration(), aura->GetDuration() + Amount(691518)));
         }
-        if (Named(info, 801446) || info->Id == 500689)
+        if (Named(info, 801446) || info->Id == 692079)
         {
             Zealotry(player, target);
-            if (info->Id == 500689)
+            if (info->Id == 692079)
                 Cast(player, target, 572051);
         }
         if (Ability(info) && !spell->IsTriggered())

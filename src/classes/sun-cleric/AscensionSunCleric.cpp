@@ -199,7 +199,7 @@ std::list<Unit*> Allies(Player* player, Unit* center, float range, uint32 count)
 }
 bool Invocation(SpellInfo const* info)
 {
-    return Any(info, {800764, 500152, 503651, 806159});
+    return Any(info, {800764, 691629, 503651, 806159});
 }
 bool Gavel(SpellInfo const* info)
 {
@@ -245,7 +245,7 @@ void ReducePercent(Player* player, uint32 root, int32 percent)
 }
 void ReduceInvocations(Player* player, int32 milliseconds)
 {
-    for (uint32 root : {800764, 500152, 503651, 806159})
+    for (uint32 root : {800764, 691629, 503651, 806159})
         Reduce(player, root, milliseconds);
 }
 void Extend(Player* player, uint32 id, int32 milliseconds)
@@ -327,7 +327,7 @@ namespace
 void ApplyFulfillmentRewards(Player* player, Unit* target)
 {
     if (player->HasAura(805581))
-        Reduce(player, 500154, std::abs(Amount(807445)));
+        Reduce(player, 691631, std::abs(Amount(807445)));
     if (player->HasAura(680622))
         Cast(player, player, 680623);
     if (player->HasAura(704562))
@@ -442,12 +442,12 @@ void Refresh(Player* player)
     bool day = player->IsAlive() && Daytime();
     KeepHelper(player, 707768, day && player->HasAura(707078));
     int32 extraHaste = 0;
-    for (uint32 id : {300363, 300621, 300626})
+    for (uint32 id : {691470, 300621, 300626})
         if (player->HasAura(id))
             extraHaste = Amount(id, 1);
-    SetHelper(player, 300364, day && extraHaste);
-    SetAmount(player, 300364, 0, extraHaste);
-    SetHelper(player, 301006, player->HasAura(300334));
+    SetHelper(player, 691471, day && extraHaste);
+    SetAmount(player, 691471, 0, extraHaste);
+    SetHelper(player, 301006, player->HasAura(691441));
     SetAmount(player, 301006, 0, int32(player->GetArmor() * 3.0f / 125) /* FTA: no battleground armor lift */);
     SetHelper(player, 707776, player->HasAura(704935));
     SetAmount(player, 707776, 0, int32(player->GetStat(STAT_INTELLECT)));

@@ -6,7 +6,7 @@
 namespace
 {
 constexpr uint32 REAPER_SPELL_FAMILY = 36;
-constexpr uint32 SPELL_REAPER_SCYTHE_RUSH = 500359;
+constexpr uint32 SPELL_REAPER_SCYTHE_RUSH = 691803;
 
 constexpr float REAPER_SCYTHE_RUSH_SPEED = 200.0f;
 }

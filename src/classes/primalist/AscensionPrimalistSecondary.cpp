@@ -30,7 +30,7 @@ enum PrimalistSecondarySpells : uint32
     SPELL_TOTEM_WARRIOR = 704099,
     SPELL_TOTEM_WARRIOR_HIT = 555732,
     SPELL_WILDCLAW_OFFHAND = 504240,
-    SPELL_BOON_OF_THE_BEAR = 500939,
+    SPELL_BOON_OF_THE_BEAR = 692201,
     SPELL_STONE_GRIP = 800145,
     SPELL_ELEMENTAL_CASCADE_HEAL = 570051,
     SPELL_RAGING_EARTH = 681089
@@ -367,7 +367,7 @@ public:
         }
         if (IsSeismicWave(info->Id) && info->Effects[EFFECT_1].Effect == SPELL_EFFECT_SCHOOL_DAMAGE)
             info->Effects[EFFECT_1].RadiusEntry = info->Effects[EFFECT_0].RadiusEntry;
-        if (info->Id == SPELL_WILDCLAW_OFFHAND || info->Id == 500693 || info->Id == 806186 || info->Id == 803140)
+        if (info->Id == SPELL_WILDCLAW_OFFHAND || info->Id == 692082 || info->Id == 806186 || info->Id == 803140)
             info->AttributesEx3 |= SPELL_ATTR3_NOT_A_PROC;
     }
 };

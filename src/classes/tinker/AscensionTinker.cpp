@@ -210,7 +210,7 @@ bool Chance(Player* player, uint32 id, uint32 cooldown)
 }
 bool Shot(SpellInfo const* info)
 {
-    return Any(info,{500549,500577});
+    return Any(info,{691964,691990});
 }
 bool MechAbility(SpellInfo const* info)
 {
@@ -231,7 +231,7 @@ bool Nanobots(Player* player, Unit* target)
         return false;
     for (auto const& pair : target->GetAppliedAuras())
         if (auto* aura = pair.second->GetBase(); aura->GetCasterGUID() == player->GetGUID() &&
-            Any(aura->GetSpellInfo(),{801809,801709,502537,801808,803552}))
+            Any(aura->GetSpellInfo(),{801809,801709,693439,801808,803552}))
             return true;
     return false;
 }
@@ -244,7 +244,7 @@ void ExitMechsuit(Player* player)
 {
     for (CurrentSpellTypes slot : {CURRENT_GENERIC_SPELL,CURRENT_CHANNELED_SPELL})
         if (Spell* spell = player->GetCurrentSpell(slot); spell &&
-            (spell->GetSpellInfo()->Id == 500213 || MechAbility(spell->GetSpellInfo())))
+            (spell->GetSpellInfo()->Id == 691679 || MechAbility(spell->GetSpellInfo())))
             player->InterruptSpell(slot);
     for (uint32 id : {801384,803451,801385,803329,680999,504749,801389,801386})
         player->RemoveAurasDueToSpell(id,player->GetGUID());
@@ -325,9 +325,9 @@ void Refresh(Player* player)
         player->learnSpell(GatlingGun);
     else if (!suit && player->HasSpell(GatlingGun))
         player->removeSpell(GatlingGun,SPEC_MASK_ALL,false);
-    uint32 shot = Highest(player,500549);
+    uint32 shot = Highest(player,691964);
     for (auto const& pair : player->GetSpellMap())
-        if (player->HasSpell(pair.first) && Named(sSpellMgr->GetSpellInfo(pair.first),500549))
+        if (player->HasSpell(pair.first) && Named(sSpellMgr->GetSpellInfo(pair.first),691964))
             player->SetTemporarySpellReplacement(pair.first,mech && suit && pair.first == shot ? GatlingGun : 0);
     if (!mech)
     {

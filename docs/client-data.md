@@ -81,13 +81,72 @@ Checked against the CoA server's `Data/dbc`, the FTA repack's `Data/dbc` and bot
 
 ## 5. Merging with FTA's own client data
 
-FTA ships its own DBC edits (`apps/` in AzerothCore_FTA: about 60 tools; they touch `Spell`, `SkillLineAbility`,
-`Talent`, `TalentTab`, `ChrRaces`, `CharSections`, `CreatureDisplayInfo` and others). The server folder and
-the client MPQ need the FTA edits and the CoA rows together.
+The tools in [`tools/dbc-merge`](../tools/dbc-merge/README.md) merge CoA's server DBCs into FTA's. The rule:
+**FTA IDs have precedence.** A CoA row keeps its ID when FTA does not use that ID. When FTA uses the ID
+for something else, the CoA row gets a new ID, and every reference to it is rewritten, in the DBCs and in
+this module's code.
 
-Known spell ID collisions from the source code:
+### Result
 
-- 502623: FTA lockpick game spell, and a Runemaster rank (chain 801087).
-- 502626: FTA item spell (`item_custom_spells.cpp`), and a Runemaster rank (chain 801087).
+| Table | FTA rows | CoA rows added | CoA rows moved to new IDs |
+|---|---|---|---|
+| Spell | 54,299 | 163,652 | 2,659 (new IDs 691000 to 693658) |
+| SpellIcon | 44,927 | 6,851 | 246 |
+| SpellVisual / SpellVisualKit / SpellVisualEffectName | 15,759 / 15,621 / 10,038 | 13,953 / 21,382 / 14,802 | 487 / 750 / 816 |
+| SpellVisualKitModelAttach | 5,281 | 4,530 | 686 |
+| SpellItemEnchantment | 3,046 | 15,297 | 84 |
+| SpellDifficulty | 581 | 3,365 | 115 |
+| SkillLine | 153 | 783 | 46 |
+| SpellShapeshiftForm | 32 | 42 | 13 |
+| ChrClasses | 10 | 21 (classes 12 to 32) | 0 |
+| SkillLineAbility / SkillRaceClassInfo | 10,559 / 245 | 14,895 / 182 | rows for classes 12 to 32 only |
+| CharBaseInfo / CharStartOutfit | 190 / 460 | 210 / 499 | rows for classes 12 to 32 only |
+| gt tables (crit, regen, rating scalar) | 11 classes | blocks of classes 12 to 32 | none |
 
-A full collision check needs both DBC sets side by side.
+Smaller tables (durations, ranges, radii, cast times, categories, rune costs, missiles, summon properties,
+creature families, override spell data, power display, talents) are merged the same way; `summary.txt` in
+the output lists them all. The CoA-only tables the classes use (Character Advancement, `ChrSpecs`,
+`SpellRank`, `SpellAffect`, `SpellCharges`, `SpellCustomAttr`, ...) are copied with their spell IDs
+rewritten.
+
+How the rows were chosen:
+
+- Identical rows are shared. CoA rows with a free ID are added as they are.
+- A CoA row whose ID FTA uses for something else is added under a new ID only if something that is added
+  refers to it (a CoA class spell, a triggered spell, a visual, an icon, ...). The rest are left out.
+- A CoA spell with the same ID and the same name as FTA's spell is treated as the same spell: FTA's row is
+  used (16,132 spells, mostly Blizzard spells that CoA retuned). Only two of them belong to a CoA class
+  family in CoA's data (Plate Mail and Celestial Steed); both are harmless with FTA's row.
+- New IDs follow the order of the CoA IDs, so a run of consecutive CoA IDs (a rank chain) stays a run.
+
+The check (`verifymerge.py`) finds no changed or missing FTA row, no duplicate ID, and no reference to a
+missing row beyond those the FTA and CoA files already have (most are CoA visuals that point at its HD
+tables, which FTA does not have).
+
+### Code
+
+[`spell-id-remap.tsv`](spell-id-remap.tsv) lists every moved spell (CoA ID, new ID). 1,105 of them appear in
+the module code; their 2,736 occurrences were checked one by one:
+
+- 2,671 are spells and now use the new ID. This includes the two collisions found earlier from the source:
+  502623 and 502626 (Runemaster ranks; FTA's lockpick and item spells keep those IDs).
+- 65 stay as they are because the number is not a spell there: CoA creature entries that share the number
+  of a summon spell (Tinker beacons and turrets, Cultist tentacles, Necromancer champions, the Ranger decoy,
+  the Stormbringer air elemental) and the battleground flag aura 23335.
+- Range checks on rank chains (`id >= A && id <= B`) still hold, because moved chains keep their order.
+- `ScalingBaseSpells` is searched with `std::lower_bound`; it was sorted again and now has a
+  `static_assert` that it stays sorted.
+
+### Still to do
+
+- The client needs the same merged files in an MPQ patch (`DBFilesClient\*.dbc`), plus CoA's art (icons,
+  models, sounds) from its MPQs.
+- Not merged yet: `SpellChainEffects` (packed records with a string; no shared IDs, so it can be appended)
+  and CoA's HD tables.
+- World DB rows that name spells (`spell_ranks`, `spell_proc`, `spell_bonus_data`, trainers,
+  `playercreateinfo_spell`, ...) need the same remap when they are imported. FTA's `spell_dbc` table must
+  also be checked for IDs in 691000 to 693658.
+- The CoA creatures the classes summon (entries 50036, 500360, 500464, ...) must exist in FTA's world DB,
+  and their entries checked against FTA's own creatures.
+- CoA's spell IDs go up to 13,977,920. The server and the client size their spell lookup tables by the
+  highest ID (about 112 MB of pointers on a 64-bit server).

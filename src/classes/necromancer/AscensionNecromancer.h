@@ -44,7 +44,7 @@ struct NecromancerState
     EventMap cooldowns;
     ObjectGuid focus;
     ObjectGuid phylactery;
-    uint32 stance = 500985;
+    uint32 stance = 692238;
     uint32 commands = 0;
     uint64 sequence = 0;
     bool syncing = false;

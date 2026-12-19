@@ -30,7 +30,7 @@ constexpr uint32 VowOfGraceArbiterShare = 807446;
 constexpr uint32 Calm = 804057;
 constexpr uint32 CalmUndeadOrDemon = 807778;
 constexpr uint32 Revelation = 503651;
-constexpr uint32 HeavensAppraisal = 300353;
+constexpr uint32 HeavensAppraisal = 691460;
 constexpr uint32 HeavensAppraisalExtraStrikePct = 60;
 void KeepRevelationSide(Player* player, Spell* spell)
 {
@@ -57,17 +57,17 @@ bool Select(uint32 id, SpellInfo const* info)
 {
     switch (id)
     {
-        case 800722: case 301293: case 680642: return Named(info, 500143);
+        case 800722: case 301293: case 680642: return Named(info, 691622);
         case 807059: return Named(info, 806060);
-        case 300354: return Named(info, 500141);
+        case 691461: return Named(info, 691620);
         case 800601: return Named(info, 800357);
         case 503691: return Gavel(info);
-        case 807299: case 804631: return Named(info, 500146);
+        case 807299: case 804631: return Named(info, 691624);
         case 301265: return info && info->SpellFamilyName == 33 && info->DmgClass == SPELL_DAMAGE_CLASS_MAGIC;
-        case 301242: return Any(info, {800357, 500143, 500141, 800231});
+        case 301242: return Any(info, {800357, 691622, 691620, 800231});
         case 803238: return info && info->Id == 504764;
         case 807061: return Named(info, 806477);
-        case 807077: return Named(info, 500154);
+        case 807077: return Named(info, 691631);
         default: return false;
     }
 }
@@ -140,7 +140,7 @@ void SpendDawn(Player* player, Spell* spell, SpellInfo const* info)
             bool fire = school == SPELL_SCHOOL_MASK_FIRE;
             player->RemoveAurasDueToSpell(fire ? Sunrise : Sunset);
             Cast(player, player, fire ? Sunset : Sunrise);
-            if (player->HasAura(300360))
+            if (player->HasAura(691467))
                 Cast(player, player, 301265);
         }
     }
@@ -256,13 +256,13 @@ public:
         uint32 type = target->GetCreatureType();
         if (player->HasAura(680618) && target->GetHealthPct() > 80 && (info->SchoolMask & SPELL_SCHOOL_MASK_HOLY))
             chance += Amount(680618);
-        if (player->HasAura(300343) && target->GetHealthPct() < 20)
-            chance += Amount(300343);
+        if (player->HasAura(691450) && target->GetHealthPct() < 20)
+            chance += Amount(691450);
         if (player->HasAura(704909) && type == CREATURE_TYPE_UNDEAD)
             chance += Amount(704909, 1);
         if ((Named(info, 680621) && (type == CREATURE_TYPE_UNDEAD || type == CREATURE_TYPE_DEMON)) ||
             (Gavel(info) && player->HasAura(680645) && type == CREATURE_TYPE_UNDEAD) ||
-            (Named(info, 500141) && player->HasAura(707517) && target->HasAura(Bless, player->GetGUID())))
+            (Named(info, 691620) && player->HasAura(707517) && target->HasAura(Bless, player->GetGUID())))
             chance = 100;
     }
     void OnSpellCast(Spell* spell, Unit* caster, SpellInfo const* info, bool) override
@@ -296,22 +296,22 @@ public:
             if (player->HasAura(681253))
                 Cast(player, player, 681506);
         }
-        if (Named(info, 500143) && player->HasAura(681253))
+        if (Named(info, 691622) && player->HasAura(681253))
             ReduceInvocations(player, std::abs(Amount(681789)));
-        if (Named(info, 500147) && player->HasAura(301256))
+        if (Named(info, 691625) && player->HasAura(301256))
             Cast(player, player, 301242);
-        if (Any(info, {500146, 800231}) && Chance(player, 806021))
+        if (Any(info, {691624, 800231}) && Chance(player, 806021))
             Cast(player, player, 807059);
         if (Named(info, 800231) && Chance(player, 704908))
             Cast(player, player, 803238);
-        if (Named(info, 500154))
+        if (Named(info, 691631))
         {
             if (player->HasAura(704908))
                 Cast(player, player, 803238);
             if (player->HasAura(560111))
                 Reduce(player, 800626, INT32_MAX);
         }
-        if (Any(info, {500154, 806477}) && Chance(player, 300367))
+        if (Any(info, {691631, 806477}) && Chance(player, 691474))
             Reduce(player, id, INT32_MAX);
         if (Named(info, 806477) && player->HasAura(804630))
             Cast(player, player, 804631);
@@ -328,7 +328,7 @@ public:
                 Cast(player, player, 503691);
             }
         }
-        if (Named(info, 805629) && player->HasAura(300318))
+        if (Named(info, 805629) && player->HasAura(691425))
             Reduce(player, 680630, std::abs(Amount(570145, 1)));
         if (Gavel(info) && spell->GetScriptValue(503691))
             for (uint32 root : {800611, 800614, 800617})
@@ -369,7 +369,7 @@ public:
             allies.remove(player);
             if (allies.size() > 5)
                 allies.resize(5);
-            bool const appraised = player->HasAura(HolyForm) && player->HasAura(300353);
+            bool const appraised = player->HasAura(HolyForm) && player->HasAura(691460);
             uint32 const shared = CalculatePct(grossHealing, Amount(301011));
             for (Unit* ally : allies)
             {
@@ -385,7 +385,7 @@ public:
         bool oldDawn = State(player).dawnEvent;
         State(player).event = true;
         State(player).dawnEvent = spell->GetScriptValue(DawnCast);
-        if (Named(info, 500154))
+        if (Named(info, 691631))
         {
             Cast(player, target, 572050);
             if (!spell->IsTriggered())
@@ -409,10 +409,10 @@ public:
                 State(player).gavelHealing = true;
                 Copy(player, player, 707522, copied);
                 State(player).gavelHealing = oldGavelHealing;
-                if (player->HasAura(HolyForm) && player->HasAura(300353))
+                if (player->HasAura(HolyForm) && player->HasAura(691460))
                     Copy(player, player, 805489, copied);
             }
-            if (Named(info, 800614) && player->HasAura(HolyForm) && player->HasAura(300353))
+            if (Named(info, 800614) && player->HasAura(HolyForm) && player->HasAura(691460))
                 Mana(player, CalculatePct(player->GetMaxPower(POWER_MANA), Amount(504722)));
         }
         if (info->Id == 800691 || info->Id == 802566)
@@ -422,11 +422,11 @@ public:
                 int32 const share = Amount(807451) + (arbiter ? Amount(VowOfGraceArbiterShare, 2) : 0);
                 Mana(player, CalculatePct(dealt, share), 807552);
             }
-        if (healing && player->HasAura(300344) && target->HasAura(Bless, player->GetGUID()) &&
-            !spell->IsTriggered() && !spell->GetScriptValue(300344))
+        if (healing && player->HasAura(691451) && target->HasAura(Bless, player->GetGUID()) &&
+            !spell->IsTriggered() && !spell->GetScriptValue(691451))
         {
-            spell->SetScriptValue(300344, 1);
-            Mana(player, CalculatePct(std::max(0, spell->GetPowerCost()), Amount(300344, 1)), 300345);
+            spell->SetScriptValue(691451, 1);
+            Mana(player, CalculatePct(std::max(0, spell->GetPowerCost()), Amount(691451, 1)), 691452);
         }
         if (healing && player->HasAura(HolyForm) && player->GetMaxPower(POWER_MANA) &&
             player->GetPower(POWER_MANA) * 100u >= player->GetMaxPower(POWER_MANA) * 30u)
@@ -448,7 +448,7 @@ public:
                 }
             }
         }
-        if (healing && Named(info, 500143) && player->HasAura(681506) && !spell->IsTriggered())
+        if (healing && Named(info, 691622) && player->HasAura(681506) && !spell->IsTriggered())
         {
             auto allies = Allies(player, target, 10);
             allies.remove(target);
@@ -460,7 +460,7 @@ public:
             Cast(player, player, LightsOfAbsolutionRestore);
         if (!spell->IsTriggered())
         {
-            if (damage && Named(info, 500146) && spell->GetScriptValue(804631))
+            if (damage && Named(info, 691624) && spell->GetScriptValue(804631))
             {
                 Cast(player, target, info->Id);
                 Cast(player, target, 807175);

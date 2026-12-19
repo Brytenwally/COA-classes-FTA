@@ -17,7 +17,7 @@ namespace
 constexpr uint32 SPELL_RECENTLY_PARRIED_OR_DODGED = 681170;
 
 constexpr std::array<uint32, 15> TEMPLAR_TOOLTIP_UNSCALED_BY_LEVEL_SPELLS = {
-    801446, 501589, 501590, 501591, 501592, 501593, 573324,
+    801446, 692712, 692713, 692714, 692715, 692716, 573324,
     805421, 748505, 748506, 748507, 572739, 572740, 572741, 804150};
 
 constexpr std::array<std::pair<uint32, uint8>, 2> TEMPLAR_TOOLTIP_UNSCALED_BY_LEVEL_EFFECTS = {{
@@ -229,7 +229,7 @@ void ApplyContracts(SpellInfo* info)
         info->Effects[1].Effect = 0;
     if (id == 563269)
         info->Effects[1].Effect = 0;
-    if (id == 500689)
+    if (id == 692079)
         info->Effects[1].Effect = info->Effects[2].Effect = 0;
     if (id == 524617)
         dummy(0), dummy(2);

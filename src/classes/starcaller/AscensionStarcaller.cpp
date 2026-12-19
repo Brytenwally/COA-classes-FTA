@@ -74,7 +74,7 @@ bool Any(SpellInfo const* info, std::initializer_list<uint32> roots)
 bool Lunar(SpellInfo const* info, Player* player)
 {
     return Any(info, {575030, 575039, 800370, 574328}) || (Named(info, 680220) && player->HasAura(92134)) ||
-           (Named(info, 801978) && player->HasAura(500205));
+           (Named(info, 801978) && player->HasAura(691672));
 }
 bool Derived(SpellInfo const* info)
 {
@@ -266,7 +266,7 @@ bool Consume(Player* player, Unit* target)
                 if (effect.Effect == 165)
                     Reduce(player, effect.MiscValue, int32(-effect.CalcValue(player) * effectiveness));
     auto& state = State(player);
-    if (player->HasAura(300252) && ++state.secondMoon == 10)
+    if (player->HasAura(691364) && ++state.secondMoon == 10)
         state.secondMoon = 0, Cast(player, target, 520422);
     if (player->HasAura(704765) && ++state.cascade == 8)
         state.cascade = 0, Cast(player, player, 707425);
@@ -370,7 +370,7 @@ void Refresh(Player* player)
         player->UpdateDamagePhysical(type);
     if (Count(player, 802985) < LunarPhaseThreshold)
         player->RemoveAurasDueToSpell(704519);
-    if (!player->HasAura(300252))
+    if (!player->HasAura(691364))
         state.secondMoon = 0;
     if (!player->HasAura(704765))
         state.cascade = 0;

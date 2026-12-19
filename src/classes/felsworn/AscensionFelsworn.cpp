@@ -169,7 +169,7 @@ bool Pact(SpellInfo const* info)
 }
 bool Rush(SpellInfo const* info)
 {
-    return info && (info->Id == 500610 ||
+    return info && (info->Id == 692023 ||
                     (info->SpellFamilyName == 20 && (info->SpellFamilyFlags[1] & 524288) && !info->IsPassive()));
 }
 bool Twin(SpellInfo const* info)
@@ -317,7 +317,7 @@ void Refresh(Player* player)
     toggle(807428, inner);
     toggle(800707, inner && player->HasAura(574140));
     toggle(801208, inner && player->HasAura(802108));
-    toggle(500031, inner && player->HasAura(705122));
+    toggle(691530, inner && player->HasAura(705122));
     toggle(807426, inner && player->HasAura(805236));
     toggle(801573, player->HasAura(300470) && player->GetHealthPct() > 75.0f);
     toggle(807962, player->HasAura(804613) && player->IsFullHealth() && !player->HasAura(706818));

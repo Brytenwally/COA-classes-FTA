@@ -24,7 +24,7 @@ enum Spells : uint32
     VisceralPower = 807687,
     CursedFormCheck = 524861,
     CursedForm = 802877,
-    NightmareTalent = 300226
+    NightmareTalent = 691342
 };
 
 constexpr uint32 BloodmageSpellFamily = 26;

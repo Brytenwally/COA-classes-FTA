@@ -41,7 +41,7 @@ class aura_ascension_xoroth_event : public AuraScript
             if (id == 802602)
                 return autoAttack;
             if (id == 520662)
-                return info && (info->SchoolMask & SPELL_SCHOOL_MASK_FIRE) && Chance(player, 500578);
+                return info && (info->SchoolMask & SPELL_SCHOOL_MASK_FIRE) && Chance(player, 691991);
             if (id == 800443)
             {
                 SpellInfo const* reprimand = sSpellMgr->GetSpellInfo(706565);
@@ -70,7 +70,7 @@ class aura_ascension_xoroth_event : public AuraScript
                 return (block || parry || dodge) && Chance(player, id);
             case 804345:
                 return damage &&
-                       Chance(player, id, 0, player->HasAura(300387) ? float(Amount(300387)) : 0);
+                       Chance(player, id, 0, player->HasAura(691494) ? float(Amount(691494)) : 0);
             default:
                 return false;
             }
@@ -83,10 +83,10 @@ class aura_ascension_xoroth_event : public AuraScript
             return false;
         switch (id)
         {
-        case 300376:
+        case 691483:
             return crit;
         case 302548:
-            return periodic && Chance(player, id, 0, Count(player, 500906) * 2.0f);
+            return periodic && Chance(player, id, 0, Count(player, 692176) * 2.0f);
         case 520372:
             return crit && (!info || (info->SchoolMask & SPELL_SCHOOL_MASK_NORMAL));
         case 524920:
@@ -123,7 +123,7 @@ class aura_ascension_xoroth_event : public AuraScript
         case 92104:
             Summon(player, 50301, ImpPosition(player), sSpellMgr->GetSpellInfo(805966)->GetDuration());
             break;
-        case 300376:
+        case 691483:
             Cast(player, player, 805799);
             break;
         case 302548:
@@ -192,7 +192,7 @@ class aura_ascension_xoroth_event : public AuraScript
             Cast(player, player, 800703);
             break;
         case 520662:
-            Cast(player, player, 500605);
+            Cast(player, player, 692018);
             break;
         case 800443:
         case 562029:

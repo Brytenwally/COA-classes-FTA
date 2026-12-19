@@ -63,14 +63,14 @@ class aura_ascension_cultist_lifecycle : public AuraScript
         uint32 id = GetId();
         Unit* target = GetTarget();
         GetAura()->SetScriptValue(Insanity, ++State(player).sequence);
-        if (id == 500751)
+        if (id == 692133)
         {
             ObjectGuid previous = State(player).covenant;
             if (!previous.IsEmpty() && previous != target->GetGUID())
                 if (Unit* old = ObjectAccessor::GetUnit(*player, previous))
                     old->RemoveAurasDueToSpell(id, player->GetGUID());
             State(player).covenant = target->GetGUID();
-            Cast(player, player, 300295);
+            Cast(player, player, 691402);
         }
         for (auto const& family : {std::vector<uint32>{803035, 803037, 803082, 803339},
             std::vector<uint32>{561386, 561387, 561389, 561390, 561391, 561392, 572637, 572791, 572819, 572905, 573067}})
@@ -105,7 +105,7 @@ class aura_ascension_cultist_lifecycle : public AuraScript
             return;
         if (id == Herald)
         {
-            if (player->HasAura(300291))
+            if (player->HasAura(691398))
                 Cast(player, player, 301259);
             if (player->HasAura(807128))
             {
@@ -113,7 +113,7 @@ class aura_ascension_cultist_lifecycle : public AuraScript
                 Cast(player, player, 807312);
                 Immunity(player, id, {MECHANIC_FEAR, MECHANIC_HORROR, MECHANIC_POLYMORPH}, true);
             }
-            if (player->HasAura(300290))
+            if (player->HasAura(691397))
                 player->UpdateSpeed(MOVE_RUN, true);
         }
         if (id == 681104)
@@ -143,15 +143,15 @@ class aura_ascension_cultist_lifecycle : public AuraScript
         }
         if (Named(GetSpellInfo(), 567524) && index == 0)
             amount = player->HasAura(681088) ? -25 : 0;
-        if (Named(GetSpellInfo(), 500715) && index == 0 && player->HasAura(301259))
+        if (Named(GetSpellInfo(), 692103) && index == 0 && player->HasAura(301259))
             amount *= 2;
-        if (id == 300277 && index == 2)
+        if (id == 691385 && index == 2)
             amount = player->HasAura(805117) ? Amount(805117) : 0;
         if (id == 804275 && index == 2)
             amount = player->HasAura(524879) ? 0 : 20;
         if (id == 574147 && index == 0)
             amount = int32((player->GetFloatValue(UNIT_FIELD_MINDAMAGE) + player->GetFloatValue(UNIT_FIELD_MAXDAMAGE)) / 2);
-        if ((id == 300290 && index == 1) || (id == 300287 && index == 0))
+        if ((id == 691397 && index == 1) || (id == 691394 && index == 0))
             amount = player->HasAura(Herald) ? amount : 0;
     }
     void Remove(AuraEffect const* effect, AuraEffectHandleModes)
@@ -164,10 +164,10 @@ class aura_ascension_cultist_lifecycle : public AuraScript
         uint32 id = GetId();
         bool expired = GetTargetApplication()->GetRemoveMode() == AURA_REMOVE_BY_EXPIRE;
         Unit* target = GetTarget();
-        if (id == 500751 && State(player).covenant == target->GetGUID())
+        if (id == 692133 && State(player).covenant == target->GetGUID())
         {
             State(player).covenant.Clear();
-            player->RemoveAurasDueToSpell(300295);
+            player->RemoveAurasDueToSpell(691402);
         }
         if (id == 800432)
         {
@@ -232,7 +232,7 @@ class aura_ascension_cultist_lifecycle : public AuraScript
             return;
         uint32 id = GetId();
         uint8 index = effect->GetEffIndex();
-        if (id == 500727 && !index && !player->IsInCombat() && !player->HasAura(706725))
+        if (id == 692114 && !index && !player->IsInCombat() && !player->HasAura(706725))
             Resource(player, Insanity, -2, true);
         if (id == 255281 && index == 1)
             Resource(player, Insanity, -1, true);
@@ -309,7 +309,7 @@ class aura_ascension_cultist_lifecycle : public AuraScript
                     double(grant) * double(AscensionBattlegroundCombat::UnitUnscaledFactor(player)))));
             GrantEmbodiment(player, grant);
         }
-        if (Named(GetSpellInfo(), 500715) && player->HasAura(525060) && damage.GetAttacker() &&
+        if (Named(GetSpellInfo(), 692103) && player->HasAura(525060) && damage.GetAttacker() &&
             damage.GetAttacker() != player)
             Copy(player, damage.GetAttacker(), 525062, CalculatePct(amount, Amount(525060)));
         State(player).event = old;

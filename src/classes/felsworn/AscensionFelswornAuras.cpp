@@ -128,7 +128,7 @@ class aura_ascension_felsworn_lifecycle : public AuraScript
         if (id == BurningCommander && effect->GetEffIndex() == EFFECT_1)
         {
             PreventDefaultAction();
-            Cast(player, player, 500531);
+            Cast(player, player, 691946);
         }
         if (id == 800206 && effect->GetEffIndex() == EFFECT_0)
         {

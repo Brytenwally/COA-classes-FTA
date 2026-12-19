@@ -49,7 +49,7 @@ class aura_ascension_sun_cleric_lifecycle : public AuraScript
         Unit* target = GetTarget();
         GetAura()->SetScriptValue(SolarPower, ++State(player).sequence);
         if (id == Sunrise || id == Sunset)
-            Cast(player, player, 500643);
+            Cast(player, player, 692056);
         if (id == SPELL_SUN_STRIDE)
         {
             target->ApplySpellImmune(id, IMMUNITY_MECHANIC, MECHANIC_DAZE, true);
@@ -83,7 +83,7 @@ class aura_ascension_sun_cleric_lifecycle : public AuraScript
             if (player->GetHealthPct() >= 10)
                 Cast(player,target,560347);
         }
-        if (id == 561328 || id == 704585 || id == 805267 || id == 300314)
+        if (id == 561328 || id == 704585 || id == 805267 || id == 691421)
             Refresh(player);
         if (id == 560095)
         {
@@ -127,7 +127,7 @@ class aura_ascension_sun_cleric_lifecycle : public AuraScript
     void Period(AuraEffect const* effect, bool& periodic, int32& amplitude)
     {
         Player* player = Owner(GetCaster());
-        if (player && effect->GetEffIndex() == 0 && Any(GetSpellInfo(), {300351, 301345, 301817}) &&
+        if (player && effect->GetEffIndex() == 0 && Any(GetSpellInfo(), {691458, 301345, 301817}) &&
             player->HasAura(800602))
         {
             periodic = true;
@@ -149,7 +149,7 @@ class aura_ascension_sun_cleric_lifecycle : public AuraScript
         Unit* target = GetTarget();
         AuraRemoveMode mode = GetTargetApplication()->GetRemoveMode();
         if (id == Sunrise || id == Sunset)
-            player->RemoveAurasDueToSpell(500643);
+            player->RemoveAurasDueToSpell(692056);
         if (id == Bless && State(player).blessed == target->GetGUID())
             State(player).blessed.Clear();
         if (id == 520647)
@@ -212,22 +212,22 @@ class aura_ascension_sun_cleric_lifecycle : public AuraScript
         {
             PreventDefaultAction();
             uint32 percent = std::max(0,effect->GetAmount());
-            if (player->HasAura(300357))
+            if (player->HasAura(691464))
                 percent *= 2;
             Copy(player,target,707522,CalculatePct(target->GetMaxHealth(),percent));
             if (target == player)
             {
                 int32 mana = Amount(805360,1);
-                if (player->HasAura(300357))
+                if (player->HasAura(691464))
                     mana *= 2;
                 Mana(player,CalculatePct(player->GetMaxPower(POWER_MANA),mana),805360);
             }
         }
-        if (id == 300361)
+        if (id == 691468)
         {
             PreventDefaultAction();
             if (player->HasAura(Sunrise))
-                ReducePercent(player,500154,std::abs(Amount(301176,1)));
+                ReducePercent(player,691631,std::abs(Amount(301176,1)));
             if (player->HasAura(Sunset))
                 ReducePercent(player,806477,std::abs(Amount(301176,1)));
         }

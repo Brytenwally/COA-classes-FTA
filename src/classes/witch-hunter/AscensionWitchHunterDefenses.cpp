@@ -190,7 +190,7 @@ class aura_ascension_witch_hunter_lifecycle : public AuraScript
             for (uint32 spell : remove)
                 owner->RemoveAurasDueToSpell(spell, GetCasterGUID());
         }
-        if (id == 501380 && owner->IsPlayer())
+        if (id == 692537 && owner->IsPlayer())
             GetAura()->SetDuration(std::min(GetAura()->GetDuration(), 8000));
         if (id == 804068)
         {
@@ -207,7 +207,7 @@ class aura_ascension_witch_hunter_lifecycle : public AuraScript
         if (id == 805770)
             owner->ApplySpellImmune(id, IMMUNITY_SCHOOL, 126, true);
         if (id == 92091 && player)
-            Cast(player, player, 500570);
+            Cast(player, player, 691983);
         if (id == 681453 && player)
         {
             if (!player->HasSpell(9116))
@@ -221,7 +221,7 @@ class aura_ascension_witch_hunter_lifecycle : public AuraScript
         {
             if (!player->HasSpell(802006))
                 player->learnSpell(802006, true);
-            player->SetTemporarySpellReplacement(500085, 802006);
+            player->SetTemporarySpellReplacement(691575, 802006);
         }
         if (id == 803166 && player)
             player->ModifyAuraState(AURA_STATE_DEFENSE, true);
@@ -266,7 +266,7 @@ class aura_ascension_witch_hunter_lifecycle : public AuraScript
                 player->RestoreDisplayId();
                 break;
             case 92091:
-                player->RemoveAurasDueToSpell(500570);
+                player->RemoveAurasDueToSpell(691983);
                 break;
             case 804185:
                 player->RemoveAurasDueToSpell(807198);
@@ -281,12 +281,12 @@ class aura_ascension_witch_hunter_lifecycle : public AuraScript
             case 680513:
                 player->RemoveAurasDueToSpell(681499);
                 break;
-            case 500569:
+            case 691982:
                 ClearReplacement(player, 0, 64);
-                player->RemoveAurasDueToSpell(500604);
+                player->RemoveAurasDueToSpell(692017);
                 break;
-            case 500567:
-                player->RemoveAurasDueToSpell(500569);
+            case 691980:
+                player->RemoveAurasDueToSpell(691982);
                 player->removeSpell(807364, SPEC_MASK_ALL, true);
                 break;
             case 681453:
@@ -298,7 +298,7 @@ class aura_ascension_witch_hunter_lifecycle : public AuraScript
                 player->removeSpell(803333, SPEC_MASK_ALL, true);
                 break;
             case 807797:
-                player->SetTemporarySpellReplacement(500085, 0);
+                player->SetTemporarySpellReplacement(691575, 0);
                 player->removeSpell(802006, SPEC_MASK_ALL, true);
                 break;
             case 803166:
@@ -406,7 +406,7 @@ class witch_hunter_state : public UnitScript
         {
             player->AddSpellCooldown(681173, 0, 120000);
             SummonHounds(player, 3, sSpellMgr->GetSpellInfo(681172)->GetDuration(), 681172, attacker);
-            Reset(player, 500085);
+            Reset(player, 691575);
         }
     }
 

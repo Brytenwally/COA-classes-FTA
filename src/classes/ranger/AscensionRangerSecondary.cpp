@@ -19,7 +19,7 @@
 namespace
 {
 constexpr uint32 AdvantageCompanions[] = {520614, 704337, 801429, 801700, 802612};
-constexpr uint32 NeurotoxinSilence = 500616;
+constexpr uint32 NeurotoxinSilence = 692029;
 constexpr uint32 AdvantageSilenceDuration = 704337;
 constexpr uint32 Skydiver = 800684;
 constexpr uint32 Backstep = 800685;
@@ -205,7 +205,7 @@ public:
             info->ProcFlags |= PROC_FLAG_DONE_MELEE_AUTO_ATTACK | PROC_FLAG_DONE_SPELL_MELEE_DMG_CLASS;
         if (info->Id == 560805)
             info->ExcludeTargetAuraSpell = 570167;
-        if (info->Id == 801935 || info->Id == 586212 || info->Id == 500104 || info->Id == 801472)
+        if (info->Id == 801935 || info->Id == 586212 || info->Id == 691591 || info->Id == 801472)
             info->UseRangedAttackPowerForDamage = true;
         for (uint32 id : WeaponCraftDamage)
             if (info->Id == id && info->SpellFamilyFlags == flag96())

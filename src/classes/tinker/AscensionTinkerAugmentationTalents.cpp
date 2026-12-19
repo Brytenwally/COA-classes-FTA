@@ -23,7 +23,7 @@ constexpr uint32 SPELL_STIM_PACK = 807531;
 constexpr uint32 SPELL_STIM_COOLDOWN = 653255;
 constexpr uint32 SPELL_CYBERNETIC_TALENT = 807748;
 constexpr uint32 SPELL_CYBERNETIC_SHIELD = 653283;
-constexpr std::array<uint32, 5> MED_PACK_RANKS = {800347, 502533, 502534, 502535, 502536};
+constexpr std::array<uint32, 5> MED_PACK_RANKS = {800347, 693435, 693436, 693437, 693438};
 
 bool IsTinkerSpell(SpellInfo const* spellInfo, uint32 id)
 {

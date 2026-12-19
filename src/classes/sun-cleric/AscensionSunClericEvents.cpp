@@ -111,7 +111,7 @@ class aura_ascension_sun_cleric_event : public AuraScript
                 return avoided && Chance(player, id);
             if (id == 560492)
                 return avoided && Chance(player, id, 1000);
-            if (id == 300355)
+            if (id == 691462)
                 return melee && critical && damage;
             if (id == 704941)
                 return !own && melee && !periodic;
@@ -125,11 +125,11 @@ class aura_ascension_sun_cleric_event : public AuraScript
             case 803489: case 803491: case 803719: case 807435:
                 return direct && (damage || healing) && !ValkyrSwing(info);
             case 807749: return !ValkyrSwing(info) && ((automatic && damage) || (direct && melee && damage));
-            case 300369: case 804629: return damage && info && info->Id == 807058 && Chance(player, id);
+            case 691476: case 804629: return damage && info && info->Id == 807058 && Chance(player, id);
             case 301239: case 560861: case 806024: return damage && info && info->Id == 807058;
             case 300943: case 704928: return (damage || healing) && critical && done;
             case 561327: return (damage || healing) && critical && (event.GetTypeMask() & DONE_HIT_PROC_FLAG_MASK);
-            case 300336: return healing && done && Any(info, {800357,500143});
+            case 691443: return healing && done && Any(info, {800357,691622});
             case 572885: return damage && info && info->Id == 804252;
             case 806116: return damage && info && !periodic;
             case 704563: case 707077: return direct && done && event.GetHealInfo() && event.GetHealInfo()->GetHeal();
@@ -137,23 +137,23 @@ class aura_ascension_sun_cleric_event : public AuraScript
             case 704934: return damage && melee;
             case 806699: case 802935: return damage && automatic && Chance(player, id);
             case 680641: return damage && critical && (Gavel(info) || Named(info,800654));
-            case 807343: case 804632: case 547214: return damage && Named(info,500154);
+            case 807343: case 804632: case 547214: return damage && Named(info,691631);
             case 582832: return damage && melee && critical;
             case 805647: return damage && info && info->Id == 800691 && Chance(player,id);
-            case 300349: return healing && critical && Chance(player,id,1000);
+            case 691456: return healing && critical && Chance(player,id,1000);
             case 806058: return damage && (Named(info,520359) || idIsJustice(info)) && Chance(player,id);
-            case 301266: return damage && ((Named(info,500154) && player->HasAura(Sunrise)) ||
+            case 301266: return damage && ((Named(info,691631) && player->HasAura(Sunrise)) ||
                 (Named(info,806477) && player->HasAura(Sunset)));
             case 680643:
                 return damage && automatic &&
                     !event.GetActionTarget()->HasAura(ValianceMarker, player->GetGUID());
-            case 300371: return direct && damage && event.GetActionTarget()->HasAura(806697, player->GetGUID()) && Chance(player,id,1000);
-            case 704920: return healing && direct && done && Any(info,{500141,500143});
-            case 534267: return healing && done && (Any(info,{500143,800357,500147}) || (info && info->Id == 807994));
+            case 691478: return direct && damage && event.GetActionTarget()->HasAura(806697, player->GetGUID()) && Chance(player,id,1000);
+            case 704920: return healing && direct && done && Any(info,{691620,691622});
+            case 534267: return healing && done && (Any(info,{691622,800357,691625}) || (info && info->Id == 807994));
             case 704903: return damage && info && info->Id == 806980;
-            case 704936: return healing && done && Named(info,500143);
+            case 704936: return healing && done && Named(info,691622);
             case 800612: return damage && (automatic || ValkyrSwing(info));
-            case 300339: return healing && critical && done;
+            case 691446: return healing && critical && done;
             default: return false;
         }
     }
@@ -282,7 +282,7 @@ class aura_ascension_sun_cleric_event : public AuraScript
         }
         switch (id)
         {
-            case 300369: case 301266: Cast(player,target,807175); break;
+            case 691476: case 301266: Cast(player,target,807175); break;
             case 92137: Cast(player,player,800722); break;
             case 300943: Cast(player,player,1257670); break;
             case 301239:
@@ -290,7 +290,7 @@ class aura_ascension_sun_cleric_event : public AuraScript
                     302896);
                 Copy(player,player,707522,CalculatePct(player->GetMaxHealth()-player->GetHealth(),Amount(302896)));
                 break;
-            case 300336: Cast(player,target,300337); break;
+            case 691443: Cast(player,target,691444); break;
             case 572885: Cast(player,target,572886); break;
             case 560861:
                 if (player->HasAura(Dawn) || (spell && spell->GetScriptValue(DawnCast)))
@@ -299,7 +299,7 @@ class aura_ascension_sun_cleric_event : public AuraScript
                     Reduce(player,301266,std::abs(Amount(560860)));
                 }
                 break;
-            case 300355: Cast(player,player,301342); break;
+            case 691462: Cast(player,player,301342); break;
             case 560492: Cast(player,event.GetActor(),560493); break;
             case 806116:
                 if (player->HasAura(Sunset) && info->SchoolMask & SPELL_SCHOOL_MASK_HOLY)
@@ -337,7 +337,7 @@ class aura_ascension_sun_cleric_event : public AuraScript
             case 707629: Extend(player,804751,4000); break;
             case 582832: Cast(player,player,582837); break;
             case 805647: Cast(player,target,Highest(player,800626)); break;
-            case 300349: ReduceInvocations(player,std::abs(Amount(804512))); break;
+            case 691456: ReduceInvocations(player,std::abs(Amount(804512))); break;
             case 804632:
             {
                 uint32 count=sSpellMgr->GetSpellInfo(573449)->MaxAffectedTargets;
@@ -362,7 +362,7 @@ class aura_ascension_sun_cleric_event : public AuraScript
                 Reduce(player,804751,std::abs(Amount(680671)));
                 Reduce(player,806479,std::abs(Amount(680671)));
                 break;
-            case 300371:
+            case 691478:
                 for (Unit* enemy:Nearby(target,10))
                     if (enemy!=target && player->IsValidAttackTarget(enemy) && !enemy->HasAura(806697,player->GetGUID()))
                     {
@@ -371,12 +371,12 @@ class aura_ascension_sun_cleric_event : public AuraScript
                     }
                 break;
             case 704920:
-                if (roll_chance_i(Named(info,500141) ? GetSpellInfo()->ProcChance : sSpellMgr->GetSpellInfo(707520)->ProcChance))
-                    Cast(player,player,Named(info,500141) ? 301293 : 300354);
+                if (roll_chance_i(Named(info,691620) ? GetSpellInfo()->ProcChance : sSpellMgr->GetSpellInfo(707520)->ProcChance))
+                    Cast(player,player,Named(info,691620) ? 301293 : 691461);
                 break;
             case 806123:
                 GetAura()->SetScriptValue(id,uint64(GameTime::GetGameTimeMS().count())+3000);
-                Cast(GetTarget(),GetTarget(),502429);
+                Cast(GetTarget(),GetTarget(),693350);
                 break;
             case 534267:
             {
@@ -406,7 +406,7 @@ class aura_ascension_sun_cleric_event : public AuraScript
             }
             case 704936: Copy(player,player,802598,CalculatePct(healing,Amount(id))); break;
             case 800612: Copy(player,target,807853,CalculatePct(damage,Amount(id))); break;
-            case 300339: Copy(player,target,301005,CalculatePct(healing,Amount(id))); break;
+            case 691446: Copy(player,target,301005,CalculatePct(healing,Amount(id))); break;
             case 301005:
             {
                 uint32 amount=std::max(0,GetEffect(EFFECT_0)->GetAmount());

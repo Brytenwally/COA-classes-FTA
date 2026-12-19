@@ -272,7 +272,7 @@ void AscensionGuardian::ApplyContracts(SpellInfo* info)
     }
     if (id == 705377)
         info->ProcFlags = 0;
-    if (id == 500673)
+    if (id == 692067)
         info->Stances = 0;
     if (id == 803963)
         info->AttributesEx |= SPELL_ATTR1_IMMUNITY_PURGES_EFFECT;
@@ -314,7 +314,7 @@ void AscensionGuardian::ApplyContracts(SpellInfo* info)
         info->AttributesEx2 |= SPELL_ATTR2_IGNORE_LINE_OF_SIGHT;
     if (id == 704159 || id == 707701)
         info->PreventionType = SPELL_PREVENTION_TYPE_PACIFY;
-    if (id == 500266 && info->Effects[EFFECT_0].ApplyAuraName == SPELL_AURA_PERIODIC_TRIGGER_SPELL)
+    if (id == 691728 && info->Effects[EFFECT_0].ApplyAuraName == SPELL_AURA_PERIODIC_TRIGGER_SPELL)
         info->Effects[EFFECT_0].BasePoints = 0;
     if (id == 803524)
         info->Effects[EFFECT_1].Effect = 0;
@@ -336,8 +336,8 @@ void AscensionGuardian::ApplyContracts(SpellInfo* info)
 
 void AddAscensionGuardianCompletionScripts()
 {
-    Ascension::ClientSpellPatches::Instance().Register(500266);
-    Ascension::ClientSpellPatches::Instance().Register(500673);
+    Ascension::ClientSpellPatches::Instance().Register(691728);
+    Ascension::ClientSpellPatches::Instance().Register(692067);
     new guardian_scaling();
     RegisterSpellScript(aura_ascension_guardian_lifecycle);
 }

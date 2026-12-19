@@ -46,7 +46,7 @@ class aura_ascension_xoroth_lifecycle : public AuraScript
             if (player->GetAuraEffect(804703, EFFECT_0))
                 amount += Amount(804703, EFFECT_0);
         if (id == 801019 && effect->GetEffIndex() == EFFECT_1)
-            amount = player->HasAura(300386) ? Amount(300386, 0) : 0;
+            amount = player->HasAura(691493) ? Amount(691493, 0) : 0;
     }
     void Apply(AuraEffect const* effect, AuraEffectHandleModes)
     {
@@ -78,7 +78,7 @@ class aura_ascension_xoroth_lifecycle : public AuraScript
         }
         if (GetTarget() != player)
             return;
-        GetAura()->SetScriptValue(500906, ++State(player).sequence);
+        GetAura()->SetScriptValue(692176, ++State(player).sequence);
         if (id == 681184)
             SetRemainingUses(GetAura(), 2);
         if (id == 524913)

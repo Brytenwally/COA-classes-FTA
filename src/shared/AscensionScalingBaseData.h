@@ -1,5 +1,6 @@
 #ifndef ASCENSION_SCALING_BASE_DATA_H
 #define ASCENSION_SCALING_BASE_DATA_H
+#include <algorithm>
 #include <array>
 #include <cstdint>
 namespace AscensionCompatData
@@ -121,8 +122,6 @@ inline constexpr std::array<ScalingBaseEntry, 453> ScalingBaseSpells =
     {304271, 3},
     {304283, 3},
     {307273, 3},
-    {500473, 1},
-    {500627, 1},
     {503826, 1},
     {503857, 1},
     {503925, 1},
@@ -168,6 +167,8 @@ inline constexpr std::array<ScalingBaseEntry, 453> ScalingBaseSpells =
     {680744, 1},
     {681089, 1},
     {681235, 1},
+    {691888, 1},
+    {692040, 1},
     {704256, 1},
     {704299, 1},
     {705985, 1},
@@ -465,5 +466,9 @@ inline constexpr std::array<ScalingBaseEntry, 453> ScalingBaseSpells =
     {2304612, 1},
     {9931344, 3},
 }};
+
+// Looked up with std::lower_bound: keep it sorted by spell ID.
+static_assert(std::is_sorted(ScalingBaseSpells.begin(), ScalingBaseSpells.end(),
+    [](ScalingBaseEntry const& left, ScalingBaseEntry const& right) { return left.Spell < right.Spell; }));
 }
 #endif

@@ -108,11 +108,11 @@ void ApplyContracts(SpellInfo* info)
         info->EquippedItemSubClassMask = 0;
         info->EquippedItemInventoryTypeMask = 0;
     }
-    if (Named(info,500232) || id == 504667 || id == 500612)
+    if (Named(info,691694) || id == 504667 || id == 692025)
     {
         info->Effects[1].ApplyAuraName = SPELL_AURA_PERIODIC_DUMMY;
         info->Effects[1].TriggerSpell = 0;
-        if (id == 504667 || id == 500612)
+        if (id == 504667 || id == 692025)
         {
             info->Effects[1].BasePoints = info->Effects[0].BasePoints;
             info->Effects[1].DieSides = info->Effects[0].DieSides;
@@ -181,7 +181,7 @@ void ApplyContracts(SpellInfo* info)
         for (uint8 slot = 0; slot < MAX_SPELL_EFFECTS; ++slot)
             if (info->Effects[slot].Effect)
                 dummy(slot);
-    if (Named(info,500232))
+    if (Named(info,691694))
         dummy(2);
     if (Named(info,805351))
         info->Effects[2].Effect = 0;
@@ -286,13 +286,13 @@ void ApplyContracts(SpellInfo* info)
         info->Effects[1].Effect = 0;
     if (id == 578335)
         info->Attributes |= SPELL_ATTR0_NO_IMMUNITIES;
-    if (id == 801982 || id == 802477 || id == 802779 || id == 500601 || id == 806074 || id == 706648 ||
+    if (id == 801982 || id == 802477 || id == 802779 || id == 692014 || id == 806074 || id == 706648 ||
         id == 802336)
     {
         info->Speed = 0;
         info->Attributes |= SPELL_ATTR0_ALLOW_CAST_WHILE_DEAD;
     }
-    if (id == 801982 || id == 802477 || id == 500601 || id == 806074 || id == 706648 ||
+    if (id == 801982 || id == 802477 || id == 692014 || id == 806074 || id == 706648 ||
         id == 802336 || id == 712680 || id == 561269)
         for (auto& effect : info->Effects)
             if (effect.Effect)
@@ -386,13 +386,13 @@ public:
         {
             if (info->GetSchoolMask() & SPELL_SCHOOL_MASK_FIRE)
                 AddPct(damage,Amount(707290,1));
-            if ((info->SpellFamilyFlags & flag96(65536,0,0)) || info->Id == 500601)
+            if ((info->SpellFamilyFlags & flag96(65536,0,0)) || info->Id == 692014)
                 AddPct(damage,Amount(707290,2));
         }
         if (caster == player && (info->GetSchoolMask() & SPELL_SCHOOL_MASK_FIRE))
             if (Aura* aura = target->GetAura(Napalm,player->GetGUID()))
                 AddPct(damage,Amount(Napalm) * aura->GetStackAmount());
-        if (player->HasAura(707256) && (Shot(info) || info->Id == 500601))
+        if (player->HasAura(707256) && (Shot(info) || info->Id == 692014))
             if (Aura* aura = target->GetAura(Napalm,player->GetGUID()))
                 AddPct(damage,Amount(707256) * aura->GetStackAmount());
     }

@@ -24,7 +24,7 @@ using SpellIdRange = std::pair<uint32, uint32>;
 
 constexpr std::array<SpellIdRange, 5> ReapRanks =
 {{
-    {500357, 500357}, {504056, 504058}, {504557, 504557}, {505151, 505151}, {573302, 573303}
+    {691801, 691801}, {504056, 504058}, {504557, 504557}, {505151, 505151}, {573302, 573303}
 }};
 
 constexpr std::array<SpellIdRange, 2> DirgeRanks =

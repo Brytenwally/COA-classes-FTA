@@ -315,7 +315,7 @@ class starcaller_spells : public AllSpellScript
                 Stars(player, target, (Named(info, 680703) && player->HasAura(680708)) ? 2 : 1);
             if (Named(info, 680220) && spell->GetScriptValue(800386))
                 Stars(player, target, 2);
-            if (Named(info, 801978) && spell->GetScriptValue(800386) && player->HasAura(500205))
+            if (Named(info, 801978) && spell->GetScriptValue(800386) && player->HasAura(691672))
                 Cast(player, target, 561122);
             if (Named(info, 800496))
                 Cast(player, player, 562714);
@@ -390,7 +390,7 @@ class starcaller_spells : public AllSpellScript
         if (spell->GetScriptHealingIncludingOverheal() && Any(info, {801990, 574328}) &&
             (player->HasAura(800504) || player->HasAura(803554)))
             Cast(player, target, 574154);
-        if (healing && Any(info, {801990, 574328}) && player->HasAura(300237))
+        if (healing && Any(info, {801990, 574328}) && player->HasAura(691349))
             Copy(player, target, 524703, healing / 10);
         if (spell->GetScriptHealingIncludingOverheal() && critical && Any(info, {575030, 801987}) &&
             player->HasAura(704725))

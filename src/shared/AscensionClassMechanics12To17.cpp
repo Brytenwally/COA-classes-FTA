@@ -52,13 +52,13 @@ constexpr std::array<SpellRange, 2> BARBARIAN_ANCESTRAL_STRIKE =
 constexpr std::array<SpellRange, 2> BARBARIAN_SMASH =
 {{
     {801755, 801755},
-    {501027, 501035}
+    {692277, 692285}
 }};
 
 constexpr std::array<SpellRange, 2> BARBARIAN_BRUTAL_SWING =
 {{
-    {500913, 500913},
-    {500996, 501002}
+    {692180, 692180},
+    {692246, 692252}
 }};
 
 constexpr std::array<SpellRange, 3> BARBARIAN_DECAPITATE =

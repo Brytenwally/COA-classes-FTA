@@ -67,18 +67,18 @@ void ApplyContracts(SpellInfo* info)
             info->Effects[0].TargetA = SpellImplicitTargetInfo(damage ? TARGET_UNIT_TARGET_ENEMY : TARGET_UNIT_TARGET_ALLY);
             info->Effects[0].TargetB = SpellImplicitTargetInfo();
         }
-    if (id == 570263 || id == 500748 || id == 301983 || id == 520450 || id == 520497)
+    if (id == 570263 || id == 692130 || id == 301983 || id == 520450 || id == 520497)
     {
         info->AttributesEx2 &= ~SPELL_ATTR2_CANT_CRIT;
         info->AscensionInheritsResolvedAmount = id == 520450 || id == 520497;
     }
-    if (id == 500748)
+    if (id == 692130)
         info->Effects[0].RealPointsPerLevel = 0.0f;
     if (id == 807083)
         info->Effects[1].Effect = 0;
     if (id == 301983 || id == 806175)
         info->Effects[1].Effect = 0;
-    if (id == 502133)
+    if (id == 693098)
     {
         dummy(0);
         info->Effects[1].ApplyAuraName = SPELL_AURA_ADD_PCT_MODIFIER;
@@ -99,7 +99,7 @@ void ApplyContracts(SpellInfo* info)
         info->AscensionFlatAfterWeaponPercent = true;
     if (Named(info, 567524))
         aura(0, SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN, 0, SPELL_SCHOOL_MASK_ALL, TARGET_UNIT_CASTER);
-    if (id == 500727)
+    if (id == 692114)
     {
         info->Effects[0].ApplyAuraName = SPELL_AURA_PERIODIC_DUMMY;
         info->Effects[0].TriggerSpell = 0;
@@ -117,22 +117,22 @@ void ApplyContracts(SpellInfo* info)
         dummy(1);
     if (id == 807878)
         info->Effects[1].MiscValue = BlackBlood;
-    if (id == 806384 || id == 300284 || id == 805117 || id == 681326 || id == 301258)
+    if (id == 806384 || id == 691392 || id == 805117 || id == 681326 || id == 301258)
         dummy(0);
-    if (id == 300287 || id == 300290 || id == 560977)
+    if (id == 691394 || id == 691397 || id == 560977)
     {
         dummy(0);
         dummy(1);
         if (id == 560977)
             dummy(2);
     }
-    if (id == 300287)
+    if (id == 691394)
         aura(0, SPELL_AURA_MOD_DISPEL_RESIST, 25, 0, TARGET_UNIT_CASTER);
-    if (id == 300290)
+    if (id == 691397)
         aura(1, SPELL_AURA_MOD_MINIMUM_SPEED, 100, 0, TARGET_UNIT_CASTER);
     if (id == 681106 || id == 707753)
         dummy(0);
-    if (id == 300277)
+    if (id == 691385)
         aura(2, SPELL_AURA_MOD_CRIT_DAMAGE_BONUS, 0, SPELL_SCHOOL_MASK_ALL, TARGET_UNIT_CASTER);
     if (id == 520326)
     {
@@ -150,7 +150,7 @@ void ApplyContracts(SpellInfo* info)
             info->AuraInterruptFlags = 0;
             info->SpellLevel = 0;
         }
-    if (Named(info, 500714))
+    if (Named(info, 692102))
         info->Effects[1].Effect = SPELL_EFFECT_DUMMY;
     if (id == BlackBlood)
     {
@@ -240,7 +240,7 @@ void ApplyContracts(SpellInfo* info)
         info->Effects[1].ApplyAuraName = SPELL_AURA_PERIODIC_DUMMY;
     if (id == 806769)
         info->Effects[0].Effect = 0;
-    if (id == 502133 || id == 301186 || id == 561288 || id == 806250 || id == 301259)
+    if (id == 693098 || id == 301186 || id == 561288 || id == 806250 || id == 301259)
         info->ProcFlags = info->ProcCharges = 0;
     if (id == 301259)
         dummy(0);
@@ -332,8 +332,8 @@ public:
             if (row.spell == info->Id && row.effect == index)
             {
                 float healing = row.healing;
-                if (player->HasAura(300284) && (Named(info, 500711) || Any(info, {808050, 808051, 808052})))
-                    healing *= 1 + Amount(300284) / 100.0f;
+                if (player->HasAura(691392) && (Named(info, 692099) || Any(info, {808050, 808051, 808052})))
+                    healing *= 1 + Amount(691392) / 100.0f;
                 float sp = row.sp;
                 if (Any(info, {800416, 800413, 808043, 808044, 808045}))
                 {
@@ -341,9 +341,9 @@ public:
                     player->ApplySpellMod(info->Id, SPELLMOD_BONUS_MULTIPLIER, percent);
                     sp = percent / 100.0f;
                 }
-                if (Named(info, 500715) && index == 0 && player->HasAura(681088))
+                if (Named(info, 692103) && index == 0 && player->HasAura(681088))
                     value *= 1 + Amount(681088) / 100.0f;
-                if (Named(info, 500720) && player->HasAura(803339))
+                if (Named(info, 692108) && player->HasAura(803339))
                     sp = .3f;
                 AscensionBattlegroundCombat::StatTermReader const terms(player, info, index);
                 value += sp * std::max(0, terms.SpellPower(SPELL_SCHOOL_MASK_SHADOW)) +
@@ -410,10 +410,10 @@ public:
         Player* player = Owner(victim);
         if (!player || player != victim)
             return;
-        if (player->HasAura(300277) && player->HasAura(681326))
+        if (player->HasAura(691385) && player->HasAura(681326))
             AddPct(damage, Amount(681326));
-        if (player->HasAura(Herald) && player->HasAura(300287))
-            AddPct(damage, Amount(300287, 1));
+        if (player->HasAura(Herald) && player->HasAura(691394))
+            AddPct(damage, Amount(691394, 1));
     }
     void OnAuraApply(Unit* unit, Aura* aura) override
     {

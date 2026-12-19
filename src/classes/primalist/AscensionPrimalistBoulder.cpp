@@ -9,8 +9,8 @@ namespace
 {
 enum BoulderSpells : uint32
 {
-    BoulderDash = 500692,
-    BoulderDamage = 500693,
+    BoulderDash = 692081,
+    BoulderDamage = 692082,
     BoulderImmunity = 680473,
     BoulderPacify = 681302
 };

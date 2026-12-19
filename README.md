@@ -23,11 +23,13 @@ class script off.
 - `src/shared/`: CoA's class dispatcher (`AscensionClassMechanics*`), shared helpers copied from CoA
   (smart heal, conditional combat, client DBC reader, ...) and stand-ins for CoA core headers.
 - `src/classes/<class>/`: the class code, copied from CoA with as few changes as possible.
+- `tools/dbc-merge/`: merges CoA's server DBCs into FTA's (Python; runs where the game data is).
 
 ## Status
 
 - Step 1, done: [map of the core edits CoA classes depend on](docs/core-map/README.md).
-- [Client data (DBC) the classes need](docs/client-data.md).
+- [Client data (DBC) the classes need](docs/client-data.md). The server DBCs are merged (FTA IDs first; 2,659
+  CoA spells moved to new IDs, and the module code follows them): see section 5 there.
 - Step 2, done: class identity in the FTA core (class IDs 12 to 32, no Hero, `MAX_CLASSES` = 33).
 - Step 3, in progress: all 21 classes are in `src/classes/` and compile against the FTA core. The FTA core has the
   CoA APIs they call: script values on spells and auras, spell mod ops 32 to 46, CoA aura types 317 to 365,
@@ -35,7 +37,7 @@ class script off.
   spell power coefficient mods, the CoA unit, spell and player script hooks, and the CoA melee attack power
   formulas.
 
-Nothing has been tested in game yet. The classes also need their data: spells from the client DBCs and the
+Nothing has been tested in game yet. The classes also need the merged DBCs in the client (MPQ patch) and their
 world DB rows.
 
 ### Not ported yet

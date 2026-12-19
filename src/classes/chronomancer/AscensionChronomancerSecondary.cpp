@@ -122,7 +122,7 @@ bool IsDecomposition(uint32 id)
 
 bool IsChromaticShardRank(uint32 id)
 {
-    return id == SPELL_CHROMATIC_SHARD || (id >= 501836 && id <= 501840) || id == 574346 ||
+    return id == SPELL_CHROMATIC_SHARD || (id >= 692871 && id <= 692875) || id == 574346 ||
         id == 567543 || id == 567544;
 }
 

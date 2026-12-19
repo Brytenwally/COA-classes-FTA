@@ -11,9 +11,9 @@
 
 namespace
 {
-constexpr uint32 ReapedSoul = 500363;
-constexpr uint32 TormentedSoulsBuff = 500481;
-constexpr uint32 TormentedSoulHeal = 500482;
+constexpr uint32 ReapedSoul = 691807;
+constexpr uint32 TormentedSoulsBuff = 691896;
+constexpr uint32 TormentedSoulHeal = 691897;
 constexpr uint32 EnergizeRunicPower = 355461;
 constexpr uint32 BuffRunicPowerEnergizes = 1;
 constexpr uint32 SoulfusedConstitution = 561100;

@@ -155,36 +155,36 @@ void Summon(Player* player, Unit* target, uint32 spell, Position const* destinat
             }
             break;
         }
-    if (spell == 500535) entry = 226012;
+    if (spell == 691950) entry = 226012;
     if (spell == 802477) entry = 840028;
-    if (spell == 500600) entry = 226112;
+    if (spell == 692013) entry = 226112;
     if (spell == 850020 || spell == 806760) count = 2;
-    if (spell == 500236) count = 3;
-    if (spell == 500535)
+    if (spell == 691698) count = 3;
+    if (spell == 691950)
         count = uint32(std::max(1, info->Effects[EFFECT_1].CalcValue(player)));
     if (!entry)
         return;
-    if (spell == 500239)
+    if (spell == 691701)
         for (Creature* old : Devices(player))
             if (Turret(old->GetEntry()))
             {
                 old->DespawnOrUnsummon();
                 return;
             }
-    Position origin = destination && spell != 500236 ? *destination : player->GetPosition();
+    Position origin = destination && spell != 691698 ? *destination : player->GetPosition();
     int32 modifiedDuration = info->GetDuration();
     player->ApplySpellMod(spell, SPELLMOD_DURATION, modifiedDuration);
     uint32 duration = uint32(std::max(1000, modifiedDuration));
-    if (spell == 500535 || spell == 802477 || spell == 500600)
+    if (spell == 691950 || spell == 802477 || spell == 692013)
         duration = 15000;
     for (uint32 n = 0; n < count; ++n)
     {
         Position position = origin;
-        if (spell == 500600)
+        if (spell == 692013)
             position.Relocate(position.GetPositionX(),position.GetPositionY(),position.GetPositionZ() + 5,position.GetOrientation());
-        if (spell == 500236)
+        if (spell == 691698)
             player->MovePositionToFirstCollision(position,1 + n * 1.5f,0);
-        if (spell == 500535 && n)
+        if (spell == 691950 && n)
             player->MovePositionToFirstCollision(position,1.5f,n * 2 * float(M_PI) / count);
         if (TempSummon* device = player->SummonCreature(entry,position,TEMPSUMMON_TIMED_DESPAWN,duration,0,properties))
         {
@@ -338,16 +338,16 @@ struct npc_ascension_tinker_device : ScriptedAI
         {
             Cast(me, me, 750001);
             Cast(player, player, 807293);
-            if (!player->HasSpell(500470))
-                player->learnSpell(500470, true);
-            player->SetTemporarySpellReplacement(500239, 500470);
+            if (!player->HasSpell(691885))
+                player->learnSpell(691885, true);
+            player->SetTemporarySpellReplacement(691701, 691885);
         }
         focus = State(player).focus;
         start = previous = me->GetPosition();
         if (!Mobile())
             me->GetMotionMaster()->MoveIdle();
         if (me->GetEntry() == 50045 || me->GetEntry() == 50600)
-            Cast(me,me,500354);
+            Cast(me,me,691799);
         if (me->GetEntry() == 226312)
         {
             Position end = start;
@@ -408,14 +408,14 @@ struct npc_ascension_tinker_device : ScriptedAI
             return;
         exploded = true;
         uint32 id = me->GetEntry() == 50045 ? 802336 : me->GetEntry() == 50600 ? 706648 :
-            me->GetEntry() == 840028 ? 802477 : me->GetEntry() == 226112 ? 500601 :
+            me->GetEntry() == 840028 ? 802477 : me->GetEntry() == 226112 ? 692014 :
             me->GetEntry() == 226312 ? 806074 : 801982;
         auto* info = sSpellMgr->GetSpellInfo(id);
         auto targets = Nearby(me,Radius(id));
         targets.remove_if([this, player, id](Unit* enemy)
         {
             return !player->IsValidAttackTarget(enemy) ||
-                (id == 500601 && !me->IsWithinLOSInMap(enemy, VMAP::ModelIgnoreFlags::M2));
+                (id == 692014 && !me->IsWithinLOSInMap(enemy, VMAP::ModelIgnoreFlags::M2));
         });
         if (info->MaxAffectedTargets && targets.size() > info->MaxAffectedTargets)
             targets.resize(info->MaxAffectedTargets);
@@ -435,14 +435,14 @@ struct npc_ascension_tinker_device : ScriptedAI
             for (Unit* ally : allies)
                 Cast(me,ally,804306);
         }
-        if (id == 500601)
-            player->CastSpell(me->GetPositionX(),me->GetPositionY(),me->GetPositionZ(),500753,true);
+        if (id == 692014)
+            player->CastSpell(me->GetPositionX(),me->GetPositionY(),me->GetPositionZ(),692135,true);
         me->DespawnOrUnsummon(100ms);
     }
     void DropFirepot(Player* player)
     {
-        auto* info = sSpellMgr->GetSpellInfo(500601);
-        auto targets = Nearby(me,Radius(500601));
+        auto* info = sSpellMgr->GetSpellInfo(692014);
+        auto targets = Nearby(me,Radius(692014));
         targets.remove_if([this, player](Unit* enemy)
         {
             return !player->IsValidAttackTarget(enemy) || !me->IsWithinLOSInMap(enemy, VMAP::ModelIgnoreFlags::M2);
@@ -450,8 +450,8 @@ struct npc_ascension_tinker_device : ScriptedAI
         if (info->MaxAffectedTargets && targets.size() > info->MaxAffectedTargets)
             targets.resize(info->MaxAffectedTargets);
         for (Unit* enemy : targets)
-            Cast(me,enemy,500601);
-        player->CastSpell(me->GetPositionX(),me->GetPositionY(),me->GetPositionZ(),500753,true);
+            Cast(me,enemy,692014);
+        player->CastSpell(me->GetPositionX(),me->GetPositionY(),me->GetPositionZ(),692135,true);
     }
     void DoAction(int32 action) override
     {
@@ -476,8 +476,8 @@ struct npc_ascension_tinker_device : ScriptedAI
                 if (std::none_of(devices.begin(), devices.end(), [](Creature* device) { return Turret(device->GetEntry()); }))
                 {
                     player->RemoveAurasDueToSpell(807293, player->GetGUID());
-                    player->SetTemporarySpellReplacement(500239, 0);
-                    player->removeSpell(500470, SPEC_MASK_ALL, true);
+                    player->SetTemporarySpellReplacement(691701, 0);
+                    player->removeSpell(691885, SPEC_MASK_ALL, true);
                 }
             }
         }

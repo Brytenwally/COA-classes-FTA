@@ -89,8 +89,8 @@ constexpr uint8 GUARDIAN_CENTURION_SWORD_EVENT = 16;
 constexpr uint8 GUARDIAN_CENTURION_POLEARM_EVENT = 22;
 constexpr uint32 SPELL_GUARDIAN_CENTURION_AXE_EFFECTS = 542238;
 constexpr uint32 SPELL_GUARDIAN_CENTURION_MACE_EFFECTS = 542265;
-constexpr uint32 SPELL_GUARDIAN_RAISE_SHIELD = 500168;
-constexpr uint32 SPELL_GUARDIAN_RAISE_SHIELD_ENERGIZE = 500493;
+constexpr uint32 SPELL_GUARDIAN_RAISE_SHIELD = 691644;
+constexpr uint32 SPELL_GUARDIAN_RAISE_SHIELD_ENERGIZE = 691908;
 constexpr uint32 SPELL_GUARDIAN_GUARDBREAKER = 504385;
 constexpr uint32 SPELL_GUARDIAN_GUARDBREAKER_RESET = 802895;
 constexpr uint32 SPELL_GUARDIAN_REFUSE = 804892;
@@ -149,7 +149,7 @@ constexpr uint32 SPELL_RANGER_ELUSIVE_CHARACTER_EFFECTS = 705046;
 constexpr uint32 SPELL_RANGER_FOREST_DWELLER = 524864;
 constexpr uint32 SPELL_RANGER_FOREST_DWELLER_HEAL = 524863;
 constexpr uint32 SPELL_RANGER_RAVAGER = 92116;
-constexpr uint32 SPELL_RANGER_RAVAGER_LEGACY = 500024;
+constexpr uint32 SPELL_RANGER_RAVAGER_LEGACY = 691527;
 constexpr uint32 SPELL_RANGER_HUNTING_TACTICS = 300897;
 constexpr uint32 SPELL_RANGER_ARCHERY_MASTER = 706281;
 constexpr uint32 SPELL_RANGER_RUB_IT_IN = 705085;
@@ -161,13 +161,13 @@ constexpr uint32 SPELL_RANGER_LETHAL_CUNNING = 704320;
 constexpr uint32 SPELL_RANGER_LETHAL_CUNNING_EFFECTS = 704321;
 constexpr uint32 SPELL_RANGER_LETHAL_CUNNING_ADVANTAGE = 524860;
 constexpr uint32 SPELL_RANGER_SKIRMISH = 802039;
-constexpr uint32 SPELL_RANGER_SEARING_QUIVER = 500103;
+constexpr uint32 SPELL_RANGER_SEARING_QUIVER = 691590;
 constexpr uint32 SPELL_RANGER_POISON_QUIVER = 800260;
 constexpr uint32 SPELL_RANGER_LIGHT_QUIVER = 800261;
 constexpr uint32 SPELL_RANGER_HUNTING_QUIVER = 800262;
 constexpr uint32 SPELL_RANGER_SKIRMISHERS_QUIVER = 801069;
 constexpr uint32 SPELL_RANGER_SEARING_QUIVER_DAMAGE = 681109;
-constexpr uint32 SPELL_RANGER_POISON_QUIVER_DAMAGE = 500104;
+constexpr uint32 SPELL_RANGER_POISON_QUIVER_DAMAGE = 691591;
 constexpr uint32 SPELL_RANGER_QUICK_WITTED_STAB = 704314;
 constexpr uint32 SPELL_RANGER_BOUNTY_HUNTER = 803114;
 constexpr uint32 SPELL_RANGER_BOUNTY_HUNTER_DEBUFF = 560722;
@@ -285,22 +285,22 @@ bool IsGuardianHammerOfJustice(uint32 spellId)
 
 bool IsGuardianSpearThrow(uint32 spellId)
 {
-    return spellId == 500463 || IsSpellInRange(spellId, 572142, 572147);
+    return spellId == 691878 || IsSpellInRange(spellId, 572142, 572147);
 }
 
 bool IsGuardianAdvance(uint32 spellId)
 {
-    return spellId == 500170 || IsSpellInRange(spellId, 503344, 503351);
+    return spellId == 691646 || IsSpellInRange(spellId, 503344, 503351);
 }
 
 bool IsGuardianBattleRush(uint32 spellId)
 {
-    return spellId == 802197 || IsSpellInRange(spellId, 501546, 501548);
+    return spellId == 802197 || IsSpellInRange(spellId, 692678, 692680);
 }
 
 bool IsGuardianBalladOfTheConqueror(uint32 spellId)
 {
-    return spellId == 801776 || IsSpellInRange(spellId, 501068, 501074) ||
+    return spellId == 801776 || IsSpellInRange(spellId, 692318, 692324) ||
         spellId == 574340;
 }
 
@@ -309,13 +309,13 @@ bool IsGuardianBallad(uint32 spellId)
     return IsGuardianBalladOfTheConqueror(spellId) || spellId == 801772 ||
         IsSpellInRange(spellId, 572717, 572719) ||
         IsSpellInRange(spellId, 574363, 574364) ||
-        IsSpellInRange(spellId, 501066, 501067) || spellId == 574341;
+        IsSpellInRange(spellId, 692316, 692317) || spellId == 574341;
 }
 
 bool IsGuardianStandardOfValiance(uint32 spellId)
 {
     return spellId == 800315 || spellId == 800319 ||
-        IsSpellInRange(spellId, 501538, 501545) ||
+        IsSpellInRange(spellId, 692670, 692677) ||
         IsSpellInRange(spellId, 803931, 803938);
 }
 
@@ -423,7 +423,7 @@ void AddGuardianCenturionPolearmTargets(Spell* spell, Player* player)
 
 bool IsRangerWildStrike(uint32 spellId)
 {
-    return spellId == 800083 || IsSpellInRange(spellId, 501724, 501734);
+    return spellId == 800083 || IsSpellInRange(spellId, 692793, 692803);
 }
 
 bool IsRangerFlank(uint32 spellId)
@@ -434,7 +434,7 @@ bool IsRangerFlank(uint32 spellId)
 
 bool IsRangerQuickShot(uint32 spellId)
 {
-    return spellId == 500074 || IsSpellInRange(spellId, 572727, 572732);
+    return spellId == 691568 || IsSpellInRange(spellId, 572727, 572732);
 }
 
 bool IsRangerHuntingShot(uint32 spellId)
@@ -1091,7 +1091,7 @@ void ApplyClientSpellCharges(SpellInfo* spellInfo)
 
 bool IsRangerPrecisionShot(std::uint32_t spellId)
 {
-    return spellId == 500075 || IsSpellInRange(spellId, 572108, 572113);
+    return spellId == 691569 || IsSpellInRange(spellId, 572108, 572113);
 }
 
 void ApplyAscensionClassMechanics(SpellInfo* spellInfo)
@@ -1455,7 +1455,7 @@ void HandleAscensionClassMechanicsCast(Spell* spell)
     uint32 firstRank = sSpellMgr->GetFirstSpellInChain(info->Id);
     if (firstRank == 800316)
     {
-        player->CastSpell(player, 500175, true);
+        player->CastSpell(player, 691651, true);
         player->RemoveAurasDueToSpell(SPELL_GUARDIAN_REPRISAL_READY);
     }
     else if (IsGuardianCenturionStrike(info->Id) && player->HasAura(504140))

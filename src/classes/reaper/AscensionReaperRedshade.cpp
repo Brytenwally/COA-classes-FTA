@@ -19,10 +19,10 @@ constexpr uint32 SPELL_BLOODSHATTER_DUMMY = 525299;
 constexpr uint32 SPELL_BLOODSHATTER = 505326;
 constexpr uint32 SPELL_DECIMATION = 704193;
 constexpr uint32 SPELL_DECIMATION_COUNTER = 573289;
-constexpr uint32 SPELL_DECIMATE = 500523;
+constexpr uint32 SPELL_DECIMATE = 691938;
 constexpr uint32 SPELL_REAP_HEAL = 801327;
 
-constexpr std::array<uint32, 10> ReapRanks = { 354319, 500357, 504056, 504057, 504058, 504557,
+constexpr std::array<uint32, 10> ReapRanks = { 354319, 691801, 504056, 504057, 504058, 504557,
     505151, 573302, 573303, SPELL_REAP_HEAL };
 
 bool IsReap(uint32 spellId)

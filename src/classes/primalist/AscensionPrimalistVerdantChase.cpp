@@ -15,7 +15,7 @@ enum VerdantChaseSpells : uint32
 {
     VerdantChaseHelper = 560306,
     SpiritCharge = 800144,
-    PrimalRush = 500696
+    PrimalRush = 692085
 };
 
 class spell_ascension_verdant_chase : public SpellScript

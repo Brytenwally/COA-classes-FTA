@@ -249,10 +249,10 @@ class HoundActions
                                      TRIGGERED_FULL_MASK);
                 _me->CastCustomSpell(SPELL_SHADOWHOUND_STRIKE, SPELLVALUE_BASE_POINT1, basePoints, target,
                                      TRIGGERED_FULL_MASK);
-                if (_called && owner->HasAura(500056))
+                if (_called && owner->HasAura(691552))
                     for (Unit* enemy : Nearby(target, 6.0f))
                         if (owner->IsValidAttackTarget(enemy))
-                            Cast(owner, enemy, 500564);
+                            Cast(owner, enemy, 691978);
                 _called = false;
                 _me->AI()->AttackStart(target);
             }

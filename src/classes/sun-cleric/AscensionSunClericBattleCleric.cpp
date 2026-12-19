@@ -9,7 +9,7 @@ namespace
 {
 enum BattleClericSpells : uint32
 {
-    SPELL_BATTLE_CLERIC = 300347,
+    SPELL_BATTLE_CLERIC = 691454,
     SPELL_BATTLE_CLERIC_EFFECTS = 562316,
     SPELL_PARAGON = 680639
 };

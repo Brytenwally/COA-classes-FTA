@@ -18,10 +18,10 @@ namespace
 constexpr uint32 SPELL_ROCKADIER = 801827;
 constexpr uint32 SPELL_ROCKADIER_DAMAGE = 805979;
 constexpr uint32 SPELL_ROCKET_BARRAGE = 805314;
-constexpr uint32 SPELL_ROCKET_LAUNCHER_DAMAGE = 500220;
+constexpr uint32 SPELL_ROCKET_LAUNCHER_DAMAGE = 691686;
 constexpr uint8 ROCKADIER_ATTACK_EVENT = 19;
 constexpr AuraType ROCKADIER_AURA_TYPE = AuraType(354);
-constexpr std::array<uint32, 7> SCRAP_SHOT_RANKS = {500549, 500556, 500557, 500558, 500559, 500560, 500561};
+constexpr std::array<uint32, 7> SCRAP_SHOT_RANKS = {691964, 691970, 691971, 691972, 691973, 691974, 691975};
 
 bool CanCopyRockadierDamage(uint32 damage)
 {

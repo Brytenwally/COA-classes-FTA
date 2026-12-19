@@ -47,7 +47,7 @@ std::list<Unit*> Nearby(Unit* center, float range)
     return units;
 }
 
-constexpr uint32 RapRowsWithoutTooltipRapTerm[] = {500181, 800697};
+constexpr uint32 RapRowsWithoutTooltipRapTerm[] = {691656, 800697};
 constexpr uint32 ApRowsWithoutAnAttackOnTheMarkedTarget[] = {680519, 681099, 802138};
 
 template <std::size_t N>
@@ -183,7 +183,7 @@ void ApplyContracts(SpellInfo* info)
         return;
     CancelLevelScaling(info);
     uint32 id = info->Id;
-    if (id == 500351 || id == 680517)
+    if (id == 691798 || id == 680517)
         info->AttributesEx &= ~SPELL_ATTR1_NO_THREAT;
     if (id == 802272)
     {
@@ -281,7 +281,7 @@ void ApplyContracts(SpellInfo* info)
         info->Effects[EFFECT_1].Effect = 0;
     if (id == 524854 || id == 680505)
         info->Effects[id == 524854 ? EFFECT_2 : EFFECT_0].ApplyAuraName = SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN;
-    if (id == 504478 || id == 500569)
+    if (id == 504478 || id == 691982)
         info->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_DUMMY;
     if (id == 804192 || id == 680275)
     {
@@ -364,7 +364,7 @@ void ApplyContracts(SpellInfo* info)
     }
     if (id == 704570)
         info->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN;
-    if (id == 501380)
+    if (id == 692537)
     {
         info->Mechanic = MECHANIC_KNOCKOUT;
         info->Effects[EFFECT_0].Effect = SPELL_EFFECT_APPLY_AURA;
@@ -428,7 +428,7 @@ void ApplyContracts(SpellInfo* info)
         info->Effects[EFFECT_0].TargetB = SpellImplicitTargetInfo(TARGET_DEST_DYNOBJ_ALLY);
         info->AttributesCu &= ~SPELL_ATTR0_CU_NEGATIVE_EFF0;
     }
-    if (id == 500102)
+    if (id == 691589)
         info->Effects[EFFECT_1].Effect = 0;
     if (id == 504713)
         info->ProcCharges = 0;
@@ -437,7 +437,7 @@ void ApplyContracts(SpellInfo* info)
         info->Effects[EFFECT_2].ApplyAuraName = SPELL_AURA_ASCENSION_MOD_CRIT_CHANCE;
         info->Effects[EFFECT_2].MiscValue = 127;
     }
-    if (id == 681327 || id == 680237 || id == 680539 || id == 681390 || id == 500161 || id == 500566)
+    if (id == 681327 || id == 680237 || id == 680539 || id == 681390 || id == 691637 || id == 691979)
         info->ProcCharges = 0;
     for (WitchCoefficient const& coefficient : WitchCoefficients)
         if (coefficient.id == id)
@@ -470,7 +470,7 @@ void ApplyContracts(SpellInfo* info)
         for (SpellEffectInfo& effect : info->Effects)
             if (effect.IsAura(SPELL_AURA_PROC_TRIGGER_SPELL))
                 effect.ApplyAuraName = SPELL_AURA_DUMMY;
-    for (uint32 talent : {705455, 500101, 681100, 705490, 524812, 500055, 681156, 680513, 582310, 504645, 500567,
+    for (uint32 talent : {705455, 691588, 681100, 705490, 524812, 691551, 681156, 680513, 582310, 504645, 691980,
                           705450, 706365, 707891, 503669, 705463, 705480})
         if (id == talent)
             info->ProcFlags = 0;

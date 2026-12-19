@@ -16,10 +16,10 @@ inline bool Pulverize(std::uint32_t id)
 }
 inline bool HeavyBlow(std::uint32_t id) { return id == 803129 || (id >= 503119 && id <= 503126); }
 inline bool Centurion(std::uint32_t id) { return id == 802286 || (id >= 802734 && id <= 802738); }
-inline bool Advance(std::uint32_t id) { return id == 500170 || (id >= 503344 && id <= 503351); }
+inline bool Advance(std::uint32_t id) { return id == 691646 || (id >= 503344 && id <= 503351); }
 inline bool Ballad(std::uint32_t id)
 {
-    return id == 801776 || id == 801772 || (id >= 501066 && id <= 501074) ||
+    return id == 801776 || id == 801772 || (id >= 692316 && id <= 692324) ||
         (id >= 572717 && id <= 572719) || (id >= 574340 && id <= 574341) ||
         (id >= 574363 && id <= 574364);
 }

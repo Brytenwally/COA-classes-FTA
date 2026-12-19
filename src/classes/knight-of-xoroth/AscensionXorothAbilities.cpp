@@ -88,16 +88,16 @@ void BeginResources(Player* player, Spell* spell)
 {
     auto info = spell->GetSpellInfo();
     auto& state = State(player);
-    spell->SetScriptValue(500907, state.fire);
+    spell->SetScriptValue(692177, state.fire);
     spell->SetScriptValue(800998, state.blood);
     if (!spell->IsTriggered())
     {
         if (info->Id == 520292)
             state.bellowsResult = 0;
-        state.fire = Spender(info) ? Count(player, 500906) : 0;
-        spell->SetScriptValue(500906, state.fire);
+        state.fire = Spender(info) ? Count(player, 692176) : 0;
+        spell->SetScriptValue(692176, state.fire);
         if (state.fire)
-            player->RemoveAurasDueToSpell(500906);
+            player->RemoveAurasDueToSpell(692176);
         state.blood = (info->Id == 520294 || info->Id == 805679) ? Count(player, 800999) : 0;
         spell->SetScriptValue(800999, state.blood);
         if (state.blood)
@@ -106,7 +106,7 @@ void BeginResources(Player* player, Spell* spell)
             if (Select(info, id))
                 if (Aura* aura = player->GetAura(id))
                 {
-                    spell->SetScriptValue(id, aura->GetScriptValue(500906));
+                    spell->SetScriptValue(id, aura->GetScriptValue(692176));
                     if (id == 680203 && aura->GetStackAmount() < 3)
                         spell->SetScriptValue(id, 0);
                 }
@@ -117,13 +117,13 @@ void BeginResources(Player* player, Spell* spell)
                     spell->SetScriptValue(524914, 1);
     }
     else
-        spell->SetScriptValue(500906, state.fire);
+        spell->SetScriptValue(692176, state.fire);
 }
 void ConsumeSelected(Player* player, Spell* spell)
 {
     for (uint32 sid : selected)
         if (uint64 sequence = spell->GetScriptValue(sid))
-            if (Aura* aura = player->GetAura(sid); aura && aura->GetScriptValue(500906) == sequence)
+            if (Aura* aura = player->GetAura(sid); aura && aura->GetScriptValue(692176) == sequence)
             {
                 if (sid == 681184 || sid == 524913)
                 {
@@ -270,7 +270,7 @@ class xoroth_casts : public AllSpellScript
         auto info = spell->GetSpellInfo();
         if (Named(info, 504581) && !player->HasAura(712294))
             result = SPELL_FAILED_CASTER_AURASTATE;
-        if (Spender(info) && !Count(player, 500906))
+        if (Spender(info) && !Count(player, 692176))
             result = SPELL_FAILED_NO_POWER;
         if ((info->Id == 520294 || info->Id == 805679) && !Count(player, 800999))
             result = SPELL_FAILED_NO_POWER;
@@ -301,7 +301,7 @@ class xoroth_casts : public AllSpellScript
             return;
         uint32 fire = State(player).fire, id = aura->GetId();
         if (id == 801064)
-            duration = Amount(500906, EFFECT_2, player) * int32(fire);
+            duration = Amount(692176, EFFECT_2, player) * int32(fire);
         if (id == 801017)
             duration *= 1 + fire;
         if (id == 803889)
@@ -338,7 +338,7 @@ class xoroth_casts : public AllSpellScript
                         break;
                 }
         }
-        if (player->HasAura(704185) && (Named(info, 500020) || Named(info, 800081)))
+        if (player->HasAura(704185) && (Named(info, 691523) || Named(info, 800081)))
         {
             Unit* primary = spell->m_targets.GetUnitTarget();
             uint32 count = 0;
@@ -374,7 +374,7 @@ class xoroth_casts : public AllSpellScript
         }
         if (result.damage <= 0)
             return;
-        uint32 fire = uint32(spell->GetScriptValue(500906));
+        uint32 fire = uint32(spell->GetScriptValue(692176));
         float factor = 1;
         if (Named(info, 800168))
             factor *= 1 + float(fire);
@@ -410,7 +410,7 @@ class xoroth_casts : public AllSpellScript
         RecordBellowsResult(player, info, target, miss);
         if (miss != SPELL_MISS_NONE)
             return;
-        uint32 id = info->Id, fire = spell->GetScriptValue(500906);
+        uint32 id = info->Id, fire = spell->GetScriptValue(692176);
         if (id == 520292 || id == 520857)
             Reduce(player, 706756, std::abs(Amount(704541)));
         if (spell->IsTriggered())
@@ -443,9 +443,9 @@ class xoroth_casts : public AllSpellScript
                         break;
                 }
         }
-        if (Sever(info) && player->HasAura(300375))
+        if (Sever(info) && player->HasAura(691482))
             Cast(player, target, 681268);
-        if (player->HasAura(300388) && (Named(info, 800340) || Named(info, 804353)))
+        if (player->HasAura(691495) && (Named(info, 800340) || Named(info, 804353)))
             Cast(player, target, 800341);
         if (Named(info, 800340) && player->HasAura(704952))
             Cast(player, player, 553279);
@@ -479,7 +479,7 @@ class xoroth_casts : public AllSpellScript
                 Cast(player, target, SPELL_DEMONIC_VISAGE_SLOW);
             if (player->HasAura(704958))
                 Spread(player, target);
-            if (Chance(player, 805703, 0, Count(player, 500906) * 5))
+            if (Chance(player, 805703, 0, Count(player, 692176) * 5))
                 Gain(player, 1);
         }
         if (Named(info, 800168) && fire == 6 && player->HasAura(704973))
@@ -487,12 +487,12 @@ class xoroth_casts : public AllSpellScript
             Copy(player, target, 704974, damage * Amount(704973) / 100);
             if (player->HasAura(807144))
             {
-                Reduce(player, 500904, std::abs(Amount(807165)));
+                Reduce(player, 692174, std::abs(Amount(807165)));
                 Reduce(player, 520294, std::abs(Amount(807165)));
             }
         }
-        if (Named(info, 800168) && critical && player->HasAura(500551))
-            Cast(player, player->GetPet(), 500552);
+        if (Named(info, 800168) && critical && player->HasAura(691965))
+            Cast(player, player->GetPet(), 691966);
         if (Infernal(info) && player->HasAura(802615) && !spell->GetScriptValue(802615))
         {
             spell->SetScriptValue(802615, 1);
@@ -528,7 +528,7 @@ class xoroth_casts : public AllSpellScript
             return;
         if (!spell->IsTriggered())
         {
-            uint32 id = info->Id, fire = spell->GetScriptValue(500906);
+            uint32 id = info->Id, fire = spell->GetScriptValue(692176);
             Unit* target = spell->m_targets.GetUnitTarget();
             bool refunded = fire && RefundableMiss(player, spell);
             if (refunded)
@@ -603,8 +603,8 @@ class xoroth_casts : public AllSpellScript
                 Cast(player, player, 520752);
             if (id == 804169)
                 Cast(player, player, 680729);
-            if (id == 801063 && player->HasAura(300395))
-                Cast(player, player, 300394);
+            if (id == 801063 && player->HasAura(691502))
+                Cast(player, player, 691501);
             if (id == SPELL_UNLEASH_PESTILENCE)
             {
                 if (player->HasAura(SPELL_WARPATH))
@@ -676,14 +676,14 @@ class xoroth_casts : public AllSpellScript
                 player->BuildCooldownPacket(packet, SPELL_COOLDOWN_FLAG_NONE, id, cooldown);
                 player->SendDirectMessage(&packet);
             }
-            if ((Named(info, 500020) || Named(info, 800081)) && player->HasAura(807336))
+            if ((Named(info, 691523) || Named(info, 800081)) && player->HasAura(807336))
             {
                 Cast(player, target, 807522);
                 Cast(player, player, 808007);
             }
             ConsumeSelected(player, spell);
         }
-        State(player).fire = spell->GetScriptValue(500907);
+        State(player).fire = spell->GetScriptValue(692177);
         State(player).blood = spell->GetScriptValue(800998);
     }
 };
@@ -698,7 +698,7 @@ class spell_ascension_xoroth_ability : public SpellScript
         if (!player)
             return;
         uint32 id = GetSpellInfo()->Id;
-        if (Named(GetSpellInfo(), 500904) && index == EFFECT_2)
+        if (Named(GetSpellInfo(), 692174) && index == EFFECT_2)
         {
             if (GetSpellInfo()->Effects[index].Effect == SPELL_EFFECT_TRIGGER_SPELL_WITH_VALUE)
                 return;
@@ -725,7 +725,7 @@ class spell_ascension_xoroth_ability : public SpellScript
         summoned = true;
         uint32 entry = id == 704247 ? 50375 : id == 706756 ? 51323 : id == 804774 ? 50268 : 50301;
         WorldLocation const* destination = GetExplTargetDest();
-        uint32 count = id == 524897 ? 1 + uint32(GetSpell()->GetScriptValue(500906)) : std::max(1, GetEffectValue());
+        uint32 count = id == 524897 ? 1 + uint32(GetSpell()->GetScriptValue(692176)) : std::max(1, GetEffectValue());
         uint32 duration = std::max(1000, GetSpellInfo()->GetDuration());
         for (uint32 n = 0; n < std::min(12u, count); ++n)
             Summon(player, entry,

@@ -144,10 +144,10 @@ class necromancer_casts : public AllSpellScript
         if (Aura* aura = target->GetAura(spell->GetSpellInfo()->Id, player->GetGUID()))
         {
             aura->SetScriptValue(801747, spell->GetScriptValue(801747));
-            if (Named(spell->GetSpellInfo(), 500217))
+            if (Named(spell->GetSpellInfo(), 691683))
             {
                 aura->SetScriptValue(359505, spell->GetScriptValue(359505));
-                aura->SetScriptValue(500217, 1);
+                aura->SetScriptValue(691683, 1);
             }
         }
     }
@@ -159,11 +159,11 @@ class necromancer_casts : public AllSpellScript
         SpellInfo const* info = spell->GetSpellInfo();
         uint32 id = info->Id;
         Unit* target = spell->m_targets.GetUnitTarget();
-        if (player->HasAura(500730))
+        if (player->HasAura(692117))
             result = SPELL_FAILED_CASTER_AURASTATE;
         if (Cost(player, id) > Capacity(player))
             result = SPELL_FAILED_ALREADY_HAVE_SUMMON;
-        if (Command(info) && (player->HasAura(500983) ||
+        if (Command(info) && (player->HasAura(692236) ||
             (!Named(info, 504868) && Minions(player).empty())))
             result = SPELL_FAILED_CANT_DO_THAT_RIGHT_NOW;
         if ((id == 504316 || id == 504865) && result == SPELL_CAST_OK && target && player->IsValidAttackTarget(target))
@@ -179,7 +179,7 @@ class necromancer_casts : public AllSpellScript
             if (!reach)
                 result = abomination ? SPELL_FAILED_LINE_OF_SIGHT : SPELL_FAILED_NO_PET;
         }
-        if ((id == 500443 || id == 801938) && !player->HasAura(803782) && !Diseases(player, target))
+        if ((id == 691858 || id == 801938) && !player->HasAura(803782) && !Diseases(player, target))
             result = SPELL_FAILED_TARGET_AURASTATE;
         if (id == 803781 && (!player->HasAura(803782) || State(player).diseases.empty()))
             result = SPELL_FAILED_CASTER_AURASTATE;
@@ -350,10 +350,10 @@ class necromancer_casts : public AllSpellScript
                     Plague(player, target);
                 if (player->HasAura(806324))
                     Cast(player, target, 806325);
-                if (player->HasAura(500572))
+                if (player->HasAura(691985))
                 {
                     uint32 countPlagues = 0;
-                    uint32 maximum = std::max(1u, sSpellMgr->GetSpellInfo(500573)->MaxAffectedTargets);
+                    uint32 maximum = std::max(1u, sSpellMgr->GetSpellInfo(691986)->MaxAffectedTargets);
                     for (Unit* unit : Nearby(target, 10.0f))
                         if (player->IsValidAttackTarget(unit))
                         {
@@ -363,7 +363,7 @@ class necromancer_casts : public AllSpellScript
                         }
                 }
                 if (player->HasAura(705754))
-                    Cast(player, target, 500443);
+                    Cast(player, target, 691858);
             }
         }
         if ((Command(info) ||
@@ -403,7 +403,7 @@ class spell_ascension_necromancer_ability : public SpellScript
             return;
         _handled = true;
         Unit* target = GetExplTargetUnit();
-        if (Command(GetSpellInfo()) || id == 500991 || id == 805871)
+        if (Command(GetSpellInfo()) || id == 692242 || id == 805871)
             Order(player, target, id);
         if (id == 570132)
             Plague(player, target);
@@ -441,7 +441,7 @@ class spell_ascension_necromancer_ability : public SpellScript
         if (id == 803773)
             player->EnergizeBySpell(
                 player, id, (player->GetMaxPower(POWER_MANA) - player->GetPower(POWER_MANA)) * 30 / 100, POWER_MANA);
-        if (id == 500443 && target && Diseases(player, target))
+        if (id == 691858 && target && Diseases(player, target))
         {
             Cast(player, target, 573233);
             if (target->HealthBelowPct(20) && player->HasAura(704598))

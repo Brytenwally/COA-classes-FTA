@@ -13,7 +13,7 @@ namespace
 {
 enum TotemicEchoesSpells : uint32
 {
-    TotemicEchoes = 500937,
+    TotemicEchoes = 692199,
     TotemicSmash = 800178,
     EmpoweredBoons = 706340
 };

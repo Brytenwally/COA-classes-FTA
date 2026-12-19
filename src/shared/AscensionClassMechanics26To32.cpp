@@ -23,10 +23,10 @@ constexpr std::uint8_t TINKER_COGMASTER_CHANCE = 50;
 constexpr std::uint32_t SPELL_REAPER_DIRGE_HIT = 801311;
 constexpr std::uint32_t SPELL_REAPER_SOUL_GENERATOR = 520056;
 constexpr std::int16_t REAPER_SOUL_GENERATOR_RUNIC_POWER = 100;
-constexpr std::uint32_t SPELL_REAPER_SCYTHE_RUSH = 500359;
+constexpr std::uint32_t SPELL_REAPER_SCYTHE_RUSH = 691803;
 constexpr std::uint32_t SPELL_REAPER_SCYTHE_RUSH_ROOT = 805689;
 constexpr std::uint32_t SPELL_REAPER_SCYTHE_RUSH_ENERGIZE = 805339;
-constexpr std::uint32_t SPELL_PRIMALIST_CAVE_IN = 500615;
+constexpr std::uint32_t SPELL_PRIMALIST_CAVE_IN = 692028;
 
 bool IsSuccessfulOffensiveHit(Player const* player, Unit const* target,
     std::uint8_t missInfo)

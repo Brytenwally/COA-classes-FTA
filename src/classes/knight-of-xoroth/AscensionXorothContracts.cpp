@@ -86,7 +86,7 @@ void ApplyContracts(SpellInfo* info)
             if (id == 680204)
                 info->Effects[0].ValueMultiplier = 1;
         }
-    for (uint32 sid : {500906, 704195, 704217, 707630})
+    for (uint32 sid : {692176, 704195, 704217, 707630})
         if (id == sid)
             for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
                 if (info->Effects[i].Effect)
@@ -148,7 +148,7 @@ void ApplyContracts(SpellInfo* info)
         info->Effects[1].Effect = 0;
     if (id == 805679)
         info->Effects[0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
-    if (id == 803254 || id == 500605)
+    if (id == 803254 || id == 692018)
     {
         info->Effects[0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_CASTER);
         info->Effects[0].TargetB = SpellImplicitTargetInfo();
@@ -175,7 +175,7 @@ void ApplyContracts(SpellInfo* info)
                 e.TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ALLY);
                 e.TargetB = SpellImplicitTargetInfo();
             }
-    if (id == 807671 || id == 704988 || id == 560828 || id == 300375)
+    if (id == 807671 || id == 704988 || id == 560828 || id == 691482)
         for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
             if (info->Effects[i].Effect)
                 dummy(i);
@@ -189,11 +189,11 @@ void ApplyContracts(SpellInfo* info)
         cooldown.SpellClassMask = flag96(0, 32, 0);
         dummy(1);
     }
-    if (id == 500003)
+    if (id == 691507)
         info->Effects[0].MiscValue = ASCENSION_CREATURE_GLOBAL_CRIT, info->Effects[0].MiscValueB = 4;
     if (id == 805697 || id == 807899)
         info->Effects[0].MiscValue = ASCENSION_STATE_GLOBAL_CRIT_DAMAGE;
-    if (id == 300374 || id == 301357 || id == 807669)
+    if (id == 691481 || id == 301357 || id == 807669)
         dummy(0);
     if (id == 704987)
         dummy(1);
@@ -351,7 +351,7 @@ void ApplyContracts(SpellInfo* info)
         cost.TargetB = SpellImplicitTargetInfo();
         info->Effects[EFFECT_2].Effect = 0;
     }
-    if ((id == 300382 || id == 570100) && !info->Effects[EFFECT_1].Effect &&
+    if ((id == 691489 || id == 570100) && !info->Effects[EFFECT_1].Effect &&
         info->Effects[EFFECT_0].ApplyAuraName == SPELL_AURA_MOD_TOTAL_STAT_PERCENTAGE)
     {
         SpellEffectInfo const& strength = info->Effects[EFFECT_0];
@@ -496,11 +496,11 @@ void ApplyContracts(SpellInfo* info)
         info->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_DUMMY;
     if (id == 680900)
         info->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_DUMMY;
-    if (id == 300386)
+    if (id == 691493)
         info->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_DUMMY;
-    if (id == 300387)
+    if (id == 691494)
         info->Effects[EFFECT_0].ApplyAuraName = SPELL_AURA_DUMMY;
-    if (id == 300390)
+    if (id == 691497)
     {
         SpellEffectInfo& e = info->Effects[EFFECT_0];
         e.Effect = SPELL_EFFECT_APPLY_AURA;
@@ -646,7 +646,7 @@ class xoroth_scaling : public UnitScript
         {
             if (!pet)
             {
-                if (uint32 invasion = player->HasAura(301357) ? 301357u : player->HasAura(300374) ? 300374u : 0u)
+                if (uint32 invasion = player->HasAura(301357) ? 301357u : player->HasAura(691481) ? 300374u : 0u)
                     factor *= 1 + Amount(invasion) / 100.0f;
             }
             else if (caster->GetEntry() == 50301 && player->GetOwnedAura(807669, player->GetGUID()))
@@ -657,10 +657,10 @@ class xoroth_scaling : public UnitScript
             if (player->HasAura(707515) && player->HasAura(805696))
                 factor *= 1 + Amount(707515, 1) / 100.0f;
             if (player->HasAura(807671) && target->HasAura(804801, player->GetGUID()))
-                factor *= 1 + (Amount(807671) + 10 * Count(player, 500906)) / 100.0f;
+                factor *= 1 + (Amount(807671) + 10 * Count(player, 692176)) / 100.0f;
         }
-        if (!pet && Sever(info) && player->HasAura(300375) && Burning(target))
-            factor *= 1 + Amount(300375) / 100.0f;
+        if (!pet && Sever(info) && player->HasAura(691482) && Burning(target))
+            factor *= 1 + Amount(691482) / 100.0f;
         if (!pet && Spender(info) && player->HasAura(520290))
             factor *= 1 + Amount(520290) / 100.0f;
         if (info->Id == 806219 && target->GetCreatureType() == CREATURE_TYPE_HUMANOID)

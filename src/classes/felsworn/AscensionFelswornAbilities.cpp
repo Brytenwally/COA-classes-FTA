@@ -135,13 +135,13 @@ class felsworn_casts : public AllSpellScript
                     ResistDebuff(victim, caster, spell))
                     target.missCondition = SPELL_MISS_RESIST;
         Player* player = Owner(caster);
-        if (player && info->Id == 500610)
+        if (player && info->Id == 692023)
             State(player).torpedoed.clear();
-        if (player && info->Id == 500761)
+        if (player && info->Id == 692143)
             Torpedo(State(player).torpedoed, *spell->GetUniqueTargetInfo());
         if (!player || info->SpellFamilyName != 20)
             return;
-        if (Named(info, 500028))
+        if (Named(info, 691529))
             player->RemoveAurasWithMechanic(1ULL << MECHANIC_ROOT);
         if (Inner(player))
             spell->SetScriptValue(804216, 1);
@@ -310,7 +310,7 @@ class felsworn_casts : public AllSpellScript
             talent(520805, 520806);
             if (player->HasAura(705135))
                 Reduce(player, 800204, std::abs(Amount(680318)));
-            if (info->Id == 500610)
+            if (info->Id == 692023)
                 Gain(player, 1);
         }
         if (Named(info, 800204))

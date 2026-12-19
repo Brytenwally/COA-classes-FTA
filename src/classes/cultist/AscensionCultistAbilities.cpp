@@ -17,15 +17,15 @@
 namespace
 {
 using namespace AscensionCultist;
-constexpr uint32 selected[] = {502133, 301186, 561288, 301259, 806250, 255070, 681794, 300605};
+constexpr uint32 selected[] = {693098, 301186, 561288, 301259, 806250, 255070, 681794, 300605};
 bool Select(uint32 id, SpellInfo const* info)
 {
     switch (id)
     {
-        case 502133: return Named(info, 500720);
-        case 301186: return Named(info, 500711);
+        case 693098: return Named(info, 692108);
+        case 301186: return Named(info, 692099);
         case 561288: return Named(info, 806222);
-        case 301259: return Named(info, 500715);
+        case 301259: return Named(info, 692103);
         case 806250: return Named(info, 805116);
         case 255070: return info->Id == 504719;
         case 681794: return info->Id == 680576;
@@ -105,7 +105,7 @@ public:
         if (spell->IsTriggered())
             return;
         spell->SetScriptValue(Insanity, Count(player, Insanity));
-        if (Named(info, 500110) || info->Id == 680576)
+        if (Named(info, 691597) || info->Id == 680576)
             for (Unit* ally : Allies(player, player, 100))
                 if (Aura* marks = ally->GetAura(301982, player->GetGUID()))
                 {
@@ -142,9 +142,9 @@ public:
             chance = 100;
         if (Named(info, 805116) && spell->GetScriptValue(806250) && player->HasAura(680377))
             chance = 100;
-        if (Named(info, 520333) && player->HasAura(300264) && target->HasAura(BlackBlood, player->GetGUID()))
-            chance += Amount(300264);
-        if (Named(info, 500720) && player->HasAura(Herald) && player->HasAura(301258))
+        if (Named(info, 520333) && player->HasAura(691373) && target->HasAura(BlackBlood, player->GetGUID()))
+            chance += Amount(691373);
+        if (Named(info, 692108) && player->HasAura(Herald) && player->HasAura(301258))
             chance += Amount(301258);
     }
     void OnCalcMaxDuration(Aura const* aura, int32& duration) override
@@ -170,16 +170,16 @@ public:
             return;
         uint32 id = info->Id;
         Unit* target = spell->m_targets.GetUnitTarget();
-        if (Named(info, 500110) || id == 680576)
+        if (Named(info, 691597) || id == 680576)
         {
             if (player->HasAura(704869))
                 RestoreBlade(player);
-            if (player->HasAura(300296) && player->HasAura(803339))
+            if (player->HasAura(691403) && player->HasAura(803339))
                 Cast(player, player, 803340);
-            if (player->HasAura(300298))
+            if (player->HasAura(691405))
             {
-                Reduce(player, 573028, std::abs(Amount(300297)));
-                Reduce(player, 800432, std::abs(Amount(300297, 1)));
+                Reduce(player, 573028, std::abs(Amount(691404)));
+                Reduce(player, 800432, std::abs(Amount(691404, 1)));
             }
             if (target && player->IsValidAttackTarget(target))
             {
@@ -243,8 +243,8 @@ public:
             if (player->HasAura(680570))
                 Cast(player, player, 680571);
         }
-        if (id == 500723)
-            Cast(player, player, 500717);
+        if (id == 692111)
+            Cast(player, player, 692105);
         if (id == 806175)
             StartDash(player);
         if (Any(info, {808036, 808037, 808038}) && player->HasAura(560977))
@@ -259,13 +259,13 @@ public:
         if (!player || !target || miss != SPELL_MISS_NONE || info->SpellFamilyName != 31)
             return;
         uint32 id = info->Id;
-        if (id == 500723 && target->CanHaveThreatList() && !target->IsFriendlyTo(player))
+        if (id == 692111 && target->CanHaveThreatList() && !target->IsFriendlyTo(player))
         {
             if (target->GetThreatMgr().GetThreat(player) <= 0.0f)
                 target->GetThreatMgr().AddThreat(player, 1.0f, info, true, true);
             target->GetThreatMgr().TauntUpdate();
         }
-        if (id == 500862 && healing)
+        if (id == 692170 && healing)
         {
             bool old = State(player).event;
             State(player).event = true;
@@ -287,11 +287,11 @@ public:
         }
         if (spell->IsTriggered())
             return;
-        if (Named(info, 500720) && damage)
+        if (Named(info, 692108) && damage)
         {
-            if (player->HasAura(300275))
-                Cast(player, player, 300274);
-            if (spell->GetScriptValue(502133) && target == spell->GetOriginalTarget())
+            if (player->HasAura(691383))
+                Cast(player, player, 691382);
+            if (spell->GetScriptValue(693098) && target == spell->GetOriginalTarget())
                 for (Unit* enemy : Nearby(target, 8))
                     if (enemy != target && player->IsValidAttackTarget(enemy))
                     {
@@ -314,7 +314,7 @@ public:
             player->RemoveAurasDueToSpell(712291);
             Cast(player, player, 712291);
         }
-        if (Named(info, 500714) && damage)
+        if (Named(info, 692102) && damage)
         {
             auto allies = Allies(player, player, Radius(BlackBlood));
             allies.sort([player](Unit* a, Unit* b)
@@ -380,8 +380,8 @@ class spell_ascension_cultist_resource : public SpellScript
         if (effect.Effect == 175 && effect.TriggerSpell == Insanity)
         {
             PreventHitDefaultEffect(index);
-            if (id != 500728 || !player->IsInCombat())
-                Resource(player, Insanity, effect.MiscValue, id == 500728);
+            if (id != 692115 || !player->IsInCombat())
+                Resource(player, Insanity, effect.MiscValue, id == 692115);
         }
     }
     void Register() override
@@ -476,7 +476,7 @@ class spell_ascension_cultist_ability : public SpellScript
             Cast(player, target, (player->IsFriendlyTo(target) ? 808050 : 808043) + offset);
             State(player).shockInsanity = previous;
         }
-        if (id == 500704 && target && target != player && !index)
+        if (id == 692092 && target && target != player && !index)
             Cast(player, target, 804533);
         if (id == 805114 && target && !target->IsPlayer() && !index)
             Cast(player, target, 32747);

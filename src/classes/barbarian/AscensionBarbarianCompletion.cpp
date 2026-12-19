@@ -92,13 +92,13 @@ static bool FlatAfterWeaponPercent(uint32 id)
 {
     static constexpr std::array<std::pair<uint32, uint32>, 20> smashThrowSwingDecapitateAndSpears =
     {{
-        {801755, 801755}, {501027, 501035}, {570724, 570724}, {578277, 578285},
+        {801755, 801755}, {692277, 692285}, {570724, 570724}, {578277, 578285},
         {804136, 804136}, {806876, 806881}, {572614, 572614},
-        {500913, 500913}, {500996, 501002},
+        {692180, 692180}, {692246, 692252},
         {804414, 804414}, {806905, 806908}, {573228, 573228},
         {804137, 804137}, {503402, 503407}, {504712, 504712},
         {560881, 560881}, {560555, 560559},
-        {500984, 500984}, {503088, 503093},
+        {692237, 692237}, {503088, 503093},
         {504217, 504217}
     }};
     return std::any_of(smashThrowSwingDecapitateAndSpears.begin(), smashThrowSwingDecapitateAndSpears.end(),
@@ -114,7 +114,7 @@ void ApplyContracts(SpellInfo* info)
         info->AttributesCu |= SPELL_ATTR0_CU_POSITIVE_EFF1;
     if (id == 707763)
         info->AttributesCu |= SPELL_ATTR0_CU_POSITIVE_EFF2;
-    if (id == 500919 || (id >= 504912 && id <= 504916))
+    if (id == 692185 || (id >= 504912 && id <= 504916))
         info->AttributesCu |= SPELL_ATTR0_CU_CONE_LINE;
     if (id == 560932)
         info->AttributesEx &= ~SPELL_ATTR1_NO_THREAT;
@@ -188,13 +188,13 @@ void ApplyContracts(SpellInfo* info)
         info->Effects[EFFECT_0].BasePoints = 99;
         info->Effects[EFFECT_1].Effect = 0;
     }
-    if (id == 573077 || id == 804771 || id == 500534)
+    if (id == 573077 || id == 804771 || id == 691949)
         for (SpellEffectInfo& effect : info->Effects)
             if (effect.IsEffect())
                 effect.TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ALLY);
     if (id == 560125 || id == 560626 || id == 561333)
         info->Effects[EFFECT_0].SpellClassMask = flag96(0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF);
-    if (id == 783054 || id == 782801 || id == 300870 || id == 707660 || id == 524675 || id == 500534)
+    if (id == 783054 || id == 782801 || id == 300870 || id == 707660 || id == 524675 || id == 691949)
     {
         info->AttributesEx2 |= SPELL_ATTR2_CANT_CRIT;
         info->AttributesEx3 |= SPELL_ATTR3_IGNORE_CASTER_MODIFIERS;
@@ -704,7 +704,7 @@ public:
         if (Family(info, 1, 536870912))
         {
             talent(705162, 560946);
-            talent(500061, 805813);
+            talent(691556, 805813);
         }
         if (Family(info, 0, 268435456))
         {

@@ -109,7 +109,7 @@ class aura_ascension_necromancer_event : public AuraScript
             {
                 if (player->HasAura(92123))
                     Cast(player, target, 803530);
-                if (player->HasAura(500165))
+                if (player->HasAura(691641))
                     Cast(player, player, 806588);
                 if (player->HasAura(704723))
                     if (Aura* stacks = player->GetAura(707133))
@@ -118,11 +118,11 @@ class aura_ascension_necromancer_event : public AuraScript
             bool const periodicParasites = periodic && Chance(player, 561319);
             if (periodicParasites || Chance(player, 560730))
                 Cast(player, target, 560729);
-            if (info && info->Id == 500237 && Chance(player, 561353))
+            if (info && info->Id == 691699 && Chance(player, 561353))
                 Reduce(player, 533236, INT32_MAX);
             if (periodic)
             {
-                if (Chance(player, 300235))
+                if (Chance(player, 691347))
                     BuffArmy(player, 301334, true);
                 if (player->HasAura(573223))
                     Copy(player, target, 573242, uint64(damage) * 20 / 100);
@@ -130,7 +130,7 @@ class aura_ascension_necromancer_event : public AuraScript
                     Summon(player, 806087, target, target->GetPosition());
                 if (Chance(player, 807700))
                     Summon(player, 302586, target, target->GetPosition());
-                if (info && Named(info, 500968) && (Chance(player, 705747) || Chance(player, 707880)))
+                if (info && Named(info, 692223) && (Chance(player, 705747) || Chance(player, 707880)))
                     Summon(player, 525379, target, target->GetPosition());
             }
             if (critical && player->HasAura(705752))
@@ -322,9 +322,9 @@ class necromancer_defense : public UnitScript
             return;
         if (player->HasAura(300580))
             damage -= CalculatePct(damage, std::min(10u, Count(player)));
-        if (player->HasAura(560595) && player->HasAura(500983))
+        if (player->HasAura(560595) && player->HasAura(692236))
             damage -= CalculatePct(damage, 10);
-        if (player->HasAura(500730))
+        if (player->HasAura(692117))
         {
             damage = 0;
             return;
@@ -337,8 +337,8 @@ class necromancer_defense : public UnitScript
                 {
                     state.shade = true;
                     damage = std::min(damage, player->GetHealth() - 1);
-                    Cast(player, player, 500730);
-                    Cast(player, player, 500729);
+                    Cast(player, player, 692117);
+                    Cast(player, player, 692116);
                 }
     }
     bool CanUnitAttack(Unit const* attacker, Unit const*, SpellInfo const*) override
@@ -346,7 +346,7 @@ class necromancer_defense : public UnitScript
         Player* player = Owner(attacker);
         if (!player)
             return true;
-        return attacker == player ? !player->HasAura(500730) : !IsMinion(player, attacker) || !player->HasAura(500983);
+        return attacker == player ? !player->HasAura(692117) : !IsMinion(player, attacker) || !player->HasAura(692236);
     }
 };
 }

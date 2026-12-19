@@ -25,8 +25,8 @@ enum RangeIndex : uint32
     SPELL_RANGE_VISION = 6
 };
 constexpr uint32 STANCE_GLOBAL_COOLDOWN_MS = 1500;
-constexpr std::array<uint32, 8> FLESH_TO_WORMS_RANKS = {500338, 501855, 501856, 501857,
-                                                       501858, 501859, 501860, 501861};
+constexpr std::array<uint32, 8> FLESH_TO_WORMS_RANKS = {691787, 692882, 692883, 692884,
+                                                       692885, 692886, 692887, 692888};
 void GrantFleshToWormsPeriodicCrit(Unit* target, Aura* aura)
 {
     if (std::find(FLESH_TO_WORMS_RANKS.begin(), FLESH_TO_WORMS_RANKS.end(), aura->GetId()) ==
@@ -137,13 +137,13 @@ void ApplyContracts(SpellInfo* info)
             info->Effects[1].BasePoints = 0;
         }
     }
-    for (uint32 legacy : {805013, 805014, 805018, 805268, 805269, 805270, 805271, 805602, 805608, 500494, 500524})
+    for (uint32 legacy : {805013, 805014, 805018, 805268, 805269, 805270, 805271, 805602, 805608, 691909, 691939})
         if (id == legacy)
             for (auto& effect : info->Effects)
                 effect.Effect = 0;
     if (id == 804360)
         dummy(0);
-    for (uint32 harvestPlague : {500968, 501890, 501891, 501892, 583255, 583256})
+    for (uint32 harvestPlague : {692223, 692905, 692906, 692907, 583255, 583256})
         if (id == harvestPlague)
         {
             info->Effects[0].ApplyAuraName = SPELL_AURA_PERIODIC_DAMAGE;
@@ -191,9 +191,9 @@ void ApplyContracts(SpellInfo* info)
         dummy(1);
     if (id == 531130)
         info->SpellFamilyFlags[0] |= 8;
-    if (id == 300236)
+    if (id == 691348)
         info->Effects[0].SpellClassMask[1] = 268435456;
-    if (id == 302923 || id == 300234 || id == 301325 || id == 704163)
+    if (id == 302923 || id == 691346 || id == 301325 || id == 704163)
         dummy(0);
     if (id == 707627)
     {
@@ -212,23 +212,23 @@ void ApplyContracts(SpellInfo* info)
     }
     if (id == 806149 || id == 807925)
         dummy(0);
-    if (id == 500982 || id == 500983 || id == 500985)
+    if (id == 692235 || id == 692236 || id == 692238)
         info->DurationEntry = sSpellDurationStore.LookupEntry(21);
-    if (id == 500982 || id == 500983 || id == 500985 || id == 504692 || id == 504902)
+    if (id == 692235 || id == 692236 || id == 692238 || id == 504692 || id == 504902)
         info->StartRecoveryTime = STANCE_GLOBAL_COOLDOWN_MS;
-    if (id == 500983)
+    if (id == 692236)
     {
         dummy(0);
         info->Effects[0].Effect = SPELL_EFFECT_APPLY_AURA;
     }
-    if (id == 500982)
+    if (id == 692235)
         info->Effects[2].MiscValue = ASCENSION_CREATURE_GLOBAL_CRIT;
-    if (id == 500985)
+    if (id == 692238)
     {
         info->Effects[1].ApplyAuraName = SPELL_AURA_MOD_THREAT;
         info->Effects[1].MiscValue = SPELL_SCHOOL_MASK_ALL;
     }
-    if (id == 500991)
+    if (id == 692242)
         info->RangeEntry = sSpellRangeStore.LookupEntry(SPELL_RANGE_THIRTY_YARDS);
     if (id == 803779)
         info->RangeEntry = sSpellRangeStore.LookupEntry(SPELL_RANGE_VISION);
@@ -245,7 +245,7 @@ void ApplyContracts(SpellInfo* info)
     }
     if (id == 681529)
         info->Effects[2].Effect = SPELL_EFFECT_APPLY_AURA;
-    if (id == 500981)
+    if (id == 692234)
         info->Effects[2].Effect = 0;
     if (id == 804371)
     {
@@ -338,9 +338,9 @@ void ApplyContracts(SpellInfo* info)
     }
     if (id == 800043)
         info->Effects[1].Effect = info->Effects[2].Effect = 0;
-    if (id == 500933)
+    if (id == 692196)
         info->Effects[1].Effect = 0;
-    if (id == 500729)
+    if (id == 692116)
         info->Effects[0].Effect = 0;
     if (id == 803782)
         info->DurationEntry = sSpellDurationStore.LookupEntry(1);
@@ -364,23 +364,23 @@ void ApplyContracts(SpellInfo* info)
             info->Effects[index].TargetB = SpellImplicitTargetInfo();
         }
     }
-    if (id == 500267)
+    if (id == 691729)
     {
         info->Effects[0].TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ENEMY);
         info->Effects[0].TargetB = SpellImplicitTargetInfo();
     }
-    if (id == 500267)
+    if (id == 691729)
         info->Effects[1].Effect = 0;
     if (id == 707002)
         info->Effects[0].TargetA = SpellImplicitTargetInfo(TARGET_DEST_TARGET_ENEMY);
-    if (id == 500307)
+    if (id == 691766)
         info->Effects[0].Effect = 0;
-    if (id == 500365)
+    if (id == 691808)
     {
         info->Effects[0].TargetA = SpellImplicitTargetInfo(TARGET_DEST_DEST);
         info->AttributesEx5 |= SPELL_ATTR5_ALWAYS_AOE_LINE_OF_SIGHT;
     }
-    if (id == 500443)
+    if (id == 691858)
     {
         info->TargetAuraSpell = 0;
         info->Effects[2].Effect = 0;
@@ -431,7 +431,7 @@ void ApplyContracts(SpellInfo* info)
         info->Effects[0].RealPointsPerLevel = 0.0f;
     if (id == 712434)
         info->Effects[1].Effect = 0;
-    if (id == 300240)
+    if (id == 691352)
         info->Effects[2].Effect = 0;
     for (uint32 child : {573242, 801241, 561318, 561095, 570050, 505225, 681463})
         if (id == child)
@@ -463,7 +463,7 @@ float Factor(Player* player, Unit* target, SpellInfo const* info, bool periodic)
             factor *= (1.0f + 2.0f * increase) / (1.0f + increase);
         }
     if (player->HasAura(704163) && target->HealthBelowPct(20) &&
-        (Disease(info) || info->Id == 800343 || info->Id == 500237 || info->Id == 500267))
+        (Disease(info) || info->Id == 800343 || info->Id == 691699 || info->Id == 691729))
         factor *= 2.25f;
     if (Lichfrost(info) && Diseases(player, target) && player->HasAura(707627))
         factor *= 1.3f;
@@ -480,7 +480,7 @@ float Factor(Player* player, Unit* target, SpellInfo const* info, bool periodic)
         float const frostCrit = player->GetFloatValue(PLAYER_SPELL_CRIT_PERCENTAGE1 + SPELL_SCHOOL_FROST);
         factor *= 1.0f + std::max(0.0f, frostCrit) / 100.0f;
     }
-    if (periodic && Named(info, 500968))
+    if (periodic && Named(info, 692223))
         factor *= 2.0f - target->GetHealthPct() / 100.0f;
     if (info->Id == 533240 && player->HasAura(503738))
         factor *= 1.25f;
@@ -488,7 +488,7 @@ float Factor(Player* player, Unit* target, SpellInfo const* info, bool periodic)
         factor *= 1.0f + Count(player, {50065, 51065, 50078}) * 0.08f;
     if ((info->SchoolMask & (SPELL_SCHOOL_MASK_FROST | SPELL_SCHOOL_MASK_SHADOW)) &&
         (target->GetCreatureType() == CREATURE_TYPE_HUMANOID || target->GetCreatureType() == CREATURE_TYPE_UNDEAD))
-        factor *= player->HasAura(301325) ? 1.08f : player->HasAura(300234) ? 1.04f : 1.0f;
+        factor *= player->HasAura(301325) ? 1.08f : player->HasAura(691346) ? 1.04f : 1.0f;
     if (info->SchoolMask & SPELL_SCHOOL_MASK_FROST)
         if (Aura const* freeze = target->GetAura(801728, player->GetGUID()); freeze && player->HasAura(560848))
             factor *= 1.0f + 0.05f * std::min<uint32>(3, freeze->GetStackAmount());

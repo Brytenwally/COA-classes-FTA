@@ -54,7 +54,7 @@ inline bool Heartseeking(SpellInfo const* info)
 inline bool CoilingShot(SpellInfo const* info)
 {
     return info && info->SpellFamilyName == 21 &&
-           (info->Id == 500082 || (info->Id >= 520197 && info->Id <= 520203 && info->Id != 520200));
+           (info->Id == 691572 || (info->Id >= 520197 && info->Id <= 520203 && info->Id != 520200));
 }
 inline bool Quickdraw(SpellInfo const* info)
 {
@@ -67,7 +67,7 @@ inline bool Desecrate(SpellInfo const* info)
 }
 inline bool MainBrand(SpellInfo const* info)
 {
-    return info && (info->Id == 501380 || info->Id == 562390 || info->Id == 562573 || info->Id == 807682 ||
+    return info && (info->Id == 692537 || info->Id == 562390 || info->Id == 562573 || info->Id == 807682 ||
                     (info->Id >= 807705 && info->Id <= 807710));
 }
 Player* Owner(Unit* unit);

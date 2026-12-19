@@ -203,10 +203,10 @@ class aura_ascension_templar_event : public AuraScript
             Cast(player, player, 804150);
             break;
         case 801466:
-            Reduce(player, 501562, std::abs(Amount(575328)));
+            Reduce(player, 692685, std::abs(Amount(575328)));
             break;
         case 804932:
-            if (!Breaker(info) && (!info || info->Id != 500689))
+            if (!Breaker(info) && (!info || info->Id != 692079))
                 Cast(player, player, 807648);
             break;
         case 806516:

@@ -29,9 +29,9 @@ enum WitchHunterCastSpells
     SPELL_SIXFOLD_SHOT = 807364,
     SPELL_SIXFOLD_SHOT_DAMAGE = 807527,
     SPELL_SIXFOLD_SHOT_ENERGIZE = 521228,
-    SPELL_SIXFOLD_SHOT_PASSIVE = 500567,
-    SPELL_SIXFOLD_SHOT_STACKS = 500569,
-    SPELL_SIXFOLD_SHOT_TRANSFORM = 500604,
+    SPELL_SIXFOLD_SHOT_PASSIVE = 691980,
+    SPELL_SIXFOLD_SHOT_STACKS = 691982,
+    SPELL_SIXFOLD_SHOT_TRANSFORM = 692017,
     SPELL_SHADOW_RAGE_TALENT = 705455,
     SPELL_SHADOW_RAGE_PET = 804192,
     SPELL_SHADOW_RAGE_DAMAGE = 567570,
@@ -473,7 +473,7 @@ class witch_hunter_casts : public AllSpellScript
             result = SPELL_FAILED_CASTER_AURASTATE;
             return;
         }
-        if (id == 500085 && SubmittedByPlayer(spell) && player->HasUnitState(UNIT_STATE_ROOT))
+        if (id == 691575 && SubmittedByPlayer(spell) && player->HasUnitState(UNIT_STATE_ROOT))
         {
             result = SPELL_FAILED_ROOTED;
             return;
@@ -484,7 +484,7 @@ class witch_hunter_casts : public AllSpellScript
             (!player->FindMap() || player->GetMap()->IsDungeon() || player->GetMap()->IsBattlegroundOrArena() ||
              !target || target->IsControlledByPlayer() || !(target->GetCreatureTypeMask() & 36)))
             result = SPELL_FAILED_BAD_TARGETS;
-        if (id == 501380 && (!target || !(target->GetCreatureTypeMask() & (36 | 64))))
+        if (id == 692537 && (!target || !(target->GetCreatureTypeMask() & (36 | 64))))
             result = SPELL_FAILED_BAD_TARGETS;
         if (id == 805770 && !player->HasAura(805771))
             result = SPELL_FAILED_CASTER_AURASTATE;
@@ -520,9 +520,9 @@ class spell_ascension_witch_hunter_ability : public SpellScript
         _boltDash = caster->HasAura(520670);
         _lightbringer = caster->HasAura(680539);
         _dawnKnight = caster->HasAura(681390);
-        _slinging = caster->HasAura(500161);
+        _slinging = caster->HasAura(691637);
         _darkhunter = caster->HasAura(680237);
-        _anguish = caster->HasAura(500566);
+        _anguish = caster->HasAura(691979);
         _oath = caster->HasAura(680498);
         _bounty = caster->HasAura(504478);
         if (Heartseeking(GetSpellInfo()) && !GetSpell()->IsTriggered())
@@ -556,7 +556,7 @@ class spell_ascension_witch_hunter_ability : public SpellScript
         Player* player = Owner(GetCaster());
         Unit* target = GetHitUnit();
         if (player && target == player && _anguish && Family(GetSpellInfo(), 0, 2))
-            player->RemoveAurasDueToSpell(500566);
+            player->RemoveAurasDueToSpell(691979);
         if (!player || !target || target == player)
             return;
         uint32 id = GetSpellInfo()->Id;
@@ -592,9 +592,9 @@ class spell_ascension_witch_hunter_ability : public SpellScript
             player->RewardRage(dealt, speedFactor, true);
         }
         if (CoilingShot(GetSpellInfo()) && dealt)
-            Cast(player, player, 500164);
+            Cast(player, player, 691640);
         if (id == 680230 && dealt)
-            Cast(player, player, 500179);
+            Cast(player, player, 691654);
         if (Desecrate(GetSpellInfo()) && dealt && player->HasAura(560208) &&
             target->HasAura(680517, player->GetGUID()))
             player->CastCustomSpell(574335, SPELLVALUE_BASE_POINT0, int32(player->CountPctFromMaxHealth(1)), player,
@@ -613,7 +613,7 @@ class spell_ascension_witch_hunter_ability : public SpellScript
             target->RemoveAurasDueToSpell(681413, player->GetGUID());
             target->RemoveAurasDueToSpell(681523, player->GetGUID());
         }
-        if (id == 520271 && dealt && player->HasAura(500056))
+        if (id == 520271 && dealt && player->HasAura(691552))
         {
             _flock.push_back(target->GetGUID());
             if (_flock.size() >= 5)
@@ -621,7 +621,7 @@ class spell_ascension_witch_hunter_ability : public SpellScript
                     if (Unit* center = ObjectAccessor::GetUnit(*player, _flock[i]))
                         for (Unit* enemy : Nearby(center, 6.0f))
                             if (player->IsValidAttackTarget(enemy))
-                                Cast(player, enemy, 500564);
+                                Cast(player, enemy, 691978);
         }
         if ((id == 680236 || (id >= 680270 && id <= 680273)) && dealt)
             target->KnockbackFrom(player->GetPositionX(), player->GetPositionY(), 10.0f, 5.0f);
@@ -651,7 +651,7 @@ class spell_ascension_witch_hunter_ability : public SpellScript
                                         TRIGGERED_FULL_MASK);
         }
         Unit* target = GetExplTargetUnit();
-        bool const castWhileCasting = (id == 500085 || id == SPELL_SIXFOLD_SHOT) && SubmittedByPlayer(GetSpell());
+        bool const castWhileCasting = (id == 691575 || id == SPELL_SIXFOLD_SHOT) && SubmittedByPlayer(GetSpell());
         if (GetSpell()->IsTriggered() && !castWhileCasting)
             return;
         auto talent = [&](uint32 passive, uint32 helper, Unit* recipient = nullptr)
@@ -680,7 +680,7 @@ class spell_ascension_witch_hunter_ability : public SpellScript
             player->RemoveAurasDueToSpell(SPELL_SIXFOLD_SHOT_STACKS);
             player->RemoveAurasDueToSpell(SPELL_SIXFOLD_SHOT_TRANSFORM);
         }
-        if (id == 500085)
+        if (id == 691575)
         {
             float x = 0.0f, y = 0.0f;
             if (player->HasUnitMovementFlag(MOVEMENTFLAG_FORWARD))
@@ -698,7 +698,7 @@ class spell_ascension_witch_hunter_ability : public SpellScript
             LeapVault(player, distance, angle);
             talent(524812, 525054);
             talent(681156, 681155);
-            player->RemoveAurasDueToSpell(500102);
+            player->RemoveAurasDueToSpell(691589);
         }
         if (id == 802006)
         {
@@ -706,15 +706,15 @@ class spell_ascension_witch_hunter_ability : public SpellScript
             if (player->HasAura(807797))
                 talent(681156, 681155);
         }
-        if ((id == 680236 || (id >= 680270 && id <= 680273)) && player->HasAura(500101))
+        if ((id == 680236 || (id >= 680270 && id <= 680273)) && player->HasAura(691588))
         {
-            Reset(player, 500085);
-            Cast(player, player, 500102);
+            Reset(player, 691575);
+            Cast(player, player, 691589);
         }
-        if (id == 500086 && player->HasAura(705490))
+        if (id == 691576 && player->HasAura(705490))
         {
-            Reset(player, 500085);
-            Cast(player, player, 500160);
+            Reset(player, 691575);
+            Cast(player, player, 691636);
         }
         if (Noctis(info))
         {
@@ -723,7 +723,7 @@ class spell_ascension_witch_hunter_ability : public SpellScript
         }
         if (Heartseeking(info))
         {
-            talent(500055, 520130);
+            talent(691551, 520130);
             talent(582310, 804304);
             if (_bounty)
                 player->RemoveAurasDueToSpell(504478);
@@ -742,7 +742,7 @@ class spell_ascension_witch_hunter_ability : public SpellScript
         if (_darkhunter && Family(info, 2, 32))
             player->RemoveAurasDueToSpell(680237);
         if (_slinging && Family(info, 0, 65536))
-            player->RemoveAurasDueToSpell(500161);
+            player->RemoveAurasDueToSpell(691637);
         if (_dawnKnight && Family(info, 0, 1024))
             player->RemoveAurasDueToSpell(681390);
         if (Family(info, 1, 134217728))

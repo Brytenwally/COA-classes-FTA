@@ -190,7 +190,7 @@ class aura_ascension_barbarian_event : public AuraScript
             case 707764: return !outgoing && Direct(event);
             case 705240: return outgoing && Direct(event) && (event.GetSchoolMask() & SPELL_SCHOOL_MASK_NORMAL);
             case 804745: return outgoing && Direct(event) && Family(info, 1, 64);
-            case 804746: return outgoing && Direct(event) && (sid == 500919 || (sid >= 504912 && sid <= 504916));
+            case 804746: return outgoing && Direct(event) && (sid == 692185 || (sid >= 504912 && sid <= 504916));
             case 520539: return outgoing && Melee(event);
             case 805997: return outgoing && Direct(event) && critical && Spear(info);
             case 805893: return outgoing && Direct(event) && sid == 255846;
@@ -223,7 +223,7 @@ class aura_ascension_barbarian_event : public AuraScript
             case 705214: return outgoing && Direct(event) && Family(info, 1, 134217728);
             case 805821: return !outgoing && Damage(event) && owner->GetHealthPct() <= 35.0f;
             case 704240: return outgoing && Direct(event) && (sid == 800628 || sid == 355597);
-            case 500061: return event.GetHealInfo() && event.GetHealInfo()->GetTarget() == owner &&
+            case 691556: return event.GetHealInfo() && event.GetHealInfo()->GetTarget() == owner &&
                 event.GetHealInfo()->GetHeal() && Ancestor(player);
             case 801759:
             case 803499: return outgoing && (Damage(event) || TrainingDummyHit(event)) && critical &&
@@ -305,7 +305,7 @@ class aura_ascension_barbarian_event : public AuraScript
             case 706354: cast(562323); break;
             case 801782:
                 cast(801783, false);
-                if (owner->HasAura(500061))
+                if (owner->HasAura(691556))
                     cast(805813);
                 if (owner->HasAura(804768) && Ancestor(player))
                     cast(804769);
@@ -317,7 +317,7 @@ class aura_ascension_barbarian_event : public AuraScript
             case 561397: cast(804141); break;
             case 705211:
             case 706821:
-                if (owner->HasAura(500061))
+                if (owner->HasAura(691556))
                     cast(805813);
                 break;
             case 560586: cast(560626, false); break;
@@ -327,9 +327,9 @@ class aura_ascension_barbarian_event : public AuraScript
             case 705214: cast(560125, false); break;
             case 805821: cast(805822); break;
             case 704240: cast(800645); break;
-            case 500061:
+            case 691556:
                 if (Unit* pet = Ancestor(player))
-                    owner->CastCustomSpell(500534, SPELLVALUE_BASE_POINT0,
+                    owner->CastCustomSpell(691949, SPELLVALUE_BASE_POINT0,
                         int32(uint64(event.GetHealInfo()->GetHeal()) * 30 / 100), pet, TRIGGERED_FULL_MASK);
                 break;
             case 801759:

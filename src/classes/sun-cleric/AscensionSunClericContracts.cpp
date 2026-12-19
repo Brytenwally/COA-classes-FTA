@@ -93,7 +93,7 @@ void ApplyContracts(SpellInfo* info)
         }
     if (id == 807994)
         info->AttributesEx2 &= ~SPELL_ATTR2_CANT_CRIT;
-    if (id == 300350)
+    if (id == 691457)
         info->Attributes |= SPELL_ATTR0_PASSIVE;
     if (id == 807058)
     {
@@ -162,7 +162,7 @@ void ApplyContracts(SpellInfo* info)
         info->Effects[0].SpellClassMask = flag96(0x8000, 0x40200, 0x4000);
     if (id == 680642)
         info->Effects[0].SpellClassMask = flag96(0, 512, 0);
-    if (id == 300354)
+    if (id == 691461)
         info->Effects[0].SpellClassMask = flag96(32768, 0, 0);
     if (id == 800722)
     {
@@ -185,11 +185,11 @@ void ApplyContracts(SpellInfo* info)
         info->Effects[0].Effect = SPELL_EFFECT_DUMMY;
         info->Effects[2].Effect = 0;
     }
-    if (id == 681506 || id == 707517 || id == 300325 || id == 680618 || id == 806458)
+    if (id == 681506 || id == 707517 || id == 691432 || id == 680618 || id == 806458)
         dummy(0);
     if (id == 561327)
         info->Effects[EFFECT_0].Effect = SPELL_EFFECT_APPLY_AURA;
-    if (id == 300343)
+    if (id == 691450)
     {
         dummy(0);
         dummy(1);
@@ -198,7 +198,7 @@ void ApplyContracts(SpellInfo* info)
         dummy(0);
     if (id == 804032)
         dummy(1);
-    if (id == 300353)
+    if (id == 691460)
     {
         aura(1, SPELL_AURA_IGNORE_COMBAT_RESULT, 0, MELEE_HIT_DODGE, TARGET_UNIT_CASTER);
         aura(2, SPELL_AURA_IGNORE_COMBAT_RESULT, 0, MELEE_HIT_PARRY, TARGET_UNIT_CASTER);
@@ -219,7 +219,7 @@ void ApplyContracts(SpellInfo* info)
         info->Effects[1].Effect = 0;
     if (id == 800602)
         dummy(1);
-    if (id == 300344)
+    if (id == 691451)
     {
         dummy(0);
         dummy(1);
@@ -252,7 +252,7 @@ void ApplyContracts(SpellInfo* info)
     }
     if (Gavel(info))
         info->AscensionFlatAfterWeaponPercent = true;
-    if (Named(info, 500141))
+    if (Named(info, 691620))
         info->Effects[0].ChainTarget = 5;
     if (Named(info, 800231))
     {
@@ -304,13 +304,13 @@ void ApplyContracts(SpellInfo* info)
                 effect.TargetA = SpellImplicitTargetInfo(TARGET_UNIT_TARGET_ENEMY);
                 effect.TargetB = SpellImplicitTargetInfo();
             }
-    for (uint32 talent : {561328,704585,805267,300314,707078,300363,300621,300626,300334,704935,680656})
+    for (uint32 talent : {561328,704585,805267,691421,707078,691470,300621,300626,691441,704935,680656})
         if (id == talent)
             for (uint8 slot = 0; slot < MAX_SPELL_EFFECTS; ++slot)
                 if (info->Effects[slot].ApplyAuraName == SPELL_AURA_PERIODIC_TRIGGER_SPELL ||
                     info->Effects[slot].ApplyAuraName == SPELL_AURA_PERIODIC_TRIGGER_SPELL_WITH_VALUE)
                     dummy(slot);
-    for (uint32 periodic : {300361,572752,704930,570125})
+    for (uint32 periodic : {691468,572752,704930,570125})
         if (id == periodic)
         {
             uint8 slot = id == 570125 ? 2 : 0;
@@ -358,7 +358,7 @@ public:
                          row.healing * std::max(0, terms.HealingPower(info->GetSchoolMask())) +
                          row.stamina * terms.Stat(STAT_STAMINA) + row.intellect * terms.Stat(STAT_INTELLECT) +
                          row.strength * terms.Stat(STAT_STRENGTH);
-        if (Named(info, 500154) && !index && player->HasAura(680656))
+        if (Named(info, 691631) && !index && player->HasAura(680656))
             value += .25f * terms.AttackPower(BASE_ATTACK);
         if (Named(info, 800654) && !index)
             value += player->GetShieldBlockValue();
@@ -386,8 +386,8 @@ public:
             if (burning)
                 factor *= 1 + Amount(806458) / 100.0f;
         }
-        if (info->Id == 807058 && target->GetHealthPct() < 35 && player->HasAura(300325))
-            factor *= 1 + Amount(300325) / 100.0f;
+        if (info->Id == 807058 && target->GetHealthPct() < 35 && player->HasAura(691432))
+            factor *= 1 + Amount(691432) / 100.0f;
         return factor;
     }
     void ModifySpellDamageTaken(Unit* target, Unit* caster, int32& damage, SpellInfo const* info) override

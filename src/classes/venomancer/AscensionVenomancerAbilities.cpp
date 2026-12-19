@@ -173,12 +173,12 @@ public:
         Player* player = Owner(caster);
         if (!player || caster != player)
             return;
-        if (Venom(info) && player->CanReceivePowerFromSpell(POWER_ENERGY) && Chance(player,500230))
+        if (Venom(info) && player->CanReceivePowerFromSpell(POWER_ENERGY) && Chance(player,691692))
             player->EnergizeBySpell(player,525041,Amount(525041),POWER_ENERGY);
         if (spell->IsTriggered())
             return;
         Finish(player,spell);
-        if (!info->HasAura(SPELL_AURA_MOD_SHAPESHIFT) && Chance(player,500219))
+        if (!info->HasAura(SPELL_AURA_MOD_SHAPESHIFT) && Chance(player,691685))
             Cast(player,player,800861);
         if (info->SpellFamilyName != 35)
             return;

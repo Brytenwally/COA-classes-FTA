@@ -565,7 +565,7 @@ class felsworn_scaling : public UnitScript
             value = 2.0f * player->GetStat(STAT_STAMINA);
         if (info->Id == 804809 && index == 0)
             value = player->GetStat(STAT_SPIRIT);
-        if (info->Id == 500531)
+        if (info->Id == 691946)
             value = player->GetTotalAttackPowerValue(BASE_ATTACK) * (index == 0 ? .5f : .05f);
         if (player->HasAura(574146) && index == 0 && Named(info, 801312))
             value += terms.Stat(STAT_AGILITY) * 2.5f;

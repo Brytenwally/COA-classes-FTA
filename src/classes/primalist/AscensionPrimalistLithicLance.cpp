@@ -12,7 +12,7 @@ namespace
 {
 enum LithicLanceSpells : uint32
 {
-    GeodeBarrageFirst = 500402,
+    GeodeBarrageFirst = 691824,
     LithicLanceTalent = 706159,
     LithicLanceReady = 807048,
     LithicLance = 681251,

@@ -44,7 +44,7 @@ public:
 
     void OnLoadSpellCustomAttr(SpellInfo* info) override
     {
-        if (info->Id == 501546 || info->Id == 501547 || info->Id == 501548 || info->Id == 802197)
+        if (info->Id == 692678 || info->Id == 692679 || info->Id == 692680 || info->Id == 802197)
             info->Mechanic = MECHANIC_NONE;
     }
 };
@@ -102,7 +102,7 @@ class spell_ascension_guardian_ability : public SpellScript
 
     SpellCastResult Check()
     {
-        if (GetSpellInfo()->Id == 500673)
+        if (GetSpellInfo()->Id == 692067)
         {
             bool ready = false;
             for (auto const& pair : GetCaster()->GetAppliedAuras())
@@ -129,7 +129,7 @@ class spell_ascension_guardian_ability : public SpellScript
                 player->m_Events.AddEvent(new GuardianLanding(player, *dest), player->m_Events.CalculateTime(50));
             return;
         }
-        if (id == 500673)
+        if (id == 692067)
         {
             std::vector<uint32> remove;
             for (auto const& pair : player->GetAppliedAuras())
@@ -189,15 +189,15 @@ class spell_ascension_guardian_ability : public SpellScript
         }
         if (GetSpell()->IsTriggered() || target == player || player->IsFriendlyTo(target))
             return;
-        if (id == 500258 && !target->IsAlive())
+        if (id == 691720 && !target->IsAlive())
             player->RemoveSpellCooldown(id, true);
         if (!target->IsAlive() || GetHitDamage() <= 0)
             return;
         uint32 root = sSpellMgr->GetFirstSpellInChain(id);
-        if (player->HasAura(705341) && (root == 805150 || root == 800316 || root == 500463))
+        if (player->HasAura(705341) && (root == 805150 || root == 800316 || root == 691878))
             player->CastCustomSpell(705342, SPELLVALUE_BASE_POINT0, int32(std::min(_energy, 1000u) * 2), target,
                 TRIGGERED_FULL_MASK);
-        if (AscensionGuardian::Pulverize(id) || id == 801776 || (id >= 501068 && id <= 501074) || id == 574340)
+        if (AscensionGuardian::Pulverize(id) || id == 801776 || (id >= 692318 && id <= 692324) || id == 574340)
         {
             if (Aura* peril = target->GetAura(524610, player->GetGUID()))
             {
@@ -236,7 +236,7 @@ class aura_ascension_guardian_advance : public AuraScript
         owner->ApplySpellImmune(GetId(), IMMUNITY_MECHANIC, MECHANIC_ROOT, false);
         owner->ApplySpellImmune(GetId(), IMMUNITY_MECHANIC, MECHANIC_SNARE, false);
         if (GetTargetApplication()->GetRemoveMode() == AURA_REMOVE_BY_EXPIRE && owner->IsAlive() && owner->IsInWorld())
-            owner->CastSpell(owner, 500673, true, nullptr, effect);
+            owner->CastSpell(owner, 692067, true, nullptr, effect);
         owner->RemoveAurasDueToSpell(801160);
     }
 

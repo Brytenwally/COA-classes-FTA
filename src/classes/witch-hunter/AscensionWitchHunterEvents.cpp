@@ -46,7 +46,7 @@ bool Extra(SpellInfo const* info)
         return false;
     switch (info->Id)
     {
-        case 500159:
+        case 691635:
         case 681392:
         case 681489:
         case 567570:
@@ -252,14 +252,14 @@ class aura_ascension_witch_hunter_event : public AuraScript
                 }
                 break;
             case 92091:
-                Cast(owner, other, 500159);
+                Cast(owner, other, 691635);
                 self(504247);
                 break;
             case 92093:
                 self(521239);
                 break;
             case 804404:
-                self(500161);
+                self(691637);
                 break;
             case 705496:
                 self(504690);
@@ -308,7 +308,7 @@ class aura_ascension_witch_hunter_event : public AuraScript
                         Cast(owner, pet, 573266);
                 break;
             case 504742:
-                self(500566);
+                self(691979);
                 break;
             case 707064:
             case 707860:

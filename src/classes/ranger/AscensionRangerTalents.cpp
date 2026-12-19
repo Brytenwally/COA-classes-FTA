@@ -60,7 +60,7 @@ enum RangerTalentRankChains : uint32
 {
     CHAIN_SKULLPIERCER = 802036,
     CHAIN_WOODLAND_ARROW = 806368,
-    CHAIN_PRECISION_SHOT = 500075
+    CHAIN_PRECISION_SHOT = 691569
 };
 
 enum RangerCompanionEntries : uint32

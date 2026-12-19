@@ -12,14 +12,14 @@ class Spell;
 class Unit;
 namespace AscensionSunCleric
 {
-constexpr uint32 SolarPower = 500149;
+constexpr uint32 SolarPower = 691626;
 constexpr uint32 Dawn = 807440;
 constexpr uint32 DawnCast = 804584;
 constexpr uint32 RadiantConversion = 807453;
 constexpr uint32 Bless = 804247;
 constexpr uint32 HolyForm = 805301;
-constexpr uint32 Sunrise = 500477;
-constexpr uint32 Sunset = 500511;
+constexpr uint32 Sunrise = 691892;
+constexpr uint32 Sunset = 691926;
 constexpr uint32 RejuvenatingRays = 807240;
 constexpr uint32 Rejuvenating = 807239;
 constexpr uint32 ValianceExtraAttack = 681472;

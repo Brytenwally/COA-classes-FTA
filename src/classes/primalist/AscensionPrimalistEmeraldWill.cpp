@@ -9,7 +9,7 @@ namespace
 {
 enum EmeraldWillSpells : uint32
 {
-    EmeraldWill = 500302,
+    EmeraldWill = 691762,
     SoothingTouch = 520841,
     EmeraldWillHeal = 525015
 };

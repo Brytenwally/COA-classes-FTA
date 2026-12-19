@@ -167,7 +167,7 @@ SpellCastResult CheckThroatClamp(Player* player, Unit* target)
         return SPELL_FAILED_BAD_TARGETS;
     if (pet->HasUnitState(UNIT_STATE_NOT_MOVE | UNIT_STATE_LOST_CONTROL))
         return SPELL_FAILED_CANT_DO_THAT_RIGHT_NOW;
-    SpellInfo const* helper = sSpellMgr->GetSpellInfo(500811);
+    SpellInfo const* helper = sSpellMgr->GetSpellInfo(692166);
     if (!helper || !pet->IsWithinDistInMap(target, helper->GetMaxRange(false, pet)))
         return SPELL_FAILED_OUT_OF_RANGE;
     if (!pet->IsWithinLOSInMap(target))
@@ -179,7 +179,7 @@ class spell_ascension_throat_clamp : public SpellScript
 {
     PrepareSpellScript(spell_ascension_throat_clamp);
 
-    bool Validate(SpellInfo const*) override { return ValidateSpellInfo({500811}); }
+    bool Validate(SpellInfo const*) override { return ValidateSpellInfo({692166}); }
     bool Load() override { return Primalist(GetCaster()) != nullptr; }
 
     SpellCastResult CheckCast() { return CheckThroatClamp(Primalist(GetCaster()), GetExplTargetUnit()); }
@@ -189,7 +189,7 @@ class spell_ascension_throat_clamp : public SpellScript
         Player* player = Primalist(GetCaster());
         Unit* target = GetHitUnit();
         if (CheckThroatClamp(player, target) == SPELL_CAST_OK)
-            player->GetPet()->CastSpell(target, 500811, false);
+            player->GetPet()->CastSpell(target, 692166, false);
     }
 
     void Register() override
@@ -266,18 +266,18 @@ constexpr float MagicPetAbility(float stockSpellPower)
 
 enum PetAbilityFirstRank : uint32
 {
-    SPELL_PET_CLAW = 16827,
+    SPELL_PET_CLAW = 691072,
     SPELL_PET_BITE = 17253,
     SPELL_PET_SMACK = 49966,
     SPELL_PET_GORE = 35290,
     SPELL_PET_SWIPE = 50256,
     SPELL_PET_SAVAGE_REND = 50498,
-    SPELL_PET_RAVAGE = 50518,
+    SPELL_PET_RAVAGE = 691226,
     SPELL_PET_SNATCH = 50541,
     SPELL_PET_MONSTROUS_BITE = 54680,
     SPELL_PET_DEMORALIZING_SCREECH = 24423,
     SPELL_PET_THUNDERSTOMP = 63900,
-    SPELL_PET_RAKE = 59881,
+    SPELL_PET_RAKE = 691253,
     SPELL_PET_LIGHTNING_BREATH = 24844,
     SPELL_PET_FIRE_BREATH = 34889,
     SPELL_PET_FROSTSTORM_BREATH = 54644,

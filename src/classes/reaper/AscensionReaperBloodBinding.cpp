@@ -11,7 +11,7 @@ namespace
 constexpr uint32 BloodBinding = 805200;
 constexpr uint32 BloodBindingDamage = 801334;
 constexpr uint32 BloodBindingRoot = 802752;
-constexpr uint32 ScytheRush = 500359;
+constexpr uint32 ScytheRush = 691803;
 constexpr uint32 Cull = 800930;
 constexpr uint32 CullVariant = 800940;
 

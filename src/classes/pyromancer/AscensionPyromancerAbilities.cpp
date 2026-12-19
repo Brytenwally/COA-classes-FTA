@@ -340,7 +340,7 @@ class pyromancer_spells : public AllSpellScript
             }
             if (Named(info, 806611) && player->HasAura(807319) && !spell->GetScriptValue(807319))
                 spell->SetScriptValue(807319, 1), Reduce(player, 806611, std::abs(Amount(807349)));
-            if (Named(info, 500129))
+            if (Named(info, 691615))
                 Cast(player, player, 503648);
             if ((info->SchoolMask & SPELL_SCHOOL_MASK_FIRE) && player->HasAura(800128) &&
                 !spell->GetScriptValue(800128))

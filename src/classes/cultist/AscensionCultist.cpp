@@ -110,7 +110,7 @@ bool Chance(Player* player, uint32 id, uint32 cooldown)
         return false;
     float chance = float(info->ProcChance);
     player->ApplySpellMod(id, SPELLMOD_CHANCE_OF_SUCCESS, chance);
-    if ((id == 300313 || id == 706245) && Count(player, Insanity) > 40 && player->HasAura(707753))
+    if ((id == 691420 || id == 706245) && Count(player, Insanity) > 40 && player->HasAura(707753))
         chance += Amount(707753);
     if (!roll_chance_f(std::clamp(chance, 0.0f, 100.0f)))
         return false;
@@ -140,11 +140,11 @@ void Reduce(Player* player, uint32 root, int32 milliseconds)
 }
 void RestoreBlade(Player* player)
 {
-    player->RestoreSpellCharge(Highest(player, 500720));
+    player->RestoreSpellCharge(Highest(player, 692108));
 }
 void MarkVoidTouched(Player* player, Unit* healed)
 {
-    if (player->HasAura(300286))
+    if (player->HasAura(691393))
         Cast(player, healed, 301982);
 }
 void SetHelper(Player* player, uint32 id, bool enabled)
@@ -216,7 +216,7 @@ bool Resource(Player* player, uint32 id, int32 delta, bool force)
     else if (Aura* added = player->AddAura(id, player))
         added->SetStackAmount(after);
     after = Count(player, id);
-    if (before < 60 && after >= 60 && player->HasAura(300307))
+    if (before < 60 && after >= 60 && player->HasAura(691414))
         Cast(player, player, 573285);
     if (after == 100 && before < 100 && !player->HasSpell(92131) && !player->HasSpell(805120) &&
         !player->HasSpell(680750))
@@ -248,10 +248,10 @@ void Refresh(Player* player)
     state.refreshing = true;
     if (state.covenant.IsEmpty())
         for (Unit* ally : Nearby(player, 100))
-            if (ally->HasAura(500751, player->GetGUID()))
+            if (ally->HasAura(692133, player->GetGUID()))
             {
                 state.covenant = ally->GetGUID();
-                SetHelper(player, 300295, true);
+                SetHelper(player, 691402, true);
                 break;
             }
     uint32 stacks = Count(player, Insanity);
@@ -279,8 +279,8 @@ void Refresh(Player* player)
     SetAmount(player, 680607, 0, stacks / 20);
     SetAmount(player, 574147, 0, int32((player->GetFloatValue(UNIT_FIELD_MINDAMAGE) +
         player->GetFloatValue(UNIT_FIELD_MAXDAMAGE)) / 2));
-    SetAmount(player, 300290, 1, player->HasAura(Herald) ? Amount(300290, 1) : 0);
-    SetAmount(player, 300287, 0, player->HasAura(Herald) ? Amount(300287) : 0);
+    SetAmount(player, 691397, 1, player->HasAura(Herald) ? Amount(691397, 1) : 0);
+    SetAmount(player, 691394, 0, player->HasAura(Herald) ? Amount(691394) : 0);
     if (player->HasAura(680579))
     {
         SetHelper(player, 681476, true);
@@ -296,7 +296,7 @@ void Refresh(Player* player)
     }
     else
         SetHelper(player, 807883, false);
-    SetHelper(player, 500727, player->IsAlive() && (stacks || player->HasSpell(Insanity)));
+    SetHelper(player, 692114, player->IsAlive() && (stacks || player->HasSpell(Insanity)));
     for (auto [root, replacement, active] : {std::tuple(804670u, 804711u, player->HasAura(706182)),
              std::tuple(800416u, 504719u, player->HasAura(255070)),
              std::tuple(500110u, 680576u, player->HasAura(681794)),

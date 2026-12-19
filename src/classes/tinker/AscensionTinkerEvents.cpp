@@ -50,7 +50,7 @@ void DeviceEvent(Player* player, Creature* device, Unit* target, SpellInfo const
         PetCast(player,nullptr,504822);
     }
     if (critical && !periodic && info && player->HasAura(706379))
-        Cast(player,player,500244);
+        Cast(player,player,691706);
     if (Turret(device->GetEntry()))
     {
         if (player->HasAura(707265))
@@ -170,7 +170,7 @@ class aura_ascension_tinker_event : public AuraScript
                 Cast(player,target,Napalm);
                 if (Aura* aura = target->GetAura(Napalm,player->GetGUID()); aura && before < 5 &&
                     aura->GetStackAmount() >= 5 && player->HasAura(707240))
-                    player->RestoreSpellCharge(500600);
+                    player->RestoreSpellCharge(692013);
                 break;
             }
             case 707239: Cast(player,target,Napalm); break;
@@ -210,10 +210,10 @@ class aura_ascension_tinker_event : public AuraScript
                 break;
             case 706680:
             {
-                bool cooling = player->HasSpellCooldown(500612);
-                Cast(player,target,500612);
+                bool cooling = player->HasSpellCooldown(692025);
+                Cast(player,target,692025);
                 if (!cooling)
-                    player->RemoveSpellCooldown(500612,true);
+                    player->RemoveSpellCooldown(692025,true);
                 break;
             }
             case 704449: Cast(player,target,524904); break;
@@ -228,7 +228,7 @@ class aura_ascension_tinker_event : public AuraScript
                         Mana(pet,value,player);
                     }
                 break;
-            case 706379: Cast(player,player,500244); break;
+            case 706379: Cast(player,player,691706); break;
             case 504749: Resource(player,Scrap,3); break;
         }
         State(player).event = old;

@@ -21,11 +21,11 @@
 
 namespace
 {
-constexpr uint32 STANDARD_RECOVERY_HEAL = 500248;
+constexpr uint32 STANDARD_RECOVERY_HEAL = 691710;
 constexpr uint32 STANDARD_VALIANCE_DAMAGE = 800335;
 constexpr uint32 BANNERMAN = 504144;
 constexpr uint32 BANNER_SWIFTNESS = 800704;
-constexpr uint32 BANNER_CONQUEST = 500264;
+constexpr uint32 BANNER_CONQUEST = 691726;
 constexpr uint32 STANDARD_ACTIVE_MARKER = 808006;
 constexpr uint32 STANDARD_OWNER_CHECK = 1;
 constexpr uint32 STANDARD_OWNER_CHECK_MS = 500;

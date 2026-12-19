@@ -51,7 +51,7 @@ class aura_ascension_tinker_lifecycle : public AuraScript
             Cast(player,target,712319);
             target->RemoveAurasDueToSpell(712289,player->GetGUID());
         }
-        if (Any(GetSpellInfo(),{801809,801709,502537,801808,803552}) && player->HasAura(560734))
+        if (Any(GetSpellInfo(),{801809,801709,693439,801808,803552}) && player->HasAura(560734))
             Cast(player,target,560736);
         if (Named(GetSpellInfo(),801809))
         {
@@ -100,7 +100,7 @@ class aura_ascension_tinker_lifecycle : public AuraScript
             player->RemoveAurasDueToSpell(801386);
         if (GetId() == 681245)
             Refresh(player);
-        if (GetId() == 500213 && GetTarget() == player)
+        if (GetId() == 691679 && GetTarget() == player)
             for (uint32 id : TinkerFinite)
             {
                 uint64 generation = GetAura()->GetScriptValue(id);
@@ -139,12 +139,12 @@ class aura_ascension_tinker_lifecycle : public AuraScript
                 ally->CastCustomSpell(573054,SPELLVALUE_BASE_POINT0,effect->GetAmount(),enemy,
                     TRIGGERED_FULL_MASK,nullptr,effect,ally->GetGUID());
         }
-        if ((Named(GetSpellInfo(),500232) || GetId() == 504667 || GetId() == 500612) &&
+        if ((Named(GetSpellInfo(),691694) || GetId() == 504667 || GetId() == 692025) &&
             effect->GetEffIndex() == EFFECT_1)
         {
             PreventDefaultAction();
             if (effect->GetTickNumber() == 1)
-                player->CastCustomSpell(GetId() == 500612 ? 803639 : 801009,SPELLVALUE_BASE_POINT0,
+                player->CastCustomSpell(GetId() == 692025 ? 803639 : 801009,SPELLVALUE_BASE_POINT0,
                     effect->GetAmount(),GetTarget(),true);
         }
         if (GetId() == Mechsuit && effect->GetEffIndex() == EFFECT_2)
@@ -156,7 +156,7 @@ class aura_ascension_tinker_lifecycle : public AuraScript
         {
             PreventDefaultAction();
             if (Unit* enemy = GetTarget(); enemy->IsAlive() && player->IsInWorld())
-                player->CastSpell(enemy,500577,TriggerCastFlags(TRIGGERED_FULL_MASK & ~TRIGGERED_DISALLOW_PROC_EVENTS));
+                player->CastSpell(enemy,691990,TriggerCastFlags(TRIGGERED_FULL_MASK & ~TRIGGERED_DISALLOW_PROC_EVENTS));
         }
         if (GetId() == 807635 && effect->GetEffIndex() == EFFECT_0)
         {

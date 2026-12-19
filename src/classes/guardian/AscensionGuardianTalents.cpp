@@ -15,8 +15,8 @@
 
 namespace
 {
-constexpr std::array<uint32, 9> Conqueror = {801776, 501068, 501069, 501070, 501071, 501072, 501073, 501074, 574340};
-constexpr std::array<uint32, 9> Dragonslayer = {801772, 501066, 501067, 572717, 572718, 572719, 574341, 574363, 574364};
+constexpr std::array<uint32, 9> Conqueror = {801776, 692318, 692319, 692320, 692321, 692322, 692323, 692324, 574340};
+constexpr std::array<uint32, 9> Dragonslayer = {801772, 692316, 692317, 572717, 572718, 572719, 574341, 574363, 574364};
 
 uint32 BestBallad(Player* player, std::array<uint32, 9> const& ranks)
 {
@@ -80,7 +80,7 @@ void Synchronize(Player* player)
             if (AscensionGuardian::Advance(id))
                 if (Aura const* aura = player->GetAura(id))
                     if (aura->GetMaxDuration() - aura->GetDuration() >= 500)
-                        replacement = 500673;
+                        replacement = 692067;
         }
         if (replacement)
             desired.insert(replacement);
@@ -91,7 +91,7 @@ void Synchronize(Player* player)
     std::vector<uint32> candidates(Conqueror.begin(), Conqueror.end());
     candidates.insert(candidates.end(), Dragonslayer.begin(), Dragonslayer.end());
     candidates.push_back(802629);
-    candidates.push_back(500673);
+    candidates.push_back(692067);
     std::sort(candidates.begin(), candidates.end(), [](uint32 left, uint32 right)
     {
         return sSpellMgr->GetSpellRank(left) > sSpellMgr->GetSpellRank(right);

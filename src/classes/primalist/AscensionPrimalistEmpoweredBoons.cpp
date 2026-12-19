@@ -26,7 +26,7 @@ enum EmpoweredBoonSpells : uint32
 };
 
 constexpr std::array<std::pair<uint32, uint32>, 5> Boons = {{
-    {500939, EmpoweredBear}, {500935, EmpoweredTurtle}, {500943, EmpoweredHawk},
+    {692201, EmpoweredBear}, {692197, EmpoweredTurtle}, {692204, EmpoweredHawk},
     {800137, EmpoweredWolf}, {504856, EmpoweredLion}
 }};
 

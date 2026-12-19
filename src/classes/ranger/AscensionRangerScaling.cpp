@@ -19,7 +19,7 @@ class spell_ascension_ranger_skullpiercer : public SpellScript
 
     bool Validate(SpellInfo const* spellInfo) override
     {
-        return spellInfo && (spellInfo->Id == 802036 || (spellInfo->Id >= 501715 && spellInfo->Id <= 501723)) &&
+        return spellInfo && (spellInfo->Id == 802036 || (spellInfo->Id >= 692784 && spellInfo->Id <= 692792)) &&
             spellInfo->SpellFamilyName == uint32(CLASS_RANGER) + 6 &&
             spellInfo->SpellFamilyFlags == flag96(0, 134217728, 0) &&
             spellInfo->DmgClass == SPELL_DAMAGE_CLASS_RANGED &&
@@ -378,7 +378,7 @@ class spell_ascension_ranger_waterskin : public SpellScript
 
     bool Validate(SpellInfo const* spellInfo) override
     {
-        return spellInfo && (spellInfo->Id == 800269 || (spellInfo->Id >= 501748 && spellInfo->Id <= 501756)) &&
+        return spellInfo && (spellInfo->Id == 800269 || (spellInfo->Id >= 692807 && spellInfo->Id <= 692815)) &&
             spellInfo->SpellFamilyName == uint32(CLASS_RANGER) + 6 &&
             spellInfo->Effects[EFFECT_1].Effect == SPELL_EFFECT_ENERGIZE_PCT &&
             spellInfo->Effects[EFFECT_1].MiscValueB == 1 &&

@@ -97,7 +97,7 @@ bool Spender(SpellInfo const* info)
 }
 bool Sever(SpellInfo const* info)
 {
-    return Named(info, 500904) || Named(info, 520005);
+    return Named(info, 692174) || Named(info, 520005);
 }
 bool Burning(Unit const* unit)
 {
@@ -171,11 +171,11 @@ void Gain(Player* player, uint32 count)
 {
     if (!player || !player->IsAlive() || !count)
         return;
-    uint32 previous = Count(player, 500906);
+    uint32 previous = Count(player, 692176);
     int32 cap = 6;
-    player->ApplySpellMod(500906, SPELLMOD_MAX_AURA_STACKS, cap);
+    player->ApplySpellMod(692176, SPELLMOD_MAX_AURA_STACKS, cap);
     uint32 maxStacks = uint32(std::max(cap, 0));
-    if (Aura* aura = player->AddAura(500906, player))
+    if (Aura* aura = player->AddAura(692176, player))
         aura->SetStackAmount(std::min(maxStacks, previous + count));
 }
 bool Chance(Player* player, uint32 id, uint32 cooldown, float bonus)
@@ -191,7 +191,7 @@ bool Chance(Player* player, uint32 id, uint32 cooldown, float bonus)
 void Blood(Player* player)
 {
     Cast(player, player, 800999);
-    if (Chance(player, 300391))
+    if (Chance(player, 691498))
         Cast(player, player, 804011);
     if (Chance(player, 707631) || Chance(player, 707840))
         Unleash(player, player, .5f);
@@ -240,7 +240,7 @@ void Refresh(Player* player)
     for (uint32 id : {704195, 704217, 707630, 805965})
         player->RemoveAurasDueToSpell(id);
     if (AuraEffect* effect = player->GetAuraEffect(704186, EFFECT_0))
-        effect->ChangeAmount(Amount(704186) + 10 * Count(player, 500906));
+        effect->ChangeAmount(Amount(704186) + 10 * Count(player, 692176));
     if (AuraEffect* effect = player->GetAuraEffect(704953, EFFECT_0))
         effect->ChangeAmount(Count(player, 800999));
 
@@ -258,10 +258,10 @@ void Refresh(Player* player)
         player->learnSpellWithoutAnnouncement(520005);
     if (!player->HasAura(800710) && player->HasSpell(520005))
     {
-        Replace(player, 500904, 0);
+        Replace(player, 692174, 0);
         player->removeSpell(520005, SPEC_MASK_ALL, true);
     }
-    for (auto const& replacement : {std::array<uint32, 3>{800710, 500904, 520005},
+    for (auto const& replacement : {std::array<uint32, 3>{800710, 692174, 520005},
                                     {570727, 801059, 802581},
                                     {807587, 801059, 520292}})
     {

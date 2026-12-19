@@ -8,7 +8,7 @@ namespace
 {
 enum KissOfTheCloudsSpells : uint32
 {
-    KissOfTheCloudsShield = 500292
+    KissOfTheCloudsShield = 691753
 };
 
 class stormbringer_kiss_of_the_clouds_intellect : public UnitScript

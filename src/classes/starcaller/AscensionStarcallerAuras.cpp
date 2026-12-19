@@ -45,7 +45,7 @@ class aura_ascension_starcaller_lifecycle : public AuraScript
                     ally->UpdateMaxPower(power);
         if (GetTarget() != player)
             return;
-        if (id == 500206)
+        if (id == 691673)
             Cast(player, player, 800393);
         if (id == 800393)
             Cast(player, player, 800391);
@@ -116,7 +116,7 @@ class aura_ascension_starcaller_lifecycle : public AuraScript
             Pull(player);
         if (GetTarget() != player)
             return;
-        if (id == 500206)
+        if (id == 691673)
             player->RemoveAurasDueToSpell(800393), player->RemoveAurasDueToSpell(800394);
         if (id == 800393)
             player->RemoveAurasDueToSpell(800391);
@@ -142,7 +142,7 @@ class aura_ascension_starcaller_lifecycle : public AuraScript
             Replace(player, 801978, 0);
             player->removeSpell(802682, SPEC_MASK_ALL, true);
         }
-        if (id == 300256)
+        if (id == 691366)
             player->RemoveAurasDueToSpell(301328);
         if (id == 954791)
             PayDelayedDamage(player);
@@ -160,7 +160,7 @@ class aura_ascension_starcaller_lifecycle : public AuraScript
         if (id == 804716)
             if (!Consume(player, GetTarget()))
                 GetAura()->Remove();
-        if (id == 500206)
+        if (id == 691673)
         {
             bool full = player->HasAura(800393);
             player->RemoveAurasDueToSpell(full ? 800393 : 800394);
@@ -168,7 +168,7 @@ class aura_ascension_starcaller_lifecycle : public AuraScript
         }
         if (id == 680705 && player->GetDistance(GetTarget()) >= 10)
             Pull(player), GetAura()->Remove();
-        if (id == 300256)
+        if (id == 691366)
         {
             uint32 hour = (uint64(GameTime::GetGameTime().count()) / 3600 + 3) % 24;
             bool night = hour < 6 || hour >= 18;
