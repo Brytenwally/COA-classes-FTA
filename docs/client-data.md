@@ -51,6 +51,15 @@ own `Spell.dbc`.
 Class spells by level are in CoA's code (`AscensionCustomClassData.h`, 853 grants; rank levels in
 `AscensionSpellProgressionData.h`). They do not depend on the Character Advancement files.
 
+### FTA's client
+
+FTA uses a modified 3.3.5 client, not CoA's. So:
+
+- the Character Advancement UI and its opcodes are not available: talents need another way to the client
+  (Blizzard's talent frame fed by `Talent.dbc` / `TalentTab.dbc`, or an addon);
+- the spell corrections CoA streams at login must be written into the client's `Spell.dbc` (and
+  `SkillLineAbility.dbc` for the spellbook) when the client MPQ is built.
+
 ## 5. Merging with FTA's own client data
 
 FTA ships its own DBC edits (`apps/` in AzerothCore_FTA: about 60 tools; they touch `Spell`, `SkillLineAbility`,
