@@ -60,6 +60,25 @@ FTA uses a modified 3.3.5 client, not CoA's. So:
 - the spell corrections CoA streams at login must be written into the client's `Spell.dbc` (and
   `SkillLineAbility.dbc` for the spellbook) when the client MPQ is built.
 
+### What the real files show
+
+Checked against the CoA server's `Data/dbc`, the FTA repack's `Data/dbc` and both clients:
+
+- FTA's `ChrClasses.dbc` has the 10 stock classes. CoA's has all 32, with class tokens (`BARBARIAN` ...
+  `SPIRITMAGE`) and spell families 18 to 38 matching the FTA core.
+- CoA's per-class gt tables have 32 classes (3200 rows); FTA's have 11 (1100).
+- CoA's `Talent.dbc` has no real trees for classes 12 to 32. Its tabs 450 to 453 (classes 12 and 13)
+  are leftovers: every talent sits in tier 0. The real talents are the 10255 rows of
+  `CharacterAdvancement.dbc`: per class, 3 spec tabs and the shared tab 87 (classes 15, 20, 25, 26, 27, 29
+  and 31 have a fifth tab), 117 to 179 talents and 24 to 49 abilities bought with points. That does not fit
+  the stock talent frame (3 tabs, 40 buttons each).
+- CoA's talent UI is built into its client (`Extensions.dll` and its MPQs), not a loose addon. CoA's client
+  also ships `Data/Content/CharacterAdvancementData.json` and `SpellRankData.json`.
+- FTA already has a server-to-client UI channel: Eluna with AIO (`lua_scripts/AIO_Server` on the repack,
+  `Interface/AddOns/AIO_Client` in the client, used by `AshenBotUpgrade`). A talent UI can reach the FTA
+  client through it.
+- `Spell.dbc`: FTA 54299 rows, CoA 213453 rows, same 234 columns.
+
 ## 5. Merging with FTA's own client data
 
 FTA ships its own DBC edits (`apps/` in AzerothCore_FTA: about 60 tools; they touch `Spell`, `SkillLineAbility`,
