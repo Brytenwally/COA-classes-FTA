@@ -71,14 +71,22 @@ def normal(path):
     return path
 
 
+FTA_NEW_RACE_MASK = 0x3E12100  # races 9, 14, 17, 22-26 (dbcmerge.NEW_RACES)
+
+
 def class_spells(dbc, code_ids):
     spell = dbc["Spell"]
     seeds = {k for k in spell.ids() if 18 <= spell.get(k, 208) <= 38}
     seeds |= {k for k in code_ids if k >= 100000 and k in spell.at}  # as the merge: CoA spells only
 
     sla, srci = dbc["SkillLineAbility"], dbc["SkillRaceClassInfo"]
-    skills = {srci.get(k, 1) for k in srci.ids() if srci.get(k, 3) & CUSTOM_CLASS_BITS}
+    # Rows dbcmerge.py adds so FTA's own races reach their skills (only those races) are not class lines.
+    fta_races_only = lambda k: not srci.get(k, 2) & ~FTA_NEW_RACE_MASK
+    skills = {srci.get(k, 1) for k in srci.ids() if srci.get(k, 3) & CUSTOM_CLASS_BITS and not fta_races_only(k)}
     for k in sla.ids():
+        races = sla.get(k, 3)
+        if races and not races & ~FTA_NEW_RACE_MASK:
+            continue  # a copy dbcmerge.py made of FTA's row for its own races
         if sla.get(k, 4) & CUSTOM_CLASS_BITS or (sla.get(k, 4) == 0 and sla.get(k, 1) in skills):
             seeds.update(sla.get(k, c) for c in (2, 8))
 
