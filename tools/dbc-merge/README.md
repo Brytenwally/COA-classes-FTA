@@ -14,6 +14,7 @@ ID for something else, the CoA row gets a new ID and every reference to it is re
 | `fkscan.py` | Lists which columns look like references to which tables (used to check the reference map). |
 | `artpatch.py` | Packs the art the classes use (icons, effects, sounds, form and summon models) into a second client patch. |
 | `buildpatch.py` | Packs the tables the merge changed into a client patch MPQ and checks it. |
+| `exepatch.py` | Writes a copy of the FTA client's `Wow.exe` whose random class pick holds 31 classes instead of 10 (the client crashed on the character creation screen). |
 | `gluepatch.py` | Edits FTA's character creation screen for the CoA classes (class limit 32, buttons 11 to 32, CoA class icons) into a third client patch. |
 | `dbclib.py` | WDBC reader and writer used by the others. |
 | `mpqlib.py` | MPQ reader and writer (format 1 archives, zlib), checked against StormLib. |
@@ -74,6 +75,15 @@ with CoA's round class icon sheet. The patch must load after the archive the fil
 
 ```bash
 python gluepatch.py "FTA Client/Data" "CoA Client/Data" patch-L.mpq
+```
+
+The FTA client itself also has a limit: when the character creation screen opens, `Wow.exe` picks
+a random class for the race from a 10-slot array on the stack (function `0x4E0F50`), and more classes
+overrun it and crash the client. `exepatch.py` writes a patched copy (it checks the input's SHA-1 and
+every original byte first, and never changes the input). Start the game with the copy:
+
+```bash
+python exepatch.py "FTA Client/Wow.exe" "FTA Client/Wow-CoA.exe"
 ```
 
 The merge is deterministic: the same inputs give the same files and the same new IDs. If the inputs
