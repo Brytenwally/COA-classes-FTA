@@ -129,8 +129,9 @@ gh api -X POST repos/Brytenwally/FTA-Build/actions/workflows/build.yml/dispatche
 ```
 
 Add `-f 'inputs[release]=true'` to publish a release. Inputs `core_ref`, `module_ref`, `coa_ref` pick
-branches (defaults main / master / main). A new run cancels older ones. Linux (clang, ccache, keeps going
-after errors and lists them in the run summary) runs first, then Windows (MSVC 2022), then the release.
+branches (defaults main / master / main). A new run cancels older ones, and so does a push to FTA-Build.
+Builds are Windows only for now (the user's choice): MSVC 2022, errors listed in the run summary and in the
+`build-log-windows` artifact, then the release. Linux is off; `-f 'inputs[linux]=true'` still builds it.
 Windows artifact: `FTA-server-windows-x64.zip` (install tree at the root, `configs\*.conf.dist`,
 `configs\modules\*.conf.dist`, `source\` SQL, helper `.bat` files) and a separate `-pdb` zip.
 
