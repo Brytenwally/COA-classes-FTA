@@ -1,13 +1,14 @@
 """Builds the world database import for the CoA classes (12-32) on From The Ashes.
 
     python worldimport.py <CoA dump> <merge out folder> <FTA dbc folder> <code_ids_mapped.txt>
-                          <script_names.txt> <FTA worldserver.conf> <out folder>
+                          <script_names.txt> <FTA worldserver.conf> <out folder> [<AscensionStarterData.h>]
 
 <CoA dump> is CoA's clean database snapshot (Database/Clean/databases.sql.gz of the CoA repack).
 <merge out folder> is dbcmerge.py's output (merged dbc/ and remap/). <FTA dbc folder> holds FTA's own,
 unmerged DBCs. <code_ids_mapped.txt> is as for artpatch.py. <script_names.txt> lists the script names the
 module registers (see the README). The FTA world database is read through the WorldDatabaseInfo of
-<FTA worldserver.conf>; nothing is written to it.
+<FTA worldserver.conf>; nothing is written to it. <AscensionStarterData.h> is the module's starter data
+(src/shared); when given, the starter items it lists come in too.
 
 FTA has precedence, as in the DBC merge:
 
@@ -17,6 +18,7 @@ FTA has precedence, as in the DBC merge:
   FTA's rows;
 * creatures only when FTA has no creature with that entry: the creatures the class spells summon, turn
   into or ride, and those the module code names;
+* items only when FTA has no item with that entry: the classes' starter gear;
 * a key FTA already has in a table is never replaced.
 
 Every CoA spell, skill line, creature display and shapeshift form ID is rewritten with the merge's remap
@@ -54,7 +56,8 @@ spell_linked_spell spell_custom_attr spell_group spell_group_stack_rules spell_a
 spell_pet_auras spell_target_position spell_threat spell_required spell_cone spell_scripts conditions
 creature_template creature_template_model creature_template_addon creature_template_movement
 creature_template_resistance creature_template_spell creature_equip_template npc_spellclick_spells
-smart_scripts pet_levelstats player_shapeshift_model spell_proc_event spell_enchant_proc_data""".split()
+smart_scripts pet_levelstats player_shapeshift_model spell_proc_event spell_enchant_proc_data
+item_template""".split()
 
 # Spell-keyed tables: key column; other spell columns to rewrite.
 SPELL_TABLES = {
@@ -79,6 +82,8 @@ BASELINE = {
     "spell_dbc": "SELECT ID FROM spell_dbc",
     "item_template": "SELECT entry FROM item_template",
     "creature_template": "SELECT entry FROM creature_template",
+    "item_template_columns": "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
+                             "AND TABLE_NAME = 'item_template' ORDER BY ORDINAL_POSITION",
     "creature_scripts": "SELECT DISTINCT ScriptName FROM creature_template WHERE ScriptName <> ''",
     "spell_scripts_names": "SELECT DISTINCT ScriptName FROM spell_script_names",
     "trainer": "SELECT Id FROM trainer",
@@ -175,10 +180,15 @@ def in_list(col, values):
 
 
 def main():
-    if len(sys.argv) != 8:
+    if len(sys.argv) not in (8, 9):
         print(__doc__)
         return 2
-    dump, merge_out, fta_dbc_dir, code_ids_file, scripts_file, conf, out_dir = sys.argv[1:]
+    dump, merge_out, fta_dbc_dir, code_ids_file, scripts_file, conf, out_dir = sys.argv[1:8]
+    starter_items = set()
+    if len(sys.argv) == 9:
+        text = open(sys.argv[8], encoding="utf-8").read()
+        text = text[text.index("LiveStarterItems ="):]
+        starter_items = {int(m) for m in re.findall(r"\{\d+, (\d+), 255, \d+, \d+\}", text)}
     os.makedirs(out_dir, exist_ok=True)
     report = defaultdict(list)
 
@@ -196,6 +206,11 @@ def main():
         base["positions"] = fta.rows(POSITIONS)
         json.dump(base, open(base_path, "w", encoding="utf-8"))
         print("wrote", base_path)
+    for k, sql in BASELINE.items():  # keys added to this file after a baseline was written
+        if k not in base:
+            base[k] = [r[0] for r in fta.rows(sql)]
+            if k != "item_template_columns":
+                print("warning: %s read from the live database; rows of an earlier import count as FTA's" % k)
     as_int = lambda k: {int(x) for x in base[k]}
     fta_spell_dbc = as_int("spell_dbc")
     fta_items = as_int("item_template")
@@ -248,7 +263,7 @@ def main():
         return x
 
     print("reading the CoA dump")
-    data = sqldump.load(dump, "acore_world", COA_TABLES)
+    data = sqldump.load(dump, "acore_world", COA_TABLES, {"item_template": starter_items})
 
     def rows_of(t):
         cols, rows = data[t]
@@ -524,6 +539,30 @@ def main():
         keep.append([r[c] for c in cols])
     out.table("smart_scripts", cols, keep,
               "`source_type` = 0 AND " + in_list("entryorguid", {k[0] for k in keep}) if keep else "0")
+
+    # Items: the starter gear FTA does not have.
+    cols, rows = rows_of("item_template")
+    fta_cols = base["item_template_columns"]
+    dropped = [c for c in cols if c not in fta_cols]
+    if dropped:
+        note("item_template columns FTA does not have (left out)", " ".join(dropped))
+    keep_cols = [c for c in cols if c in fta_cols]
+    found = {r["entry"] for r in rows}
+    for e in sorted(starter_items - found):
+        note("starter items missing from the CoA dump", str(e))
+    keep = []
+    for r in sorted(rows, key=lambda r: r["entry"]):
+        if r["entry"] in fta_items:
+            continue
+        for i in range(1, 6):
+            r["spellid_%d" % i] = S(r["spellid_%d" % i], "item_template")
+        r["requiredspell"] = S(r["requiredspell"], "item_template")
+        r["RequiredSkill"] = skill_remap.get(r["RequiredSkill"], r["RequiredSkill"])
+        if r["ScriptName"] and r["ScriptName"] not in allowed_scripts:
+            note("item scripts neither the module nor FTA has (cleared)", f"{r['entry']} {r['name']}: {r['ScriptName']}")
+            r["ScriptName"] = ""
+        keep.append([r[c] for c in keep_cols])
+    out.table("item_template", keep_cols, keep, in_list("entry", {k[0] for k in keep}) if keep else "0")
 
     for t in ("spell_proc_event", "spell_enchant_proc_data"):
         cols, rows = rows_of(t)

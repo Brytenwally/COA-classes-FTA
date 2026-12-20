@@ -48,8 +48,34 @@ def parse_values(text):
     return rows
 
 
-def scan(path, want_db, want_tables=None):
-    """Yields ('columns', table, [names]) and ('rows', table, [rows]) for database want_db."""
+def parse_keyed(text, keys, ncols):
+    """The rows of a VALUES tail whose first value is one of the int keys, without parsing the rest."""
+    rows = []
+    for key in keys:
+        needle = "(%d," % key
+        pos = text.find(needle)
+        while pos >= 0:
+            if pos == 0 or text[pos - 1] in ", ":
+                row = parse_values(_one_row(text, pos))
+                if row and len(row[0]) == ncols and row[0][0] == key:
+                    rows.append(row[0])
+                    break
+            pos = text.find(needle, pos + 1)
+    return rows
+
+
+def _one_row(text, pos):
+    """text from pos (a row's opening parenthesis) to its closing one."""
+    for m in _TOKEN.finditer(text, pos):
+        if m.group(6):
+            return text[pos:m.end()]
+    return text[pos:]
+
+
+def scan(path, want_db, want_tables=None, keys=None):
+    """Yields ('columns', table, [names]) and ('rows', table, [rows]) for database want_db.
+
+    keys ({table: set of ints}) keeps only the rows of that table whose first column is one of them."""
     db = None
     table = None
     cols = []
@@ -78,14 +104,18 @@ def scan(path, want_db, want_tables=None):
             if line.startswith("INSERT INTO `"):
                 t = line[13:line.index("`", 13)]
                 if want_tables is not None and t in want_tables:
-                    yield "rows", t, parse_values(line[line.index(" VALUES ") + 8:])
+                    tail = line[line.index(" VALUES ") + 8:]
+                    if keys and t in keys:
+                        yield "rows", t, parse_keyed(tail, keys[t], len(cols))
+                    else:
+                        yield "rows", t, parse_values(tail)
 
 
-def load(path, db, tables):
-    """{table: (columns, rows)} for the given tables."""
+def load(path, db, tables, keys=None):
+    """{table: (columns, rows)} for the given tables (keys: as for scan)."""
     tables = set(tables)
     out = {t: ([], []) for t in tables}
-    for kind, t, data in scan(path, db, tables):
+    for kind, t, data in scan(path, db, tables, keys):
         if kind == "columns":
             out[t] = (data, out[t][1])
         else:

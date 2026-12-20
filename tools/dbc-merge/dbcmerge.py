@@ -16,7 +16,8 @@ run of consecutive IDs.
 Kinds of tables:
   generic  - all CoA rows are candidates. Identical rows are shared. A free ID is kept. A clashing
              row is imported under a new ID only if an imported row references it (closure).
-             Spell rows with the same name as FTA's row count as the same spell: FTA's row is used.
+             Spell and SkillLine rows with the same name as FTA's row count as the same spell or skill
+             (Swords is Swords in both games): FTA's row is used.
   class    - only CoA rows for classes 12-32 are imported (class masks are cut to those classes).
   gt       - per-class game tables: the CoA blocks for classes 12-32 are appended to FTA's.
   referenced - sounds and creature displays: a CoA row comes in only when an imported row (or a seed)
@@ -230,6 +231,8 @@ class Table:
         if frow == crow:
             return "same"
         if self.name == "Spell" and crow[136] and crow[136] == frow[136]:
+            return "same"
+        if self.name == "SkillLine" and crow[3] and crow[3] == frow[3]:
             return "same"
         return "clash"
 

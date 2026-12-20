@@ -4,6 +4,7 @@
  */
 
 void AddCoAClassCoreScripts();
+void AddCoAClassBaseline();
 void AddCoAClassEngineRules();
 
 // Class scripts, in the order CoA's CoAScriptLoader registers them.
@@ -267,6 +268,7 @@ void AddSC_AscensionGuardianTravel();
 void Addmod_coa_classesScripts()
 {
     AddCoAClassCoreScripts();
+    AddCoAClassBaseline();
     AddCoAClassEngineRules();
 
     AddSC_AscensionReaperDirge();

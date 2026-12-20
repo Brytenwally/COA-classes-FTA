@@ -117,6 +117,12 @@ How the rows were chosen:
 - A CoA spell with the same ID and the same name as FTA's spell is treated as the same spell: FTA's row is
   used (16,132 spells, mostly Blizzard spells that CoA retuned). Only two of them belong to a CoA class
   family in CoA's data (Plate Mail and Celestial Steed); both are harmless with FTA's row.
+- Skill lines go the same way: a CoA skill line with FTA's ID and name (Swords, Plate Mail, Defense, the
+  professions, ...) is FTA's skill line. 40 of them would otherwise have been copies under new IDs, and
+  the CoA classes' weapon, armor and language rows (`SkillRaceClassInfo`, `SkillLineAbility`) would have
+  pointed at the copies: the classes then had no real weapon skills. Six CoA skill lines keep new IDs
+  because FTA uses the ID for something else: 26 Warrior (11816), 50 Hunter (11817), 51 Shadowhunting
+  (11818), 78 Farstrider (11819), 142 a pet line (11820) and 373 Shaman (11821).
 - New IDs follow the order of the CoA IDs, so a run of consecutive CoA IDs (a rank chain) stays a run.
 
 The check (`verifymerge.py`) finds no changed or missing FTA row, no duplicate ID, and no reference to a

@@ -99,8 +99,11 @@ module registers, so that only spells and creatures whose script exists get one:
 ```
 
 ```bash
-python worldimport.py "CoA Server/Database/Clean/databases.sql.gz" merged "FTA/Data/dbc" code_ids_mapped.txt script_names.txt "FTA/configs/worldserver.conf" merged/world
+python worldimport.py "CoA Server/Database/Clean/databases.sql.gz" merged "FTA/Data/dbc" code_ids_mapped.txt script_names.txt "FTA/configs/worldserver.conf" merged/world ../../src/shared/AscensionStarterData.h
 ```
+
+The last argument (optional) is the module's starter data: the starter gear it lists comes in as
+`item_template` rows, for the items FTA does not have. CoA's starter gear is mostly CoA's own items.
 
 It writes `merged/world/coa_world_import.sql` and `report.txt` (what it left out and why). FTA keeps
 precedence: only classes 12 to 32, only class spells that came from CoA, only creatures FTA has no
