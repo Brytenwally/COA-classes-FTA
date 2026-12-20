@@ -14,6 +14,7 @@ ID for something else, the CoA row gets a new ID and every reference to it is re
 | `fkscan.py` | Lists which columns look like references to which tables (used to check the reference map). |
 | `artpatch.py` | Packs the art the classes use (icons, effects, sounds, form and summon models) into a second client patch. |
 | `buildpatch.py` | Packs the tables the merge changed into a client patch MPQ and checks it. |
+| `gluepatch.py` | Edits FTA's character creation screen for the CoA classes (class limit 32, buttons 11 to 32, CoA class icons) into a third client patch. |
 | `dbclib.py` | WDBC reader and writer used by the others. |
 | `mpqlib.py` | MPQ reader and writer (format 1 archives, zlib), checked against StormLib. |
 
@@ -63,6 +64,16 @@ creature entries the class spells summon, to look them up in CoA's world DB:
 
 ```bash
 python artpatch.py merged code_ids_mapped.txt "FTA Client/Data" "CoA Client/Data" patch-K.mpq --summons class-creatures.tsv
+```
+
+Then the character creation screen. FTA's screen stops with "Too many classes! Update
+MAX_CLASSES_PER_RACE" once the client has more than 10 classes. `gluepatch.py` takes FTA's own
+`CharacterCreate.lua` from the FTA client, edits it (each edit must match exactly once) and packs it
+with CoA's round class icon sheet. The patch must load after the archive the file came from
+(`Patch-I.mpq` today):
+
+```bash
+python gluepatch.py "FTA Client/Data" "CoA Client/Data" patch-L.mpq
 ```
 
 The merge is deterministic: the same inputs give the same files and the same new IDs. If the inputs
