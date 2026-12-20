@@ -8,7 +8,8 @@
 unmerged DBCs. <code_ids_mapped.txt> is as for artpatch.py. <script_names.txt> lists the script names the
 module registers (see the README). The FTA world database is read through the WorldDatabaseInfo of
 <FTA worldserver.conf>; nothing is written to it. <AscensionStarterData.h> is the module's starter data
-(src/shared); when given, the starter items it lists come in too.
+(src/shared); when given, the starter items it lists come in too, with the item looks itempatch.py moved
+(remap/ItemDisplayInfo.tsv; run itempatch.py first).
 
 FTA has precedence, as in the DBC merge:
 
@@ -234,6 +235,8 @@ def main():
     display_remap = read_remap(os.path.join(remap_dir, "CreatureDisplayInfo.tsv"))
     form_remap = read_remap(os.path.join(remap_dir, "SpellShapeshiftForm.tsv"))
     skill_remap = read_remap(os.path.join(remap_dir, "SkillLine.tsv"))
+    look_path = os.path.join(remap_dir, "ItemDisplayInfo.tsv")  # written by itempatch.py
+    look_remap = read_remap(look_path) if os.path.exists(look_path) else {}
     # New class spells: the class set minus FTA's own (Spell.dbc rows FTA kept, and its spell_dbc table).
     new_spell_targets = {spell_remap.get(c, c) for c in spell_remap} | (merged_spell - fta_spell)
     class_new = {s for s in cls if s in new_spell_targets and s not in fta_spell_dbc}
@@ -558,6 +561,7 @@ def main():
             r["spellid_%d" % i] = S(r["spellid_%d" % i], "item_template")
         r["requiredspell"] = S(r["requiredspell"], "item_template")
         r["RequiredSkill"] = skill_remap.get(r["RequiredSkill"], r["RequiredSkill"])
+        r["displayid"] = look_remap.get(r["displayid"], r["displayid"])
         if r["ScriptName"] and r["ScriptName"] not in allowed_scripts:
             note("item scripts neither the module nor FTA has (cleared)", f"{r['entry']} {r['name']}: {r['ScriptName']}")
             r["ScriptName"] = ""

@@ -18,6 +18,7 @@ ID for something else, the CoA row gets a new ID and every reference to it is re
 | `gluepatch.py` | Edits FTA's character creation screen for the CoA classes (class limit 32, buttons 11 to 32, CoA class icons) into a third client patch. |
 | `worldimport.py` | Builds the world database rows of the classes (character creation, class stats, trainer lists, spell rows, pets and summons) from CoA's database snapshot, with the merge's new IDs. Reads FTA's world database only. |
 | `worldapply.py` | Backs up the tables the import changes, then applies it to FTA's world database in one transaction. |
+| `itempatch.py` | Builds the client patch (`patch-N.mpq`) and the server Item tables for the classes' starter gear, CoA's item looks under new IDs where FTA uses theirs. |
 | `sqldump.py` | Reads a mysqldump file (plain or .gz) without a MySQL server; used by `worldimport.py`. |
 | `dbclib.py` | WDBC reader and writer used by the others. |
 | `mpqlib.py` | MPQ reader and writer (format 1 archives, zlib), checked against StormLib. |
@@ -104,6 +105,20 @@ python worldimport.py "CoA Server/Database/Clean/databases.sql.gz" merged "FTA/D
 
 The last argument (optional) is the module's starter data: the starter gear it lists comes in as
 `item_template` rows, for the items FTA does not have. CoA's starter gear is mostly CoA's own items.
+
+Run `itempatch.py` before it, so that the items get the item looks it moved:
+
+```bash
+python itempatch.py ../../src/shared/AscensionStarterData.h "FTA/Data/dbc" "FTA Client/Data" "CoA Client/Data" merged
+```
+
+The FTA client needs an `Item.dbc` row for each new item (it draws worn items from it) and the
+`ItemDisplayInfo` row of its look. FTA uses most of the CoA looks' IDs for other looks (a hammer where CoA
+has cloth pants), so those looks come in under new IDs from 900000; `remap/ItemDisplayInfo.tsv` lists them
+and `worldimport.py` writes them into `item_template.displayid`. It writes `merged/client/patch-N.mpq`
+(the two tables and the looks' icons, models and textures; FTA's client already has a `Patch-M.mpq`) and
+`merged/items_dbc/` (FTA's server `Item.dbc` and `ItemDisplayInfo.dbc` with the same rows, for the
+server's `dbc` folder).
 
 It writes `merged/world/coa_world_import.sql` and `report.txt` (what it left out and why). FTA keeps
 precedence: only classes 12 to 32, only class spells that came from CoA, only creatures FTA has no
