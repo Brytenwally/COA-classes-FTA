@@ -14,6 +14,18 @@ This repository is an AzerothCore module named `mod-coa-classes`. Put it in the 
 in CI. Copy `conf/mod_coa_classes.conf.dist` to `mod_coa_classes.conf`. `CoAClasses.Enable = 0` turns every
 class script off.
 
+### Into an existing repack
+
+`tools/installer/` adds everything to a From The Ashes repack that is already set up, and can undo it.
+
+- `make-package.bat` (for the maintainer) builds the package: the server binaries from the latest
+  [FTA-Build](https://github.com/Brytenwally/FTA-Build/releases) release (or a zip you pick), the merged DBCs,
+  the world SQL and the client patches from a `dbc-merge` output folder.
+- `install.bat` (shipped in the package) asks for the server and client folders and installs. It backs up
+  every file it replaces, dumps the world tables it changes, never replaces a `.conf` (missing options are
+  appended between marked lines) and makes `Wow-CoA.exe` from the user's own `Wow.exe`. Run it again and
+  pick Revert to restore the backup.
+
 ## Layout
 
 - `src/mod_coa_classes_loader.cpp`: module entry point.
@@ -23,6 +35,7 @@ class script off.
 - `src/shared/`: CoA's class dispatcher (`AscensionClassMechanics*`), shared helpers copied from CoA
   (smart heal, conditional combat, client DBC reader, ...) and stand-ins for CoA core headers.
 - `src/classes/<class>/`: the class code, copied from CoA with as few changes as possible.
+- `tools/installer/`: the repack installer and its package builder.
 - `tools/dbc-merge/`: merges CoA's server DBCs into FTA's (Python; runs where the game data is).
 
 ## Status

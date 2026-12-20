@@ -277,7 +277,7 @@ function Install {
     if ((Read-Host 'Install? (y/n)') -ne 'y') { return }
 
     Say 'Checking the database connection...'
-    Invoke-Db $db $db.Mysql @('-e', '"SELECT 1"', $db.Name) $null $null
+    Invoke-Db $db $db.Mysql @('-e', '"DO 1"', $db.Name) $null $null
 
     $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
     $script:BackupDir = Join-Path $server "$BackupDirName\$stamp"
