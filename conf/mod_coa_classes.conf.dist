@@ -11,4 +11,15 @@
 
 CoAClasses.Enable = 1
 
+#
+#    CoAClasses.DisableStockClasses
+#        Description: New characters can only be created with the CoA classes: the stock classes
+#                     (Warrior to Druid) are added to CharacterCreating.Disabled.ClassMask.
+#                     Existing characters, bots and GM accounts are not affected.
+#                     Needs CoAClasses.Enable = 1.
+#        Default:     1 - stock classes disabled
+#                     0 - every class can be created
+
+CoAClasses.DisableStockClasses = 1
+
 ###################################################################################################

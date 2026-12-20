@@ -27,6 +27,7 @@
 #include "ScriptMgr.h"
 #include "Spell.h"
 #include "SpellAuras.h"
+#include "World.h"
 
 namespace
 {
@@ -41,6 +42,17 @@ public:
     void OnAfterConfigLoad(bool /*reload*/) override
     {
         CoAClassesConfig::Load();
+
+        // The core has just read CharacterCreating.Disabled.ClassMask from worldserver.conf (also on
+        // .reload config); add the stock classes to it. Bots and GMs skip this check.
+        if (CoAClassesConfig::Enabled() && CoAClassesConfig::StockClassesDisabled())
+        {
+            uint32 stock = 0;
+            for (uint8 classId = CLASS_WARRIOR; classId <= CLASS_DRUID; ++classId)
+                stock |= 1u << (classId - 1);
+            sWorld->setIntConfig(CONFIG_CHARACTER_CREATING_DISABLED_CLASSMASK,
+                sWorld->getIntConfig(CONFIG_CHARACTER_CREATING_DISABLED_CLASSMASK) | stock);
+        }
     }
 
     void OnStartup() override

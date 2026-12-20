@@ -1,6 +1,6 @@
 """Merge the CoA class DBC data into FTA's DBCs.
 
-Usage: python dbcmerge.py FTA_DBC_DIR COA_DBC_DIR CODE_IDS_FILE OUT_DIR [SEEDS_FILE]
+Usage: python dbcmerge.py FTA_DBC_DIR COA_DBC_DIR CODE_IDS_FILE OUT_DIR [SEEDS_FILE] [--keep-stock-classes]
 
 CODE_IDS_FILE lists the numbers that appear in the module code (whitespace separated); CoA spells
 among them are always imported. OUT_DIR receives dbc/ (the merged tables), remap/ (the new IDs)
@@ -23,6 +23,18 @@ Kinds of tables:
   referenced - sounds and creature displays: a CoA row comes in only when an imported row (or a seed)
              references it, under the generic rules. CoA's other creatures and sounds stay out.
   coa_only - tables FTA does not have: copied whole, spell references rewritten in place.
+
+FTA's own races (NEW_RACES: Goblin, Broken, Tuskarr, Worgen, Void Elf, Dark Iron Dwarf, High Elf, Eredar)
+are not in CoA. They get the CoA classes too:
+  - CharBaseInfo gets a (race, class) pair for each of them and each CoA class;
+  - a skill FTA gives such a race for all its classes (its racial, its languages, its riding) gets a
+    SkillRaceClassInfo row for that race and the CoA classes when no row covers them yet, and the
+    skill's SkillLineAbility rows that FTA limits to its own classes get a copy for the CoA classes.
+    These rows are FTA's rows with new IDs and the CoA class mask; verifymerge counts them as CoA rows.
+Unless --keep-stock-classes is given, CharBaseInfo drops the stock classes (1 to 11): the client then
+offers only the CoA classes for new characters. This is the one change to FTA's rows (verifymerge
+allows it); gluepatch.py hides the stock class buttons, CoAClasses.DisableStockClasses refuses them on
+the server.
 """
 import os
 import struct
@@ -33,6 +45,9 @@ from dbclib import HDR, Dbc, detect_string_columns  # noqa: E402
 
 CUSTOM_CLASS_BITS = 0xFFFFF800  # classes 12-32 (class 10, Hero, is bit 0x200 and is left out)
 NEW_SPELL_BASE = 691000         # first block free in both Spell.dbc files
+NEW_RACES = (9, 14, 17, 22, 23, 24, 25, 26)  # FTA's playable races that CoA does not have
+STOCK_CLASSES = range(1, 12)
+ALL_STOCK_BUT_DK = 0x5DF        # a row with all these class bits is meant for every class of the race
 
 
 def _loc(*starts):
@@ -267,10 +282,74 @@ class Table:
             fh.write(block)
 
 
+def add_new_race_rows(tables):
+    """CharBaseInfo pairs and skill rows that open the CoA classes to NEW_RACES. Returns summary lines."""
+    notes = []
+    cbi = tables["CharBaseInfo"]
+    classes = [c for c in range(12, 33) if c in tables["ChrClasses"].cby]
+    have = {r[0] for r in cbi.frows} | set(cbi.imported)
+    added = 0
+    for race in NEW_RACES:
+        for klass in classes:
+            raw = bytes([race, klass])
+            if raw not in have:
+                cbi.imported[raw] = [raw]
+                added += 1
+    notes.append(f"CharBaseInfo: +{added} pairs for FTA's races {list(NEW_RACES)}")
+
+    new_mask = sum(1 << (r - 1) for r in NEW_RACES)
+    srci = tables["SkillRaceClassInfo"]
+    every = srci.frows + list(srci.imported.values())
+
+    def coa_covered(skill, bit):
+        return any(r[1] == skill and r[2] & bit and r[3] & CUSTOM_CLASS_BITS for r in every)
+
+    gaps = {}   # skill -> race bits without a row for the CoA classes
+    for frow in srci.frows:
+        races = frow[2] & new_mask
+        if not races or frow[3] & CUSTOM_CLASS_BITS or frow[3] & ALL_STOCK_BUT_DK != ALL_STOCK_BUT_DK:
+            continue
+        bits = 0
+        for race in NEW_RACES:
+            bit = 1 << (race - 1)
+            if races & bit and not coa_covered(frow[1], bit) and not gaps.get(frow[1], 0) & bit:
+                bits |= bit
+        if bits:
+            row = list(frow)
+            row[0] = srci.new_id()
+            row[2] = bits
+            row[3] = CUSTOM_CLASS_BITS
+            srci.imported[row[0]] = row
+            gaps[frow[1]] = gaps.get(frow[1], 0) | bits
+    notes.append(f"SkillRaceClassInfo: +{sum(1 for _ in gaps)} skills opened to the CoA classes of FTA's races")
+
+    sla = tables["SkillLineAbility"]
+    copies = 0
+    for frow in sla.frows:
+        bits = gaps.get(frow[1], 0)
+        if not bits or not frow[4] or frow[4] & CUSTOM_CLASS_BITS:
+            continue
+        races = bits if not frow[3] else frow[3] & bits
+        if not races or frow[4] & ALL_STOCK_BUT_DK != ALL_STOCK_BUT_DK:
+            continue
+        row = list(frow)
+        row[0] = sla.new_id()
+        row[3] = races
+        row[4] = CUSTOM_CLASS_BITS
+        sla.imported[row[0]] = row
+        copies += 1
+    notes.append(f"SkillLineAbility: +{copies} rows of those skills for the CoA classes")
+    return notes
+
+
 def main():
     global FTA_DIR, COA_DIR, DBC_OUT
-    FTA_DIR, COA_DIR, code_ids_file, out = sys.argv[1:5]
-    seeds_file = sys.argv[5] if len(sys.argv) > 5 else None
+    keep_stock = "--keep-stock-classes" in sys.argv[1:]
+    args = [a for a in sys.argv[1:] if a != "--keep-stock-classes"]
+    if len(args) not in (4, 5):
+        sys.exit(__doc__)
+    FTA_DIR, COA_DIR, code_ids_file, out = args[:4]
+    seeds_file = args[4] if len(args) > 4 else None
     DBC_OUT = os.path.join(out, "dbc")
     remap_out = os.path.join(out, "remap")
     os.makedirs(DBC_OUT, exist_ok=True)
@@ -452,8 +531,21 @@ def main():
         for r in rows.values():
             retarget(n, r)
 
+    # 7) FTA's own races get the CoA classes (rows made from FTA's rows; no references to resolve)
+    new_race_notes = add_new_race_rows(tables)
+
+    # 8) the stock classes leave the character creation screen
+    cbi = tables["CharBaseInfo"]
+    dropped_stock = 0
+    if not keep_stock:
+        before = len(cbi.frows)
+        cbi.frows = [r for r in cbi.frows if r[0][1] not in STOCK_CLASSES]
+        dropped_stock = before - len(cbi.frows)
+
     # ------------------------------------------------------------ output
-    summary = []
+    summary = list(new_race_notes)
+    summary.append(f"CharBaseInfo: {dropped_stock} stock class pairs dropped" if not keep_stock
+                   else "CharBaseInfo: stock class pairs kept (--keep-stock-classes)")
     for n, t in tables.items():
         if n in GT:
             # gt tables are indexed by (class - 1) * block + n: append the CoA blocks of classes 12-32

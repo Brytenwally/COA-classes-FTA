@@ -1,6 +1,6 @@
 """Build the client patch that lets FTA's character creation screen show the CoA classes.
 
-Usage: python gluepatch.py FTA_CLIENT_DATA COA_CLIENT_DATA OUT.mpq
+Usage: python gluepatch.py FTA_CLIENT_DATA COA_CLIENT_DATA OUT.mpq [--keep-stock-classes]
 
 FTA's CharacterCreate.lua stops with "Too many classes! Update MAX_CLASSES_PER_RACE" once the client
 lists more than 10 classes, and it has buttons and icons for 10 classes only. This tool takes FTA's
@@ -8,7 +8,12 @@ own CharacterCreate.lua from the FTA client (the copy the client loads last) and
 - MAX_CLASSES_PER_RACE becomes 32;
 - class buttons 11 to 32 are made from FTA's own button template, in two rows of 11 above FTA's row;
 - the CoA classes take their icon from CoA's round class icon sheet, at the place CoA's atlas gives;
-- a class with no description text gets an empty one instead of a Lua error.
+- a class with no description text gets an empty one instead of a Lua error;
+- the stock classes (Warrior to Druid) are hidden and the CoA rows move down into their place, unless
+  --keep-stock-classes is given (run dbcmerge.py with the same choice: it decides which race and class
+  pairs CharBaseInfo.dbc allows, and the module option CoAClasses.DisableStockClasses decides on the server).
+Our own patches (patch-J, K, L, N) are skipped when reading the FTA client, so the tool can run again after
+patch-L is installed.
 Every edit must match exactly once, or nothing is written. The edited file and CoA's icon sheet are
 written to OUT.mpq, which the client must load after the archive the file came from.
 No client file is stored in this repository: the tool reads both clients at build time.
@@ -23,6 +28,7 @@ from mpqlib import MpqReader, MpqWriter  # noqa: E402
 
 CHARCREATE = "Interface\\GlueXML\\CharacterCreate.lua"
 ATLAS = "Interface\\SharedXML\\AtlasInfo.lua"
+OUR_PATCHES = {"patch-j.mpq", "patch-k.mpq", "patch-l.mpq", "patch-n.mpq"}
 FTA_CLASSES = {"WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT", "SHAMAN", "MAGE",
                "WARLOCK", "DRUID", "HERO"}
 
@@ -49,7 +55,7 @@ def coa_icons(atlas_lua):
     return out
 
 
-def lua_block(icons, texture):
+def lua_block(icons, texture, hide_stock):
     rows = "\n".join('\t["%s"] = {%s},' % (token, ", ".join(repr(v) for v in coords))
                      for token, (_, coords) in sorted(icons.items()))
     return '''-- CoA classes: added by mod-coa-classes tools/dbc-merge/gluepatch.py
@@ -57,8 +63,24 @@ COA_CLASS_ICON_TEXTURE = "%s"
 COA_CLASS_ICON_TCOORDS = {
 %s
 }
+-- The stock classes are hidden; the CoA rows then start where FTA's row was.
+COA_HIDE_STOCK_CLASSES = %s
+COA_STOCK_CLASSES = { WARRIOR = 1, PALADIN = 1, HUNTER = 1, ROGUE = 1, PRIEST = 1, DEATHKNIGHT = 1, SHAMAN = 1,
+\tMAGE = 1, WARLOCK = 1, DRUID = 1 }
 
--- Class buttons 11 and up, made from FTA's template: two rows of 11 above FTA's row of 10.
+function CoAClasses_HideStockClasses(...)
+\tif not COA_HIDE_STOCK_CLASSES then
+\t\treturn
+\tend
+\tfor i = 1, select("#", ...), 3 do
+\t\tif COA_STOCK_CLASSES[strupper((select(i + 1, ...)))] then
+\t\t\t_G["CharCreateClassButton"..((i + 2) / 3)]:Hide()
+\t\tend
+\tend
+end
+
+-- Class buttons 11 and up, made from FTA's template: two rows of 11 above FTA's row of 10 (on it when the
+-- stock classes are hidden).
 function CoAClasses_EnsureClassButtons()
 \tlocal first = _G["CharCreateClassButton1"]
 \tif not first then
@@ -76,7 +98,7 @@ function CoAClasses_EnsureClassButtons()
 \t\t\tlocal column = (i - 11) %% 11
 \t\t\tlocal row = math.floor((i - 11) / 11)
 \t\t\tif column == 0 then
-\t\t\t\tbutton:SetPoint("TOPLEFT", first, "TOPLEFT", -37, 88 * (row + 1))
+\t\t\t\tbutton:SetPoint("TOPLEFT", first, "TOPLEFT", -37, 88 * (row + (COA_HIDE_STOCK_CLASSES and 0 or 1)))
 \t\t\telse
 \t\t\t\tbutton:SetPoint("TOPLEFT", _G["CharCreateClassButton"..(i - 1)], "TOPRIGHT", 22, 0)
 \t\t\tend
@@ -97,7 +119,7 @@ function CoAClasses_SetClassIcon(index, token)
 \tend
 end
 
-''' % (texture.replace("\\", "\\\\"), rows)
+''' % (texture.replace("\\", "\\\\"), rows, "true" if hide_stock else "false")
 
 
 def edit(text, old, new):
@@ -108,16 +130,19 @@ def edit(text, old, new):
 
 
 def main():
-    if len(sys.argv) != 4:
+    args = [a for a in sys.argv[1:] if a != "--keep-stock-classes"]
+    if len(args) != 3:
         sys.exit(__doc__)
-    fta_data, coa_data, out = sys.argv[1:4]
-    fta = open_archives(fta_data)
+    hide_stock = "--keep-stock-classes" not in sys.argv[1:]
+    fta_data, coa_data, out = args
+    fta = [(rel, reader) for rel, reader in open_archives(fta_data)
+           if os.path.basename(rel).lower() not in OUR_PATCHES]
     coa = open_archives(coa_data)
 
     source, data = last_copy(fta, CHARCREATE)
     if data is None:
         sys.exit("the FTA client has no " + CHARCREATE)
-    print("CharacterCreate.lua from", source)
+    print("CharacterCreate.lua from", source, "(stock classes %s)" % ("hidden" if hide_stock else "kept"))
     atlas_from, atlas = last_copy(coa, ATLAS)
     if atlas is None:
         sys.exit("the CoA client has no " + ATLAS)
@@ -137,7 +162,7 @@ def main():
 
     text = data.decode("latin-1")
     text = edit(text, "MAX_CLASSES_PER_RACE = 10;", "MAX_CLASSES_PER_RACE = 32;")
-    text = edit(text, "CLASS_ICON_TCOORDS = {", lua_block(icons, texture) + "CLASS_ICON_TCOORDS = {")
+    text = edit(text, "CLASS_ICON_TCOORDS = {", lua_block(icons, texture, hide_stock) + "CLASS_ICON_TCOORDS = {")
     text = edit(text, "function CharacterCreate_OnShow()\n",
                 "function CharacterCreate_OnShow()\n\tCoAClasses_EnsureClassButtons()\n")
     text = edit(text, 'CharacterCreate.numClasses = select("#", ...)/3;',
@@ -147,6 +172,8 @@ def main():
                 "\t\tCoAClasses_SetClassIcon(index, strupper((select(i+1, ...))));\n"
                 "\t\tif not coords then coords = COA_CLASS_ICON_TCOORDS[strupper((select(i+1, ...)))] "
                 "or {0, 1, 0, 1}; end")
+    text = edit(text, "\tfor i=CharacterCreate.numClasses + 1, MAX_CLASSES_PER_RACE, 1 do\n",
+                "\tCoAClasses_HideStockClasses(...)\n\tfor i=CharacterCreate.numClasses + 1, MAX_CLASSES_PER_RACE, 1 do\n")
     text = edit(text, 'GetFlavorText("CLASS_"..strupper(unlocalizedname), "MALE")',
                 '(GetFlavorText("CLASS_"..strupper(unlocalizedname), "MALE") or "")')
     text = edit(text, 'GetFlavorText("CLASS_"..strupper(classFileName), GetSelectedSex())',

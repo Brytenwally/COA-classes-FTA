@@ -53,7 +53,9 @@ def main():
         for r in mr:
             dup += r[0] in mby
             mby[r[0]] = r
-        changed = sum(1 for r in fr if mby.get(r[0]) != r)
+        # CharBaseInfo may drop the stock classes (dbcmerge without --keep-stock-classes)
+        changed = sum(1 for r in fr if mby.get(r[0]) != r
+                      and not (name == "CharBaseInfo" and r[0][1] in R.STOCK_CLASSES))
         sets["fta"][name] = {r[0]: r for r in fr}
         sets["coa"][name] = {r[0]: r for r in cr}
         sets["merged"][name] = mby

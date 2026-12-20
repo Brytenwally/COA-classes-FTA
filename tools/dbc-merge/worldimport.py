@@ -25,6 +25,12 @@ FTA has precedence, as in the DBC merge:
 Every CoA spell, skill line, creature display and shapeshift form ID is rewritten with the merge's remap
 tables. A start position is taken from FTA's own rows for that race.
 
+FTA's own races that CoA does not have (NEW_RACES) get every CoA class too: a playercreateinfo row per
+race and class (FTA's start position for the race), the action bar the class has for every CoA race
+(racial buttons left out), and copies of the playercreateinfo_skills and playercreateinfo_spell_custom
+rows FTA gives such a race for all its classes (languages, racials, riding; weapon and armor
+proficiencies stay with the module's class baseline), with the CoA class mask.
+
 Writes into <out folder>:
 
 * coa_world_import.sql: per table, a DELETE of exactly the keys it adds, then the INSERTs. Run it again
@@ -48,6 +54,9 @@ from artpatch import Table, class_spells, SUMMON_EFFECTS, CREATURE_AURAS
 COA_CLASSES = range(12, 33)
 COA_MASK = 0xFFFFF800  # class bits 12-32
 FTA_MASK = 0x000007FF
+NEW_RACES = (9, 14, 17, 22, 23, 24, 25, 26)  # FTA's playable races that CoA does not have (as dbcmerge.py)
+NEW_RACE_MASK = sum(1 << (r - 1) for r in NEW_RACES)
+ALL_STOCK_BUT_DK = 0x5DF
 TRAINER_IDS = range(900012, 900033)
 LOW_ENTRY = 1000  # module numbers below this are rarely creature entries
 
@@ -186,8 +195,14 @@ def main():
         return 2
     dump, merge_out, fta_dbc_dir, code_ids_file, scripts_file, conf, out_dir = sys.argv[1:8]
     starter_items = set()
+    proficiency_spells, proficiency_skills = set(), set()
     if len(sys.argv) == 9:
         text = open(sys.argv[8], encoding="utf-8").read()
+        defs = text[text.index("ProficiencyDefinitions ="):]
+        defs = defs[:defs.index("}};")]
+        for spell, skill in re.findall(r"\{(\d+), (\d+), (?:true|false)\}", defs):
+            proficiency_spells.add(int(spell))
+            proficiency_skills.add(int(skill))
         text = text[text.index("LiveStarterItems ="):]
         starter_items = {int(m) for m in re.findall(r"\{\d+, (\d+), 255, \d+, \d+\}", text)}
     os.makedirs(out_dir, exist_ok=True)
@@ -295,11 +310,31 @@ def main():
         r.update(zip(["map", "zone", "position_x", "position_y", "position_z", "orientation"],
                      [int(pos[0]), int(pos[1])] + [float(p) for p in pos[2:]]))
         keep.append([r[c] for c in cols])
+    races_with_rows = {r[0] for r in keep}
+    # FTA's own races: every CoA class, at the race's own start position.
+    template = {}
+    for r in keep:
+        template.setdefault(r[cols.index("class")], r)
+    for race in NEW_RACES:
+        if race not in fta_races:
+            note("FTA races that get no CoA class (FTA has no start position for them)", str(race))
+            continue
+        if race in races_with_rows:
+            continue  # CoA has rows for it (a race both games have)
+        own = fta_races[race]
+        pos = own.get(1) or own[min(own)]
+        for klass, trow in sorted(template.items()):
+            r = dict(zip(cols, trow))
+            r["race"] = race
+            r.update(zip(["map", "zone", "position_x", "position_y", "position_z", "orientation"],
+                         [int(pos[0]), int(pos[1])] + [float(p) for p in pos[2:]]))
+            keep.append([r[c] for c in cols])
     out.table("playercreateinfo", cols, keep, "`class` BETWEEN 12 AND 32")
+    coa_races = races_with_rows
     races_with_rows = {r[0] for r in keep}
     for race in sorted(fta_races):
         if race not in races_with_rows:
-            note("FTA races that get no CoA class (CoA has no row for them)", str(race))
+            note("FTA races that get no CoA class", str(race))
 
     cols, rows = rows_of("playercreateinfo_action")
     keep = []
@@ -312,6 +347,22 @@ def main():
             note("action bar items FTA does not have (left out)", f"race {r['race']} class {r['class']}: {r['action']}")
             continue
         keep.append([r[c] for c in cols])
+    # FTA's own races: the buttons a class has for every CoA race (so no racial ability).
+    assert cols[:3] == ["race", "class", "button"], cols
+    per_class = defaultdict(lambda: defaultdict(set))
+    for row in keep:
+        r = dict(zip(cols, row))
+        per_class[r["class"]][r["race"]].add(tuple(row[cols.index("button"):]))
+    added = 0
+    for klass, by_race in sorted(per_class.items()):
+        sets = [by_race[x] for x in coa_races if x in by_race]
+        common = set.intersection(*sets) if sets else set()
+        for race in NEW_RACES:
+            if race in races_with_rows and race not in coa_races:
+                for rest in sorted(common):
+                    keep.append([race, klass] + list(rest))
+                    added += 1
+    note("playercreateinfo_action", f"{added} buttons for FTA's own races (class buttons common to all CoA races)")
     out.table("playercreateinfo_action", cols, keep, "`class` BETWEEN 12 AND 32")
 
     cols, rows = rows_of("playercreateinfo_spell_custom")
@@ -325,8 +376,44 @@ def main():
             continue
         r["Spell"] = S(r["Spell"], "playercreateinfo_spell_custom")
         keep.append([r[c] for c in cols])
+    # FTA's own races: FTA's race-wide starting spells (languages, racials) for the CoA classes too.
+    keys = {(r[cols.index("racemask")], r[cols.index("classmask")], r[cols.index("Spell")]) for r in keep}
+    fta_custom = fta.rows("SELECT racemask, classmask, Spell FROM playercreateinfo_spell_custom "
+                          f"WHERE racemask <> 0 AND (racemask & {NEW_RACE_MASK}) <> 0 AND (classmask & {COA_MASK}) = 0 "
+                          f"AND (classmask & {ALL_STOCK_BUT_DK}) = {ALL_STOCK_BUT_DK}")
+    added = 0
+    for racemask, _, spell in fta_custom:
+        spell = int(spell)
+        if spell in proficiency_spells:
+            continue
+        key = (int(racemask) & NEW_RACE_MASK, COA_MASK, spell)
+        if key in keys:
+            continue
+        keys.add(key)
+        r = dict.fromkeys(cols, None)
+        r.update(racemask=key[0], classmask=COA_MASK, Spell=spell)
+        if "Note" in r:
+            r["Note"] = "mod-coa-classes: FTA race-wide spell for the CoA classes"
+        keep.append([r[c] for c in cols])
+        added += 1
+    note("playercreateinfo_spell_custom", f"{added} race-wide spells of FTA's own races for the CoA classes")
     out.table("playercreateinfo_spell_custom", cols, keep,
               f"(`classmask` & {COA_MASK}) <> 0 AND (`classmask` & {FTA_MASK}) = 0")
+
+    # FTA's own races: FTA's race-wide starting skills (languages, racials, riding) for the CoA classes.
+    skill_cols = ["raceMask", "classMask", "skill", "rank", "comment"]
+    fta_skills = fta.rows("SELECT raceMask, classMask, skill, `rank`, comment FROM playercreateinfo_skills "
+                          f"WHERE raceMask <> 0 AND (raceMask & {NEW_RACE_MASK}) <> 0 AND (classMask & {COA_MASK}) = 0 "
+                          f"AND (classMask & {ALL_STOCK_BUT_DK}) = {ALL_STOCK_BUT_DK}")
+    keep, keys = [], set()
+    for racemask, _, skill, rank, comment in fta_skills:
+        skill = int(skill)
+        key = (int(racemask) & NEW_RACE_MASK, skill)
+        if skill in proficiency_skills or key in keys:
+            continue
+        keys.add(key)
+        keep.append([key[0], COA_MASK, skill, int(rank), "mod-coa-classes: " + comment[:200]])
+    out.table("playercreateinfo_skills", skill_cols, keep, f"`classMask` = {COA_MASK}")
 
     cols, rows = rows_of("player_class_stats")
     had_stats = as_int("player_class_stats") & set(COA_CLASSES)
