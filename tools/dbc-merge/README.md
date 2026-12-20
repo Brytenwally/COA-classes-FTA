@@ -16,6 +16,9 @@ ID for something else, the CoA row gets a new ID and every reference to it is re
 | `buildpatch.py` | Packs the tables the merge changed into a client patch MPQ and checks it. |
 | `exepatch.py` | Writes a copy of the FTA client's `Wow.exe` whose random class pick holds 31 classes instead of 10 (the client crashed on the character creation screen). |
 | `gluepatch.py` | Edits FTA's character creation screen for the CoA classes (class limit 32, buttons 11 to 32, CoA class icons) into a third client patch. |
+| `worldimport.py` | Builds the world database rows of the classes (character creation, class stats, trainer lists, spell rows, pets and summons) from CoA's database snapshot, with the merge's new IDs. Reads FTA's world database only. |
+| `worldapply.py` | Backs up the tables the import changes, then applies it to FTA's world database in one transaction. |
+| `sqldump.py` | Reads a mysqldump file (plain or .gz) without a MySQL server; used by `worldimport.py`. |
 | `dbclib.py` | WDBC reader and writer used by the others. |
 | `mpqlib.py` | MPQ reader and writer (format 1 archives, zlib), checked against StormLib. |
 
@@ -85,6 +88,36 @@ every original byte first, and never changes the input). Start the game with the
 ```bash
 python exepatch.py "FTA Client/Wow.exe" "FTA Client/Wow-CoA.exe"
 ```
+
+Then the world database. `worldimport.py` reads CoA's clean database snapshot (in the CoA repack:
+`Database/Clean/databases.sql.gz`), the merge output, FTA's own DBCs and FTA's world database (through
+`WorldDatabaseInfo` in `worldserver.conf`, read only). `script_names.txt` lists the script names the
+module registers, so that only spells and creatures whose script exists get one:
+
+```bash
+{ grep -rhoE 'Register(SpellScript|SpellAndAuraScriptPair|CreatureAI|GameObjectAI)\s*\(\s*[A-Za-z_0-9]+' src | sed -E 's/.*\(\s*//'; grep -rhoE 'RegisterSpellScriptWithArgs\s*\([^,]+,\s*"[^"]+"' src | sed -E 's/.*"([^"]+)"/\1/'; grep -rhoE '(Creature|Spell|GameObject|Item|AreaTrigger)Script\s*\(\s*"[^"]+"' src | sed -E 's/.*"([^"]+)"/\1/'; } | sort -u > script_names.txt
+```
+
+```bash
+python worldimport.py "CoA Server/Database/Clean/databases.sql.gz" merged "FTA/Data/dbc" code_ids_mapped.txt script_names.txt "FTA/configs/worldserver.conf" merged/world
+```
+
+It writes `merged/world/coa_world_import.sql` and `report.txt` (what it left out and why). FTA keeps
+precedence: only classes 12 to 32, only class spells that came from CoA, only creatures FTA has no
+entry for, and never a key FTA already has. Start positions come from FTA's own rows for each race.
+The first run saves the keys FTA had in `fta_baseline.json`; later runs use it, so the SQL can be
+rebuilt and applied again (it replaces only its own rows). Keep that file with the database.
+
+The SQL also widens `creature_template.family` to `smallint unsigned`, as CoA has it: CoA's pet
+families go past 255. FTA's core reads it as 16 bits from the commit that came with this.
+
+```bash
+python worldapply.py "FTA/configs/worldserver.conf" merged/world/coa_world_import.sql
+```
+
+It writes `backup_world_<time>.sql` (the whole of every table the import touches) next to the SQL
+first. Restart the worldserver afterwards. CoA has no trainers of its own classes: a CoA-class player
+at any class trainer gets their class's list (FTA core, `ObjectMgr::GetTrainerFor`).
 
 The merge is deterministic: the same inputs give the same files and the same new IDs. If the inputs
 change (a new FTA or CoA DBC), new IDs can change too, and the code must follow the new remap.
