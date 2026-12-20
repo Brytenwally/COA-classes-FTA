@@ -16,7 +16,7 @@ ID for something else, the CoA row gets a new ID and every reference to it is re
 | `buildpatch.py` | Packs the tables the merge changed into a client patch MPQ and checks it. |
 | `exepatch.py` | Writes a copy of the FTA client's `Wow.exe` whose random class pick holds 31 classes instead of 10 (the client crashed on the character creation screen). |
 | `gluepatch.py` | Edits FTA's character creation screen for the CoA classes (class limit 32, buttons 11 to 32, CoA class icons) into a third client patch. |
-| `worldimport.py` | Builds the world database rows of the classes (character creation, class stats, trainer lists, spell rows, pets and summons) from CoA's database snapshot, with the merge's new IDs. Reads FTA's world database only. |
+| `worldimport.py` | Builds the world database rows of the classes (character creation, class stats, trainer lists, spell rows, pets and summons) from CoA's database snapshot, with the merge's new IDs, plus character creation for FTA's own races. Reads FTA's world database only. Pass `code_ids_mapped.txt` (the remapped IDs), not `code_ids.txt`. |
 | `worldapply.py` | Backs up the tables the import changes, then applies it to FTA's world database in one transaction. |
 | `itempatch.py` | Builds the client patch (`patch-N.mpq`) and the server Item tables for the classes' starter gear, CoA's item looks under new IDs where FTA uses theirs. |
 | `sqldump.py` | Reads a mysqldump file (plain or .gz) without a MySQL server; used by `worldimport.py`. |
@@ -37,6 +37,13 @@ Then, with the FTA and CoA `dbc` folders:
 ```bash
 python dbcmerge.py "FTA/Data/dbc" "CoA/Data/dbc" code_ids.txt merged
 ```
+
+Races and classes on the character creation screen (`CharBaseInfo.dbc`): every race offers the 21 CoA
+classes, FTA's own races (Goblin, Broken, Tuskarr, Worgen, Void Elf, Dark Iron Dwarf, High Elf, Eredar)
+included; for those races the merge also adds the skill rows that let the CoA classes have their racials,
+languages and riding. The stock classes (Warrior to Druid) are dropped from the screen; pass
+`--keep-stock-classes` to `dbcmerge.py` and `gluepatch.py` to keep them (and set
+`CoAClasses.DisableStockClasses = 0` on the server).
 
 ```bash
 python verifymerge.py "FTA/Data/dbc" "CoA/Data/dbc" merged
@@ -80,6 +87,9 @@ with CoA's round class icon sheet. The patch must load after the archive the fil
 ```bash
 python gluepatch.py "FTA Client/Data" "CoA Client/Data" patch-L.mpq
 ```
+
+It also hides the stock class buttons and moves the CoA rows into their place (`--keep-stock-classes`
+keeps them). Our own patches (J, K, L, N) are skipped when it looks for FTA's file.
 
 The FTA client itself also has a limit: when the character creation screen opens, `Wow.exe` picks
 a random class for the race from a 10-slot array on the stack (function `0x4E0F50`), and more classes

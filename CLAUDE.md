@@ -107,6 +107,15 @@ Learned the hard way:
   than 10 classes; `exepatch.py` (input SHA-1 `6c4ddbcb61d044882340e36234d1f040756be8f1`) enlarges the random
   class buffer. The patched exe's SHA-1 is `75af2d643313d51bbafb3546c09ddec4825622a4`.
 - Delete the client `Cache` folder after changing DBCs or items.
+- Character creation: every race (FTA's own races 9, 14, 17, 22-26 included) offers only the 21 CoA
+  classes. Server: `CoAClasses.DisableStockClasses` (default 1) adds classes 1-11 to
+  `CharacterCreating.Disabled.ClassMask` (bots, GMs, existing characters unaffected). Client: dbcmerge
+  drops the stock CharBaseInfo pairs and gluepatch hides their buttons (`--keep-stock-classes` on both
+  keeps them). FTA's new races "support" a parent race (High Elf -> Human racials, Broken -> Draenei, ...);
+  dbcmerge adds SkillRaceClassInfo/SkillLineAbility rows and worldimport copies FTA's race-wide
+  playercreateinfo_skills/spell_custom rows (classMask 1535) with the CoA class mask so those races keep
+  their racials, languages and riding. `artpatch.class_spells` ignores those rows.
+- worldimport takes `code_ids_mapped.txt` (remapped IDs); with `code_ids.txt` some pet spells drop out.
 - Known gap: `Item\ObjectComponents\Weapon\1htrollspear01.blp` (Headhunter Spear) is in neither client.
 
 ## Repack installer (`tools/installer/`)
@@ -149,7 +158,8 @@ Work folder subfolders:
 - `dbc\`: untouched FTA server DBCs.
 - `_claude_tools\v2\`: the PC copies of the tools (keep them hash-identical to the repo);
   `_claude_tools\installer\`: installer copies and `db-query.ps1` (queries as the world DB user).
-- `_merged4\`: the current merge (dbc, remap, world, items_dbc, client patches, backups); older `_merged*`
+- `_merged5\`: the current merge (new races, stock classes off; patch-K/N and items copied from
+  `_merged4`). `_merged4\`: the previous merge (dbc, remap, world, items_dbc, client patches, backups); older `_merged*`
   folders hold patch-K and patch-L.
 
 Working on the PC: Windows PowerShell 5.1 (no `&&`) and Git Bash. PowerShell commands that contain `(` or
