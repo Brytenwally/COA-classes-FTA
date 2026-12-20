@@ -1,7 +1,7 @@
 Conquest of Azeroth classes for From The Ashes
 ==============================================
 
-Adds the 20 CoA classes (Barbarian to Spirit Mage; not the Hero class)
+Adds the 21 CoA classes (Barbarian to Runemaster; not the Hero class)
 to an existing From The Ashes repack and its client.
 
 What you need

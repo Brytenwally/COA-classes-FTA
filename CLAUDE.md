@@ -1,7 +1,166 @@
-# Rules
+# CLAUDE.md: COA-classes-FTA (mod-coa-classes)
 
-- Always apply changes to the main branch of everything (`main` here). No extra branches, no pull requests.
+Ports the Conquest of Azeroth (CoA) classes into From The Ashes (FTA). Details are in `README.md`,
+`docs/client-data.md`, `docs/core-map/README.md` and `tools/dbc-merge/README.md`; this file holds the rules
+and what was learned along the way.
+
+## Rules
+
+- Always apply changes to the default branch of every repository: `main` here, in AzerothCore_FTA and in
+  FTA-Build; `master` in mod-playerbots-FTA. No feature branches, no pull requests.
 - azerothcore-wotlk-coa is read-only: read it as the source of the CoA classes, never push to it.
 - Core changes go into AzerothCore_FTA; class code goes here.
-- Never commit client files (MPQ, client DBC, BLP and so on) or secrets.
-- Port only the 21 CoA classes (IDs 12 to 32). CoA's Hero class (ID 10) is not used on FTA: skip its code and data.
+- Never commit client files (MPQ, DBC, BLP, M2, ...), database dumps or other game data. Only code, scripts
+  and ID tables (`docs/*.tsv`). Game data stays on the user's PC.
+- Never write secrets into files, commits or output. Scripts read the MySQL login from the server config
+  into a temporary `.cnf` that they delete; `.bat` files never store a password.
+- Port only the 21 CoA classes (IDs 12 to 32). CoA's Hero class (ID 10) is not used on FTA: skip its code
+  and data.
+- DBC merge rule (the user's): original FTA IDs win. When a CoA row's ID is taken in FTA, the CoA row gets
+  a NEW ID, and every reference to it (DBCs, SQL, C++) is rewritten to the new ID.
+- Never overwrite the user's `Wow.exe`; the patched client is a separate `Wow-CoA.exe`.
+- Don't delete folders on the user's PC unless we made them for a test, or the user agrees.
+- In AzerothCore_FTA, stage only the paths you changed: `modules/mod-pocket-pals/**/*.tga`,
+  `modules/mod-timewalking/client/*.tga` and `tools/DinkleLauncher/assets/from-the-ashes.ico` always show as
+  modified (line-ending noise) and must not be committed.
+- When a CI build is running, report its errors once it finishes.
+
+## Repositories
+
+| Repository | Role | Branch |
+|---|---|---|
+| [AzerothCore_FTA](https://github.com/Brytenwally/AzerothCore_FTA) | FTA core: AzerothCore + NPCbots + Eluna + AIO + custom modules | main |
+| [mod-playerbots-FTA](https://github.com/Brytenwally/mod-playerbots-FTA) | playerbots adapted to FTA (`modules/mod-playerbots`) | master |
+| [COA-classes-FTA](https://github.com/Brytenwally/COA-classes-FTA) | this module (`modules/mod-coa-classes`) | main |
+| [FTA-Build](https://github.com/Brytenwally/FTA-Build) | CI: builds core + both modules for Linux and Windows, releases | main |
+| [azerothcore-wotlk-coa](https://github.com/Brytenwally/azerothcore-wotlk-coa) | CoA source, READ-ONLY; class code in `src/server/coa/` | - |
+| [mod-playerbots-COAFTA](https://github.com/Brytenwally/mod-playerbots-COAFTA) | "SquidBots": playerbots for the CoA classes, to be adapted later | - |
+
+FTA-Build and COA-classes-FTA are public. In a cloud session the module is checked out next to the core and
+symlinked as `<core>/modules/mod-coa-classes`; compile single objects with ninja to check changes.
+
+## Class IDs
+
+The core enum keeps CoA's internal names; the titles players see differ:
+
+| ID | Enum | Title | ID | Enum | Title |
+|---|---|---|---|---|---|
+| 12 | BARBARIAN | Barbarian | 23 | NECROMANCER | Necromancer |
+| 13 | WITCH_DOCTOR | Witch Doctor | 24 | PYROMANCER | Pyromancer |
+| 14 | DEMON_HUNTER | Felsworn | 25 | CULTIST | Cultist |
+| 15 | WITCH_HUNTER | Witch Hunter | 26 | STARCALLER | Starcaller |
+| 16 | STORMBRINGER | Stormbringer | 27 | SUN_CLERIC | Sun Cleric |
+| 17 | FLESHWARDEN | Knight of Xoroth | 28 | TINKER | Tinker |
+| 18 | GUARDIAN | Guardian | 29 | PROPHET | Venomancer |
+| 19 | MONK | Templar | 30 | REAPER | Reaper |
+| 20 | SON_OF_ARUGAL | Bloodmage | 31 | WILDWALKER | Primalist |
+| 21 | RANGER | Ranger | 32 | SPIRIT_MAGE | Runemaster |
+| 22 | CHRONOMANCER | Chronomancer | | | |
+
+Class folders in `src/classes/` use the titles.
+
+## What the core already has (AzerothCore_FTA)
+
+- Playerbots hooks and accessors; `NpcBot.Enable = 0` turns NPCbots off completely.
+- The CoA class IDs, per-class formulas routed through a legacy-class fallback, the shared class layer
+  (class hooks), the core APIs the CoA class code calls.
+- `ObjectMgr::GetTrainerFor` (CoA classes can train at any class trainer); creature family read as uint16.
+- `PlayerScript::OnPlayerCreateInitialItems(Player*, bool& handled)` (`PLAYERHOOK_ON_CREATE_INITIAL_ITEMS`):
+  a module that sets `handled` replaces CharStartOutfit and `playercreateinfo_item`; returning false
+  aborts character creation.
+
+mod-playerbots-FTA keeps random bots on the stock classes (1 to 11) for now.
+
+## This module
+
+- `src/CoAClassCoreScripts.cpp`: connects the core's class hooks to CoA's class dispatcher and resource
+  service. `src/engine/`: Defiance, resources, placeholders for the unported talent service.
+- `src/CoAClassBaseline.cpp`: on create, login and level-up gives the CoA classes their racial spells,
+  class spells, languages, weapon/armor proficiencies and skills (from `src/shared/AscensionStarterData.h`,
+  generated from CoA with the merge's spell remaps), and the starter kit (all-or-nothing; if an item
+  template is missing it logs and the core's stock outfit is used). Player settings `coa.class_baseline` and
+  `coa.class_starter` (revision 1) mark what was done.
+- `conf/mod_coa_classes.conf.dist`: `CoAClasses.Enable = 0` turns every class script off.
+
+## Client and data pipeline (`tools/dbc-merge/`, runs on the user's PC with Python)
+
+Order: `dbcmerge.py` -> `verifymerge.py` -> `buildpatch.py` (patch-J, DBCs) -> `artpatch.py` (patch-K: icons,
+spell effects, sounds, pet/form/summon models only, no other creature models) -> `gluepatch.py` (patch-L,
+character creation screen) -> `itempatch.py` (patch-N, starter gear looks, plus the server Item tables) ->
+`worldimport.py` (world SQL) -> `worldapply.py` (backs up, then applies in one transaction).
+`exepatch.py` makes `Wow-CoA.exe`.
+
+Learned the hard way:
+
+- SkillLine rows with the same name in FTA and CoA (weapon skills, armor, languages, professions) are the
+  same skill: the merge keeps FTA's ID ("same" in `dbcmerge.status`). Remapping them broke every
+  SkillRaceClassInfo link and the classes lost their proficiencies. Only CoA's own class lines move
+  (26 -> 11816, 50 -> 11817, 51 -> 11818, 78 -> 11819, 142 -> 11820, 373 -> 11821).
+- Spell IDs that clash get new IDs (about 691500 and up); `docs/spell-id-remap.tsv` lists them and the C++
+  uses the new IDs.
+- The FTA client already has a `Patch-M.mpq`: ours are patch-J, K, L and N. FTA's own patches: Patch-5, I, M,
+  R, S-002, YB, YD, YE, ZA, patch-X, Z, ZB, ZC.
+- Item looks (ItemDisplayInfo): 84 of CoA's 105 starter-gear looks clash with different FTA looks; those get
+  new IDs from 900000 (free on both sides), written to Item.dbc and `item_template.displayid`. The remap TSV
+  needs 3 columns (id, new id, icon) for `read_remap`.
+- The stock 3.3.5 `Wow.exe` crashes or says "Too many classes" on the character creation screen with more
+  than 10 classes; `exepatch.py` (input SHA-1 `6c4ddbcb61d044882340e36234d1f040756be8f1`) enlarges the random
+  class buffer. The patched exe's SHA-1 is `75af2d643313d51bbafb3546c09ddec4825622a4`.
+- Delete the client `Cache` folder after changing DBCs or items.
+- Known gap: `Item\ObjectComponents\Weapon\1htrollspear01.blp` (Headhunter Spear) is in neither client.
+
+## Repack installer (`tools/installer/`)
+
+- `make-package.bat` (maintainer): server binaries from the latest FTA-Build release asset
+  `FTA-server-windows-x64.zip` (or a local zip), DBCs + `items_dbc` + world SQL + patch-J/K/L/N from a merge
+  folder, `install.bat`, `README.txt`, `package.json` (SHA-1 of every file); zips it (patch-K is ~600 MB,
+  under Compress-Archive's 2 GB limit).
+- `install.bat` (end user, batch + PowerShell in one file): asks for server and client folders, backs up to
+  `<server>\CoA-classes-backup\<stamp>\manifest.json`, dumps the world tables the SQL touches, never replaces a
+  `.conf` (missing options are appended between `# BEGIN/END CoA classes installer <stamp>` lines), makes
+  `Wow-CoA.exe` from the user's own `Wow.exe`, moves the Cache into the backup. Revert undoes all of it.
+- Tested on the PC in a sandbox: install + revert left every file byte-identical and restored the table.
+- FTA-Build has no release yet: dispatch one (see below) before `make-package.bat` can download bins.
+
+## CI (FTA-Build)
+
+```bash
+gh api -X POST repos/Brytenwally/FTA-Build/actions/workflows/build.yml/dispatches -f ref=main -f 'inputs[windows]=true'
+```
+
+Add `-f 'inputs[release]=true'` to publish a release. Inputs `core_ref`, `module_ref`, `coa_ref` pick
+branches (defaults main / master / main). A new run cancels older ones. Linux (clang, ccache, keeps going
+after errors and lists them in the run summary) runs first, then Windows (MSVC 2022), then the release.
+Windows artifact: `FTA-server-windows-x64.zip` (install tree at the root, `configs\*.conf.dist`,
+`configs\modules\*.conf.dist`, `source\` SQL, helper `.bat` files) and a separate `-pdb` zip.
+
+## The user's PC (Windows)
+
+Work folder subfolders:
+
+- `From_The_Ashes_Repack_V1_1`: the FTA server. `configs\worldserver.conf` (`DataDir = "./Data"`, DBCs in
+  `Data\dbc`), `configs\modules\`, bundled MySQL in `mysql\bin` (port 3306, started with `MySQL.bat`), helper
+  `apply-playerbots-sql.bat` and `fix-playerbots-db-access.bat`. The `acore` DB user has rights only on
+  acore_auth, acore_characters, acore_world and acore_playerbots (it cannot create databases).
+- `FTA Client\From_The_Ashes_Client`: the client (`Wow.exe`, our `Wow-CoA.exe`, `Data\`).
+- `COA Server` (CoA server data, `Database\Clean\databases.sql.gz` world snapshot), `COA Client`.
+  The CoA repack's MySQL login is in `COA Server\mysql\admin-client.ini`: use it, never print it.
+- `dbc\`: untouched FTA server DBCs.
+- `_claude_tools\v2\`: the PC copies of the tools (keep them hash-identical to the repo);
+  `_claude_tools\installer\`: installer copies and `db-query.ps1` (queries as the world DB user).
+- `_merged4\`: the current merge (dbc, remap, world, items_dbc, client patches, backups); older `_merged*`
+  folders hold patch-K and patch-L.
+
+Working on the PC: Windows PowerShell 5.1 (no `&&`) and Git Bash. PowerShell commands that contain `(` or
+non-ASCII text may be refused by the remote checker: put them in a `.ps1` file and run it with `&`
+(`powershell -File` is blocked by the execution policy). The system language is Italian.
+
+## Status
+
+Done: core hooks, all 21 classes ported and compiling, DBC merge, client patches J/K/L/N, `Wow-CoA.exe`,
+world import, proficiencies/languages/starter gear, the repack installer. Characters of the new classes can
+be created and their spells work.
+
+Open: talents and the spec system (CoA's Character Advancement does not exist in FTA's client); about 20
+missing class scripts; class description strings; the Headhunter Spear texture; SquidBots
+(mod-playerbots-COAFTA); NPCbots rotations for playerbots.
