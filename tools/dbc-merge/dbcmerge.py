@@ -238,7 +238,7 @@ class Table:
         rows = sorted(rows, key=lambda r: r[0])
         if self.raw:
             with open(path, "wb") as fh:
-                fh.write(HDR.pack(b"WDBC", len(rows), self.f.fields, self.f.rsize, 1))
+                fh.write(HDR.pack(b"WDBC", len(rows), self.f.hdr_fields, self.f.rsize, 1))
                 for r in rows:
                     fh.write(r[0] if isinstance(r[0], bytes) else struct.pack("<" + "I" * len(r), *r))
                 fh.write(b"\0")
@@ -259,7 +259,7 @@ class Table:
                     rec.append(v)
             packed.append(struct.pack("<" + "I" * len(rec), *rec))
         with open(path, "wb") as fh:
-            fh.write(HDR.pack(b"WDBC", len(rows), self.f.fields, self.f.rsize, len(block)))
+            fh.write(HDR.pack(b"WDBC", len(rows), self.f.hdr_fields, self.f.rsize, len(block)))
             fh.writelines(packed)
             fh.write(block)
 
@@ -458,7 +458,7 @@ def main():
             assert len(t.frows) == 11 * block and len(t.crows) == 32 * block, n
             rows = t.frows + t.crows[11 * block:32 * block]
             with open(os.path.join(DBC_OUT, n + ".dbc"), "wb") as fh:
-                fh.write(HDR.pack(b"WDBC", len(rows), t.f.fields, t.f.rsize, 1))
+                fh.write(HDR.pack(b"WDBC", len(rows), t.f.hdr_fields, t.f.rsize, 1))
                 for r in rows:
                     fh.write(struct.pack("<" + "I" * len(r), *r))
                 fh.write(b"\0")
@@ -510,7 +510,7 @@ def main():
                 block += s + b"\0"
             out_rows.append(struct.pack("<III", pid, ptype, offsets[s]) + tail)
     with open(os.path.join(DBC_OUT, "PowerDisplay.dbc"), "wb") as fh:
-        fh.write(HDR.pack(b"WDBC", len(out_rows), pf.fields, pf.rsize, len(block)))
+        fh.write(HDR.pack(b"WDBC", len(out_rows), pf.hdr_fields, pf.rsize, len(block)))
         fh.writelines(out_rows)
         fh.write(block)
     summary.append(f"PowerDisplay: FTA {pf.rows} rows + {added} CoA rows (the others are identical)")

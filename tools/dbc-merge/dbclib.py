@@ -15,6 +15,9 @@ class Dbc:
         self.path = path
         data = open(path, "rb").read()
         magic, self.rows, self.fields, self.rsize, self.ssize = HDR.unpack_from(data)
+        # Field count as the header gives it. Packed tables are read as one raw field below, but a
+        # table written back must keep this count: the server and the client check it.
+        self.hdr_fields = self.fields
         if magic != b"WDBC":
             raise ValueError(f"{path}: not WDBC")
         self.data = data

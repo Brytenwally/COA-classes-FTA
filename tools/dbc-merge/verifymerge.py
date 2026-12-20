@@ -3,6 +3,7 @@
 Usage: python verifymerge.py FTA_DBC_DIR COA_DBC_DIR MERGED_DIR
 - every FTA row is in the merged table unchanged (strings compared as text)
 - IDs are unique
+- every output table has the field count and record size of its source table
 - references that point at no row: counted in the merged data and, for comparison, in the FTA
   and CoA originals (both already have some). A merged count above FTA + CoA is a merge problem.
 Exit code 1 when a problem is found.
@@ -62,6 +63,21 @@ def main():
               f"FTA rows changed or missing {changed} [{'PROBLEM' if bad else 'ok'}]")
 
     d = {k: dangling(v) for k, v in sets.items()}
+    # Every output table must keep the header of its source (field count and record size): the
+    # server refuses a table whose field count differs, even when the records are right.
+    print("\nheaders:")
+    for fn in sorted(os.listdir(os.path.join(merged, "dbc"))):
+        src = os.path.join(fta_dir, fn)
+        if not os.path.exists(src):
+            src = os.path.join(coa_dir, fn)
+        m = Dbc(os.path.join(merged, "dbc", fn))
+        s = Dbc(src)
+        if (m.hdr_fields, m.rsize) != (s.hdr_fields, s.rsize):
+            problems += 1
+            print(f"  {fn}: fields {m.hdr_fields}, record size {m.rsize}; "
+                  f"source has fields {s.hdr_fields}, record size {s.rsize} !!")
+    print("  done")
+
     print("\nreferences to missing rows: merged (FTA original + CoA original)")
     for key in sorted(set().union(*d.values()), key=lambda k: -d["merged"].get(k, 0)):
         m, f, c = d["merged"].get(key, 0), d["fta"].get(key, 0), d["coa"].get(key, 0)
