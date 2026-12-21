@@ -1,0 +1,6 @@
+# Load order of the compatibility layer, in FrameXML before CoA's SharedXML. Before these: the talent
+# data written by tools/ui-port/talentdata.py, in the order of its CoATalentData.files.
+CoACompat_Core.lua
+CoACompat_CharacterAdvancement.lua
+CoACompat_Stubs.lua
+CoACompat_Strings.lua

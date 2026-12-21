@@ -138,3 +138,38 @@ offsets; strings are offsets into the string block, and offset 0 is a real strin
 primary stats, 11-16 MeleeDPS/RangedDPS/CasterDPS/Tank/Healer/Support, 17 difficulty, 18 primary resource,
 19-23 secondary resources, 24-26 example spells, 27 passive spell, 28 passive entry, 29 Name, 46
 Description, 63 SortOrder, 64 role.
+
+## Compatibility layer (step 3)
+
+`client/CoACompat/` (our own Lua; CoA's files are never committed) gives CoA's talent window the built-ins
+of CoA's client DLL. It loads in FrameXML after the talent data and before CoA's SharedXML, in the order of
+`CoACompat.files`.
+
+- `CoACompat_Core.lua`: custom events and the transport. `RegisterEvent` and its relatives are wrapped in
+  every widget type's method table: the window's events (`CHARACTER_ADVANCEMENT_*`,
+  `ASCENSION_CA_SPECIALIZATION_ACTIVE_ID_CHANGED`, `ASCENSION_KNOWN_ENTRIES_UPDATED`, `BUILD_CREATOR_*`,
+  ...) are kept in the layer and fired with `CoACompat.Fire`; stock events go to the client.
+  `GLOBAL_MOUSE_DOWN/UP` (later clients' events) are made from `IsMouseButtonDown`. Server messages arrive
+  as `CHAT_MSG_ADDON` with the prefix `COA1` and are put back together from their parts; uploads leave as
+  `u` parts of 200 hex digits. The client asks for the state (`q`) on every `PLAYER_ENTERING_WORLD`.
+- `CoACompat_CharacterAdvancement.lua`: `C_CharacterAdvancement` (all 75 functions the window calls) and
+  `C_ClassInfo` over `COA_TALENT_DATA`. The known entries, the active slot and the reset credits come from
+  the server; the pending build (unsaved changes) lives in the layer. Its checks are the server's: budget
+  (the essence row at or below the level), AE for class-tree entries and TE for spec entries, max rank,
+  level, all required entries, tab investment (`InvestedBelowThreshold`), one free choice per group.
+  Saving uploads every paid or free-choice entry with a rank; the server checks again and answers with the
+  known entries (`K`) and the result (`U`). The active spec is the spec whose identity entry
+  (`ChrSpecs` PassiveID) is known; switching uploads the class tree and the new spec's identity entry.
+  `GetAllEntries` hands out copies, as CoA's data file changes the tables it gets.
+- `CoACompat_Stubs.lua`: the other built-ins. Real equivalents for spell knowledge (`IsSpellIDKnown`, from
+  the spellbook), spell descriptions and passives (a hidden tooltip), item info, reset credits; empty
+  answers for systems FTA does not have (build creator, Mystic Enchants, mythic+, Wildcard, ...). Unknown
+  `C_*` namespaces answer `nil` to any call. Nothing replaces a function the client already has.
+- `CoACompat_Strings.lua`: English stand-ins for the strings CoA's client loads from its own tables, the
+  reason strings, `SPEC_SWAP_SPELLS` (the server's slot spells) and `COA_AUTO_SHOW_TALENTS_LEVEL`.
+
+Not on FTA: stored loadouts, build import/export, the build creator, entry swaps, spell tags; unlearn prices
+are charged by the server but not shown before saving.
+
+Test: `lua5.1 client/CoACompat/tests/test_compat.lua` (a mock client API, synthetic data, simulated server
+messages; checks the checks, the uploads byte for byte, events and stubs). Not yet run in the client.
