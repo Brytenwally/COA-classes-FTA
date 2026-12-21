@@ -20,7 +20,11 @@ Writes into <merge out folder>:
 
 * client/patch-N.mpq: DBFilesClient\\Item.dbc and ItemDisplayInfo.dbc (the FTA client's own, with the rows
   added) and the files of the looks; with .files.tsv and .missing.txt next to it. FTA's client already
-  has a Patch-M.mpq.
+  has a Patch-M.mpq. When <merge out folder>/dbc holds CharStartOutfit.dbc and CharBaseInfo.dbc (from
+  dbcmerge.py), also DBFilesClient\\CharStartOutfit.dbc: the merged table with the equipped starter gear
+  of each CoA class, for every race the class is open to and both genders. CoA's own rows of its classes
+  are empty (CoA's client draws the preview another way), so without this the character creation screen
+  shows the CoA classes unclothed. patch-N loads after patch-J, so this copy is the one the client reads.
 * items_dbc/Item.dbc and ItemDisplayInfo.dbc: FTA's server tables with the same rows, for DataDir/dbc.
 * remap/ItemDisplayInfo.tsv: CoA look ID, new ID.
 """
@@ -110,6 +114,75 @@ def look_files(display, inventory_type, coa_names):
     return wanted
 
 
+OUTFIT = struct.Struct("<I4B72I")  # ID; race, class, gender, outfit; ItemID[24], DisplayItemID[24], InventoryType[24]
+OUTFIT_SLOTS = 24
+EQUIPMENT_SLOTS = 19
+
+
+def start_outfits(merged_dbc, starter_text, items):
+    """CharStartOutfit.dbc with the CoA classes' equipped starter gear, or None without the merged tables.
+
+    items: {item ID: Item.dbc row} as the client will read it (display in [5], inventory type in [6])."""
+    outfit_path = os.path.join(merged_dbc, "CharStartOutfit.dbc")
+    base_path = os.path.join(merged_dbc, "CharBaseInfo.dbc")
+    if not (os.path.exists(outfit_path) and os.path.exists(base_path)):
+        return None, []
+    data = open(outfit_path, "rb").read()
+    _, count, fields, size, ssize = HDR.unpack_from(data)
+    if size != OUTFIT.size:
+        raise SystemExit("CharStartOutfit.dbc: record size %d, expected %d" % (size, OUTFIT.size))
+    rows = [list(OUTFIT.unpack_from(data, 20 + i * size)) for i in range(count)]
+    base = open(base_path, "rb").read()
+    _, bcount, _, bsize, _ = HDR.unpack_from(base)
+    pairs = sorted({(base[20 + i * bsize], base[21 + i * bsize]) for i in range(bcount)})
+
+    gear, notes = {}, []
+    for klass, item, slot in ((int(a), int(b), int(c)) for a, b, c, _ in
+                              re.findall(r"\{(\d+), (\d+), 255, (\d+), (\d+)\}", starter_text)):
+        if slot >= EQUIPMENT_SLOTS:
+            continue
+        row = items.get(item)
+        if row is None:
+            notes.append("outfit of class %d: item %d is not in the client's Item.dbc, left out" % (klass, item))
+            continue
+        gear.setdefault(klass, []).append((slot, item, row[5], row[6]))
+
+    def fill(row, worn):
+        worn = sorted(worn)[:OUTFIT_SLOTS]
+        for n in range(OUTFIT_SLOTS):
+            if n < len(worn):
+                _, item, display, inventory = worn[n]
+                row[5 + n], row[29 + n], row[53 + n] = item, display, inventory
+            else:
+                row[5 + n], row[29 + n], row[53 + n] = 0xFFFFFFFF, 0, 0
+
+    keyed = {}
+    for row in rows:
+        keyed.setdefault((row[1], row[2], row[3]), []).append(row)
+    next_id = max(r[0] for r in rows) + 1
+    filled = added = 0
+    for race, klass in pairs:
+        if klass not in gear:
+            continue
+        for gender in (0, 1):
+            existing = keyed.get((race, klass, gender))
+            if not existing:
+                row = [next_id, race, klass, gender, 0] + [0] * 72
+                next_id += 1
+                rows.append(row)
+                existing = [row]
+                added += 1
+            for row in existing:
+                fill(row, gear[klass])
+                filled += 1
+    rows.sort(key=lambda r: r[0])
+    table = HDR.pack(b"WDBC", len(rows), fields, size, ssize) + b"".join(OUTFIT.pack(*r) for r in rows) \
+        + data[20 + count * size:]
+    print("CharStartOutfit.dbc: %d outfits filled with starter gear (%d new rows) for %d classes"
+          % (filled, added, len(gear)))
+    return table, notes
+
+
 def main():
     if len(sys.argv) != 6:
         print(__doc__)
@@ -123,6 +196,7 @@ def main():
                                  DISPLAY_STRINGS)
     text = open(header, encoding="utf-8").read()
     text = text[text.index("LiveStarterItems ="):]
+    text = text[:text.index("};") + 2]
     items = sorted({int(m) for m in re.findall(r"\{\d+, (\d+), 255, \d+, \d+\}", text)})
 
     print("opening the FTA client archives")
@@ -199,6 +273,12 @@ def main():
     merged_disp.update({d: row for d, (row, _) in add_displays.items()})
     writer.add("DBFilesClient\\Item.dbc", write_dbc(merged_item, item_fields, item_size, []))
     writer.add("DBFilesClient\\ItemDisplayInfo.dbc", write_dbc(merged_disp, disp_fields, disp_size, DISPLAY_STRINGS))
+    outfits, outfit_notes = start_outfits(os.path.join(merge_out, "dbc"), text, merged_item)
+    notes += outfit_notes
+    tables = 2
+    if outfits is not None:
+        writer.add("DBFilesClient\\CharStartOutfit.dbc", outfits)
+        tables = 3
 
     done, missing, in_fta = set(), [], 0
     listing = open(out_path + ".files.tsv", "w", encoding="utf-8")
@@ -222,7 +302,7 @@ def main():
             deps, _ = m2_files(path, data)
             queue += [(dep, path) for dep in deps]
     listing.close()
-    packed = len(writer.names)
+    packed = len(writer.names) - tables
     writer.close()
     with open(out_path + ".missing.txt", "w", encoding="utf-8") as report:
         for path, asker in sorted(missing):
@@ -238,8 +318,8 @@ def main():
         open(os.path.join(server_out, name + ".dbc"), "wb").write(write_dbc(rows, fields, size, cols))
         print("server %s.dbc: %d rows added" % (name, len(added)))
 
-    print("wrote %s: %d files (2 tables); already in the FTA client: %d; in neither client: %d"
-          % (out_path, packed - 2, in_fta, len(missing)))
+    print("wrote %s: %d files (%d tables); already in the FTA client: %d; in neither client: %d"
+          % (out_path, packed, tables, in_fta, len(missing)))
     for note in notes:
         print("  " + note)
     return 0

@@ -95,6 +95,17 @@ void Grant(Player* player, uint32 spellId, bool inWorld)
         player->addSpell(spellId, SPEC_MASK_ALL, true);
 }
 
+// A language is spoken through its spell (Language: Common is 668), which the core teaches with the
+// skill only where SkillLineAbility.dbc allows the race and class. FTA's rows there only cover FTA's own
+// classes, so a CoA class gets the skill without the spell. Every language skill the character has
+// gets its spell here.
+void GrantLanguageSpells(Player* player, bool inWorld)
+{
+    for (LanguageDesc const& language : lang_description)
+        if (language.spell_id && language.skill_id && player->HasSkill(language.skill_id))
+            Grant(player, language.spell_id, inWorld);
+}
+
 void ApplyBaseline(Player* player, bool inWorld)
 {
     uint8 const classId = player->getClass();
@@ -142,6 +153,8 @@ void ApplyBaseline(Player* player, bool inWorld)
         }
         player->SetSkill(entry.SkillId, 0, value, maximum);
     }
+
+    GrantLanguageSpells(player, inWorld);
 }
 
 // Keeps the weapon and armor proficiencies in step with the class, its talents and the level.
@@ -329,6 +342,7 @@ public:
             player->UpdatePlayerSetting(BaselineSetting, 0, BaselineRevision);
         }
         SynchronizeProficiencies(player);
+        GrantLanguageSpells(player, true);
 
         if (player->GetPlayerSetting(StarterSetting, 0).value < StarterRevision && RestoreStarterKit(player))
             player->UpdatePlayerSetting(StarterSetting, 0, StarterRevision);
