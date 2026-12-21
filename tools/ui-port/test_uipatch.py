@@ -93,6 +93,19 @@ class Atlases(unittest.TestCase):
         self.assertTrue(uipatch.exact_match_ok("EnchantSlotBorder"))
 
 
+class Globals(unittest.TestCase):
+    @unittest.skipUnless(__import__("shutil").which("lua5.1"), "needs lua5.1")
+    def test_fta_values_win_tables_merge(self):
+        import subprocess
+        lua = ("CoACompat = {}\nA = {1, 2}; B = {x = 1}; F = function() return 'fta' end; N = 5\n"
+               + uipatch.snapshot_lua(["A", "B", "F", "N", "Z"])
+               + "A = {2, 3}; B = {x = 9, y = 2}; F = function() return 'coa' end; N = 9; Z = 1\n"
+               + uipatch.RESTORE_LUA
+               + "print(table.concat(A, ','), B.x, B.y, F(), N, Z, CoACompat.CoAGlobals.F())\n")
+        out = subprocess.run(["lua5.1", "-"], input=lua, capture_output=True, text=True)
+        self.assertEqual(out.stdout.split(), ["1,2,3", "1", "2", "fta", "5", "1", "coa"])
+
+
 class Paths(unittest.TestCase):
     def test_norm(self):
         self.assertEqual(uipatch.norm("Interface\\FrameXML\\..\\SharedXML\\./Util/Mixin.lua"),

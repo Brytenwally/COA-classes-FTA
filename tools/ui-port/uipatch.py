@@ -157,6 +157,46 @@ def nine_slice_layouts(text):
     return layouts
 
 
+def snapshot_lua(names):
+    """Saves FTA's values of names CoA's files are about to redefine."""
+    rows = ",\n".join('    "%s"' % n for n in names)
+    return ("local saved = {}\n"
+            "CoACompat.FTAGlobals = saved\n"
+            "for _, name in ipairs({\n%s\n}) do\n"
+            "    if _G[name] ~= nil then saved[name] = _G[name] end\n"
+            "end\n" % rows)
+
+
+RESTORE_LUA = """-- FTA's interface keeps its own globals; CoA's copies stay in CoACompat.CoAGlobals.
+local coa = {}
+CoACompat.CoAGlobals = coa
+local function Contains(list, value)
+    for _, v in ipairs(list) do
+        if v == value then return true end
+    end
+    return false
+end
+for name, fta in pairs(CoACompat.FTAGlobals) do
+    local value = _G[name]
+    if value ~= fta then
+        coa[name] = value
+        if type(fta) == "table" and type(value) == "table" then
+            if #fta > 0 then
+                for _, v in ipairs(value) do
+                    if not Contains(fta, v) then table.insert(fta, v) end
+                end
+            else
+                for k, v in pairs(value) do
+                    if fta[k] == nil then fta[k] = v end
+                end
+            end
+        end
+        _G[name] = fta
+    end
+end
+"""
+
+
 def layer_names(layer):
     """Globals the layer defines, directly or through its Define/Namespace/S helpers."""
     names = set()
@@ -404,6 +444,22 @@ def main():
                     art.append((name, reader.read(name), "art: " + texture_refs[ref]))
                 break
 
+    # CoA's files redefine some of FTA's globals (UIFrameFade, CLASS_SORT_ORDER, ...).
+    # Keep FTA's after they load; tables keep CoA's extra entries.
+    fta_lua = set()
+    for upper_name, entry in fta.items():
+        if upper_name.endswith(".LUA"):
+            fta_lua |= uideps.lua_names(uideps.read(entry))[0]
+    coa_lua = set()
+    for upper in order:
+        if upper.endswith(".LUA"):
+            coa_lua |= uideps.lua_names(uideps.read(coa[upper]))[0]
+    shared = sorted((coa_lua & fta_lua) - layer_names(layer))
+    files.append((TARGET + "Compat\\Snapshot.lua", snapshot_lua(shared).encode("latin-1"),
+                  "keeps %d of FTA's globals" % len(shared)))
+    files.append((TARGET + "Compat\\Restore.lua", RESTORE_LUA.encode("latin-1"), "restores them"))
+    loader.append('  <Script file="CoA\\Compat\\Snapshot.lua"/>')
+
     for upper in order:
         path = coa[upper][0]
         body = coa[upper][1].read(path) or b""
@@ -415,6 +471,7 @@ def main():
         if upper not in included_by:
             rel = relocate(path)[len("Interface\\FrameXML\\"):]
             loader.append('  <%s file="%s"/>' % ("Include" if upper.endswith(".XML") else "Script", rel))
+    loader.append('  <Script file="CoA\\Compat\\Restore.lua"/>')
     loader.append("</Ui>")
     files.append((LOADER, ("\r\n".join(loader) + "\r\n").encode("latin-1"), "loads the window"))
 
