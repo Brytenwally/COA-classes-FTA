@@ -12,8 +12,9 @@ stops the walk.
 Writes into <out folder>:
 
 * closure.tsv: each CoA file the window needs, its size and why (the first name that pulled it in);
-* missing_api.tsv: names called but defined in no Lua or XML: in CoA's executable only (a built-in function
-  to write in Lua), in neither executable (probably a typo or a dead branch), with the files that use them;
+* missing_api.tsv: names called but defined in no Lua or XML: in CoA's executables or DLLs only (a built-in
+  to write in Lua), in neither (strings the CoA client gets elsewhere, typos, dead branches), with the
+  files that use them;
 * conflicts.tsv: CoA files in the closure that would replace a file FTA's client already has;
 * files\\: copies of the closure's files, laid out as in the client, for reading.
 
@@ -87,9 +88,22 @@ def strip_lua(text):
     return "".join(out)
 
 
+def brace_depth(code):
+    """Table-constructor depth at each position of stripped code."""
+    depth, level = [], 0
+    for c in code:
+        if c == "{":
+            level += 1
+        depth.append(level)
+        if c == "}":
+            level = max(0, level - 1)
+    return depth
+
+
 def lua_names(text):
-    """(defined globals, used globals) of a Lua file; locals and fields are left out."""
+    """(defined globals, used globals) of a Lua file; locals, fields and table keys are left out."""
     code = strip_lua(text)
+    depth = brace_depth(code)
     local = set()
     for m in re.finditer(r"\blocal\s+function\s+([A-Za-z_]\w*)", code):
         local.add(m.group(1))
@@ -102,20 +116,22 @@ def lua_names(text):
     defined, used = set(), set()
     for m in re.finditer(r"(?:^|[\s;])function\s+([A-Za-z_]\w*)\s*[(.:]", code, re.M):
         defined.add(m.group(1))
-    for m in re.finditer(r"(?:^|[\s;])([A-Za-z_]\w*)\s*=[^=]", code, re.M):
-        if m.group(1) not in local and m.group(1) not in LUA_KEYWORDS:
-            prev = code[:m.start(1)].rstrip()
-            if not prev.endswith((".", ":", ",")):
-                defined.add(m.group(1))
     for m in IDENT.finditer(code):
         name = m.group(0)
-        if name in LUA_KEYWORDS or name in local:
+        if name in LUA_KEYWORDS:
             continue
         before = code[:m.start()].rstrip()[-1:] if m.start() else ""
         if before in (".", ":"):
             continue
-        after = code[m.end():m.end() + 1]
-        if after == "=" and code[m.end():m.end() + 2] != "==":
+        rest = code[m.end():m.end() + 80].lstrip(" \t")
+        assigned = rest.startswith("=") and not rest.startswith("==")
+        if assigned and depth[m.start()] > 0:
+            continue  # a table key
+        if name in local:
+            continue
+        if assigned:
+            if before not in (",",):
+                defined.add(name)
             continue
         used.add(name)
     return defined, used - LUA_BUILTINS
@@ -142,10 +158,14 @@ def xml_names(text):
     return defined, used, XML_INCLUDE.findall(text)
 
 
-def exe_api(path):
-    """Lua API names compiled into a client executable (printable identifiers, as a set)."""
-    data = open(path, "rb").read()
-    return {m.decode() for m in re.findall(rb"[A-Za-z_][A-Za-z0-9_]{2,60}(?=\0)", data)}
+def exe_api(folder):
+    """Lua API names compiled into a client's executables and DLLs (CoA's own API is in Extensions.dll)."""
+    names = set()
+    for name in os.listdir(folder):
+        if name.lower().endswith((".exe", ".dll")):
+            data = open(os.path.join(folder, name), "rb").read()
+            names |= {m.decode() for m in re.findall(rb"[A-Za-z_][A-Za-z0-9_]{2,60}(?=\0)", data)}
+    return names
 
 
 def interface_files(data_dir, skip=()):
@@ -187,10 +207,8 @@ def main():
             fta_defined |= lua_names(text)[0]
         elif upper.endswith(".XML"):
             fta_defined |= xml_names(text)[0]
-    fta_api = exe_api(os.path.join(fta_dir, "Wow.exe"))
-    coa_exe = next(os.path.join(coa_dir, n) for n in ("Ascension.exe", "Wow.exe")
-                   if os.path.exists(os.path.join(coa_dir, n)))
-    coa_api = exe_api(coa_exe)
+    fta_api = exe_api(fta_dir)
+    coa_api = exe_api(coa_dir) - fta_api
 
     info = {}
     definer = defaultdict(list)
@@ -255,7 +273,7 @@ def main():
     with open(os.path.join(out, "missing_api.tsv"), "w", encoding="utf-8") as fh:
         fh.write("name\twhere\tused in\n")
         for name in sorted(missing):
-            where = "coa-exe" if name in coa_api else "neither-exe"
+            where = "coa-native" if name in coa_api else "neither"
             fh.write("%s\t%s\t%s\n" % (name, where, ", ".join(sorted(missing[name]))))
     conflicts = sorted(u for u in need if u in fta)
     with open(os.path.join(out, "conflicts.tsv"), "w", encoding="utf-8") as fh:
