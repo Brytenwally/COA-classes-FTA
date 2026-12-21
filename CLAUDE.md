@@ -203,9 +203,11 @@ be created and their spells work.
 Talents and specs: the server side is ported (`src/engine/CoAClassService.cpp`, talks to the client over
 addon whispers with the prefix `COA1`, see `docs/talent-port.md`); `tools/ui-port/talentdata.py` writes the client's talent data (Lua tables)
 from the merged DBCs; `client/CoACompat/` is the window's compatibility layer (CoA's client built-ins in
-Lua); the window itself is not yet in a patch.
+Lua); `tools/ui-port/uipatch.py` packs CoA's window, the layer and the data into `patch-O.mpq` (built on the
+PC from the CoA client; not yet tested in game). CoA's interface strings are in its `GlobalStrings.dbc`
+(loaded by its DLL), not in Lua.
 
-Open: the talent window in FTA's client (CoA's Character Advancement does not exist there); about 20
+Open: testing the talent window in FTA's client (patch-O); about 20
 missing class scripts; class description strings; the Headhunter Spear texture; Naga (race 13) has no class
 left on the creation screen; SquidBots (mod-playerbots-COAFTA); NPCbots rotations for playerbots.
 

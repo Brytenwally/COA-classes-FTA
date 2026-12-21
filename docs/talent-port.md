@@ -173,3 +173,38 @@ are charged by the server but not shown before saving.
 
 Test: `lua5.1 client/CoACompat/tests/test_compat.lua` (a mock client API, synthetic data, simulated server
 messages; checks the checks, the uploads byte for byte, events and stubs). Not yet run in the client.
+
+## The window (step 4, `tools/ui-port/uipatch.py`)
+
+    python uipatch.py <CoA client> <FTA client> <talent data folder> <out.mpq> [report folder]
+
+Builds `patch-O.mpq` from the CoA client on the PC (nothing of CoA's is kept in this repository):
+
+- **Files**: the closure `uideps.walk` finds from the window's two addons (`Descension_TalentUI`,
+  `Descension_CoATalents`), without `GlobalOverwrites.lua` (it replaces stock functions) and without CoA's
+  Collections host (the layer's `CoACompat_Host.lua` stands in for it). 107 files, moved under
+  `Interface\FrameXML\CoA\` and loaded by `Interface\FrameXML\CoATalents.xml`, which FTA's own
+  `FrameXML.toc` (copied, with one line added) loads last.
+- **Load order** in `CoATalents.xml`: the talent data, `CoAStrings.lua`, the layer, `Snapshot.lua`, CoA's
+  files in CoA's toc/addon order, `Restore.lua`.
+- **XML edits**: `function="F"` handlers become `<OnX>F(self, ...)</OnX>` bodies; `mixin=` attributes go
+  (the OnLoad mixes them in); includes of files left out are dropped; absolute includes are moved too.
+- **Strings**: CoA's DLL loads the window's strings from `DBFilesClient\GlobalStrings.dbc` (column 2 the
+  tag, column 3 the enUS text), which FTA's client does not read; the ones the window and layer use and FTA
+  lacks (120) become `CoAStrings.lua`.
+- **FTA's globals win**: CoA's files redefine 114 of FTA's globals (`UIFrameFade*`, `HybridScrollFrame_*`,
+  `EditBox_*`, `CLASS_SORT_ORDER`, `LOCALIZED_CLASS_NAMES_*`, a deflate library, ...). `Snapshot.lua`
+  saves FTA's values and `Restore.lua` puts them back after CoA's files load; tables keep CoA's extra
+  entries (custom classes), and CoA's copies stay in `CoACompat.CoAGlobals`.
+- **Art**: textures the files name, and the atlases they use from `AtlasInfo.lua` (exact names, prefixes of
+  8+ letters ending in `-`/`_`, `%s`/`%d` patterns with 6+ fixed letters; of `NineSliceLayouts.lua` only
+  the layouts other files name). `AtlasInfo.lua` keeps only those rows. Textures FTA's client already has
+  are not copied. 212 files, about 210 MB raw; the MPQ is about 76 MB.
+- **Report**: `included.tsv` (every file and why it is in), `atlases.tsv` (atlas, texture, literal, file),
+  `missing.tsv` (names nothing defines: 21, all guarded with `if X then`, locals the scanner cannot see,
+  or utilities the window does not call).
+
+Install: copy `patch-O.mpq` into the FTA client's `Data` folder. Open with the talent key (N) or
+`/coatalents` on a CoA class. Errors: `Logs\FrameXML.log` and the in-game error frame.
+
+Test: `python tools/ui-port/test_uipatch.py`.
