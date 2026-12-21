@@ -46,6 +46,39 @@ class EditXml(unittest.TestCase):
         self.assertIn('<Include file="Interface\\FrameXML\\CoA\\SharedXML\\Util\\Mixin.lua"/>', out)
 
 
+class Strings(unittest.TestCase):
+    def dbc(self, rows):
+        import struct
+        table = b"\0"
+        offsets = {}
+        for _, tag, text in rows:
+            for value in (tag, text):
+                if value not in offsets:
+                    offsets[value] = len(table)
+                    table += value.encode("latin-1") + b"\0"
+        fields = 20
+        body = b"".join(struct.pack("<%dI" % fields, i, 1, offsets[tag], offsets[text], *([0] * 16))
+                        for i, tag, text in rows)
+        return b"WDBC" + struct.pack("<4I", len(rows), fields, fields * 4, len(table)) + body + table
+
+    def test_reads_tag_and_text(self):
+        body = self.dbc([(1, "COA_CA_TITLE", "Character Advancement"), (2, "bad tag!", "x"),
+                         (3, "TALENT_FRAME_GATE_TOOLTIP_FORMAT", 'Spend %d more "points"\nin %s')])
+
+        class Reader:
+            def has(self, name):
+                return name == uipatch.GLOBAL_STRINGS_DBC
+
+            def read(self, name):
+                return body
+        pairs = uipatch.coa_strings([("patch-M.MPQ", Reader())])
+        self.assertEqual(pairs, [("COA_CA_TITLE", "Character Advancement"),
+                                 ("TALENT_FRAME_GATE_TOOLTIP_FORMAT", 'Spend %d more "points"\nin %s')])
+
+    def test_lua_quote(self):
+        self.assertEqual(uipatch.lua_quote('a "b"\\c\nd'), '"a \\"b\\"\\\\c\\nd"')
+
+
 class Paths(unittest.TestCase):
     def test_norm(self):
         self.assertEqual(uipatch.norm("Interface\\FrameXML\\..\\SharedXML\\./Util/Mixin.lua"),

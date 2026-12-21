@@ -27,6 +27,7 @@ No client file is stored in this repository: the tool reads both clients at buil
 
 import os
 import re
+import struct
 import sys
 from collections import defaultdict
 
@@ -42,10 +43,12 @@ from mpqlib import MpqWriter  # noqa: E402
 COMPAT_DIR = next((p for p in (
     os.path.normpath(os.path.join(HERE, "..", "..", "client", "CoACompat")),
     os.path.join(HERE, "CoACompat")) if os.path.isdir(p)), None)
+# A "%s"/"%d" literal needs this many fixed letters to pick atlases.
+PATTERN_MIN_FIXED = 6
 TARGET = "Interface\\FrameXML\\CoA\\"
 LOADER = "Interface\\FrameXML\\CoATalents.xml"
 FRAMEXML_TOC = "Interface\\FrameXML\\FrameXML.toc"
-GLOBAL_STRINGS = "Interface\\FrameXML\\GlobalStrings.lua"
+GLOBAL_STRINGS_DBC = "DBFilesClient\\GlobalStrings.dbc"
 ATLAS_INFO = "INTERFACE\\SHAREDXML\\ATLASINFO.LUA"
 
 FOLLOW = [f for f in uideps.FOLLOW if "DESCENSION_COLLECTIONS" not in f]
@@ -108,6 +111,44 @@ def last_copy(archives, name, skip=()):
         if reader.has(name):
             found = reader.read(name)
     return found
+
+
+def lua_quote(text):
+    out = text.replace("\\", "\\\\").replace('"', '\\"').replace("\r", "\\r").replace("\n", "\\n")
+    return '"' + out + '"'
+
+
+def coa_strings(archives):
+    """(tag, enUS text) pairs: CoA's DLL loads its interface strings from
+    DBFilesClient\\GlobalStrings.dbc (ID, flags, tag, then the localized texts),
+    which the FTA client does not read, so they go into a Lua file instead."""
+    body = last_copy(archives, GLOBAL_STRINGS_DBC)
+    if not body or body[:4] != b"WDBC":
+        return []
+    count, fields, size, _ = struct.unpack_from("<4I", body, 4)
+    strings = body[20 + count * size:]
+
+    def at(offset):
+        end = strings.find(b"\0", offset)
+        return strings[offset:end].decode("latin-1") if 0 <= offset < len(strings) and end >= 0 else ""
+
+    pairs = []
+    for i in range(count):
+        values = struct.unpack_from("<%dI" % fields, body, 20 + i * size)
+        tag = at(values[2])
+        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", tag):
+            pairs.append((tag, at(values[3])))
+    return pairs
+
+
+def layer_names(layer):
+    """Globals the layer defines, directly or through its Define/Namespace/S helpers."""
+    names = set()
+    for _, body in layer:
+        text = body.decode("latin-1")
+        names |= uideps.lua_names(text)[0]
+        names.update(re.findall(r'\b(?:Define|Namespace|S)\("([A-Za-z_][\w.]*)"', text))
+    return names
 
 
 def compat_files():
@@ -250,12 +291,12 @@ def main():
     for _, body in layer:
         strings_used |= set(re.findall(r'S\("([A-Z0-9_]+)"', body.decode("latin-1")))
     coa_archives = open_archives(os.path.join(coa_dir, "Data"))
-    global_strings = (last_copy(coa_archives, GLOBAL_STRINGS) or b"").decode("latin-1")
     lines = []
-    for line in global_strings.splitlines():
-        m = re.match(r"^([A-Z][A-Z0-9_]*)\s*=", line)
-        if m and m.group(1) in strings_used and m.group(1) not in fta_defined:
-            lines.append(line)
+    copied = set()
+    for tag, text in coa_strings(coa_archives):
+        if tag in strings_used and tag not in fta_defined and tag not in copied:
+            copied.add(tag)
+            lines.append("%s = %s" % (tag, lua_quote(text)))
     files.append((TARGET + "Compat\\CoAStrings.lua", ("\n".join(lines) + "\n").encode("latin-1"),
                   "%d of CoA's strings" % len(lines)))
     loader.append('  <Script file="CoA\\Compat\\CoAStrings.lua"/>')
@@ -274,23 +315,35 @@ def main():
             continue
         fta_names.update(n.upper() for n in reader.names())
 
-    literals = set()
-    texture_refs = set()
+    literals = {}      # literal -> first file using it
+    texture_refs = {}  # texture -> why it is needed
     for upper in order:
         if upper == ATLAS_INFO:
             continue
         text = uideps.read(coa[upper])
-        literals.update(STRING_LITERAL.findall(text))
+        source = coa[upper][0]
+        for lit in STRING_LITERAL.findall(text):
+            literals.setdefault(lit, source)
         for ref in TEXTURE_REF.findall(text):
-            texture_refs.add(norm(ref.replace("\\\\", "\\")))
-    patterns = [re.compile("^" + re.sub(r"%[sd]", ".+", re.escape(lit).replace("%", "%")) + "$", re.I)
-                for lit in literals if "%s" in lit or "%d" in lit]
-    prefixes = [lit.lower() for lit in literals if len(lit) >= 8 and lit[-1] in "-_"]
-    lowered = {lit.lower() for lit in literals}
+            texture_refs.setdefault(norm(ref.replace("\\\\", "\\")), source)
+    # "%s"/"%d" patterns, with enough fixed text that they cannot match any atlas.
+    patterns = [(re.compile("^" + re.sub(r"%[sd]", ".+", re.escape(lit)) + "$", re.I), lit)
+                for lit in literals if ("%s" in lit or "%d" in lit)
+                and len(re.sub(r"%[sd]|[-_.]", "", lit)) >= PATTERN_MIN_FIXED]
+    prefixes = [(lit.lower(), lit) for lit in literals if len(lit) >= 8 and lit[-1] in "-_"]
+    lowered = {lit.lower(): lit for lit in literals}
 
     def atlas_used(key):
         low = key.lower()
-        return low in lowered or any(low.startswith(p) for p in prefixes) or any(p.match(key) for p in patterns)
+        if low in lowered:
+            return lowered[low]
+        for prefix, lit in prefixes:
+            if low.startswith(prefix):
+                return lit
+        for pattern, lit in patterns:
+            if pattern.match(key):
+                return lit
+        return None
 
     atlas_rows = []
     if ATLAS_INFO in need_upper:
@@ -298,10 +351,12 @@ def main():
         for line in uideps.read(coa[ATLAS_INFO]).splitlines():
             m = ATLAS_LINE.match(line)
             if m:
-                if not atlas_used(m.group(1)):
+                lit = atlas_used(m.group(1))
+                if lit is None:
                     continue
-                atlas_rows.append((m.group(1), m.group(2)))
-                texture_refs.add(norm(m.group(2).replace("\\\\", "\\")))
+                why = "atlas %s via '%s' in %s" % (m.group(1), lit, literals[lit])
+                atlas_rows.append((m.group(1), m.group(2), lit, literals[lit]))
+                texture_refs.setdefault(norm(m.group(2).replace("\\\\", "\\")), why)
             kept.append(line)
         atlas_text = "\n".join(kept) + "\n"
     else:
@@ -320,7 +375,7 @@ def main():
                 # "X" and "X.blp" both point here: add the file once.
                 if name.upper() not in art_names:
                     art_names.add(name.upper())
-                    art.append((name, reader.read(name), "art"))
+                    art.append((name, reader.read(name), "art: " + texture_refs[ref]))
                 break
 
     for upper in order:
@@ -356,13 +411,16 @@ def main():
             total += len(body)
             fh.write("%s\t%d\t%s\n" % (name, len(body), why))
     writer.close()
+    provided = layer_names(layer) | copied
+    missing = {k: v for k, v in missing.items() if k not in provided and k.split(".")[0] not in provided}
     with open(os.path.join(report, "missing.tsv"), "w", encoding="utf-8") as fh:
         fh.write("name\tused in\n")
         for name in sorted(missing):
             fh.write("%s\t%s\n" % (name, ", ".join(sorted(missing[name]))))
     with open(os.path.join(report, "atlases.tsv"), "w", encoding="utf-8") as fh:
-        for key, texture in atlas_rows:
-            fh.write("%s\t%s\n" % (key, texture))
+        fh.write("atlas\ttexture\tliteral\tused in\n")
+        for row in atlas_rows:
+            fh.write("\t".join(row) + "\n")
     art_bytes = sum(len(b) for _, b, _ in art)
     print("patch: %d files, %d bytes (%d interface files, %d art files of %d bytes, %d atlases, %d strings); "
           "names nothing defines: %d" % (len(files), total, len(order), len(art), art_bytes, len(atlas_rows),
