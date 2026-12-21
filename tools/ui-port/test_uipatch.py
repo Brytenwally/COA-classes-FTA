@@ -106,6 +106,26 @@ class Globals(unittest.TestCase):
         self.assertEqual(out.stdout.split(), ["1,2,3", "1", "2", "fta", "5", "1", "coa"])
 
 
+class ArchiveOrder(unittest.TestCase):
+    def test_locale_patches_in_client_order(self):
+        import tempfile
+        import artpatch
+        folder = tempfile.mkdtemp()
+        os.mkdir(os.path.join(folder, "enUS"))
+        names = ["common.MPQ", "patch.MPQ", "patch-2.MPQ", "patch-O.MPQ", "enUS/locale-enUS.MPQ",
+                 "enUS/patch-enUS-3.MPQ", "enUS/patch-enUS.MPQ", "enUS/patch-enUS-2.MPQ"]
+        for name in names:
+            open(os.path.join(folder, name), "wb").close()
+        reader, artpatch.MpqReader = artpatch.MpqReader, lambda path: None
+        try:
+            order = [rel.replace(os.sep, "/") for rel, _ in artpatch.open_archives(folder)]
+        finally:
+            artpatch.MpqReader = reader
+        self.assertEqual(order, ["common.MPQ", "enUS/locale-enUS.MPQ", "enUS/patch-enUS.MPQ",
+                                 "enUS/patch-enUS-2.MPQ", "enUS/patch-enUS-3.MPQ", "patch.MPQ",
+                                 "patch-2.MPQ", "patch-O.MPQ"])
+
+
 class Paths(unittest.TestCase):
     def test_norm(self):
         self.assertEqual(uipatch.norm("Interface\\FrameXML\\..\\SharedXML\\./Util/Mixin.lua"),

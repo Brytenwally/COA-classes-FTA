@@ -248,7 +248,8 @@ def open_archives(data_dir):
                 rank = 2
             else:
                 rank = 3  # a realm folder such as area-52 goes over the rest
-            key = (rank, "" if lower == "patch.mpq" else lower)
+            # Compare without ".mpq": patch-enUS < patch-enUS-2 < patch-enUS-3 (with it, "." sorts after "-").
+            key = (rank, lower[:-4])
             try:
                 found.append((key, relative, MpqReader(path)))
             except Exception as error:  # noqa: BLE001 - report and go on
