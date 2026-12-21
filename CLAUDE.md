@@ -74,7 +74,8 @@ mod-playerbots-FTA keeps random bots on the stock classes (1 to 11) for now.
 ## This module
 
 - `src/CoAClassCoreScripts.cpp`: connects the core's class hooks to CoA's class dispatcher and resource
-  service. `src/engine/`: Defiance, resources, placeholders for the unported talent service.
+  service. `src/engine/`: Defiance, resources, CoA's talent data/state and `CoAClassService.cpp` (CoA's
+  `AscensionClassService`: class spells by level, talents, specs, stored builds; see `docs/talent-port.md`).
 - `src/CoAClassBaseline.cpp`: on create, login and level-up gives the CoA classes their racial spells,
   class spells, languages, weapon/armor proficiencies and skills (from `src/shared/AscensionStarterData.h`,
   generated from CoA with the merge's spell remaps), and the starter kit (all-or-nothing; if an item
@@ -199,7 +200,10 @@ Done: core hooks, all 21 classes ported and compiling, DBC merge, client patches
 world import, proficiencies/languages/starter gear, the repack installer. Characters of the new classes can
 be created and their spells work.
 
-Open: talents and the spec system (CoA's Character Advancement does not exist in FTA's client); about 20
+Talents and specs: the server side is ported (`src/engine/CoAClassService.cpp`, talks to the client over
+addon whispers with the prefix `COA1`, see `docs/talent-port.md`); the client window is not yet.
+
+Open: the talent window in FTA's client (CoA's Character Advancement does not exist there); about 20
 missing class scripts; class description strings; the Headhunter Spear texture; Naga (race 13) has no class
 left on the creation screen; SquidBots (mod-playerbots-COAFTA); NPCbots rotations for playerbots.
 

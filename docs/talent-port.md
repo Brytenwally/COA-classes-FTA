@@ -60,3 +60,43 @@ into a client patch on the PC.
 4. **The window**: CoA's files on that layer, packed with the layer into `patch-O.mpq`; a way to open it
    (key binding and micro button, as on CoA).
 5. Test on the PC; then the installer and `make-package.bat` take patch-O.
+
+## Server port (step 1)
+
+`src/engine/CoAClassService.cpp` is CoA's `AscensionClassService` (`AscensionCompat.cpp` lines 936 to 4237,
+with the helpers before it and the `AscensionSpecialization.h` functions after it), copied as one unit:
+class spells by level (`SynchronizeProgression`), automatic and paid talents, taught abilities, talent
+replacements, the 20 specialization slots, stored builds and action bars per spec, reset credits and unlearn
+costs. `src/shared/AscensionCustomClassData.h` and `AscensionTaughtAbilityData.h` come from CoA with the
+merge's spell remaps. The talent entries are read at startup from the server's `dbc/` folder
+(`CharacterAdvancement*.dbc`, `ChrSpecs.dbc`, `ChrClasses.dbc`, written by the DBC merge with remapped spells).
+
+Changed from CoA:
+
+- Cut: Wildcard and Freepick builds, class tuning auras (CoA's balance auras), the starter kit and baseline
+  (`CoAClassBaseline.cpp` does those).
+- CoA's core keeps action buttons of not-yet-known spells and batches bar updates; FTA's core has neither,
+  so `CoAActionBars` in the file stands in (buttons go to the highest known rank).
+- Higher spell ranks: CoA sells them as Books of Ascension; here `CoAClasses.AutoProgression = 1` (default)
+  teaches them on level up.
+- The slot spells (979993 and on) need `spell_script_names` rows for `spell_ascension_specialization_slot`;
+  the next `worldimport.py` run takes them, as the module now registers that script.
+
+Transport. CoA's opcodes become addon whispers from the player to themselves, prefix `COA1`, fields split by
+tabs. The bodies are CoA's packet bodies, hex-encoded.
+
+| Direction | Message | CoA opcode |
+| --- | --- | --- |
+| server to client | `COA1 A part parts hex`: active slot, slot count | SMSG_CHARACTER_ADVANCEMENT_ACTIVE_SPEC |
+| server to client | `COA1 K ...`: known entries | SMSG_CHARACTER_ADVANCEMENT_KNOWN_ENTRIES |
+| server to client | `COA1 C ...`: reset credit (type, count), one message per type | SMSG_CHARACTER_ADVANCEMENT_CREDITS |
+| server to client | `COA1 U ...`: upload result (result, learn, entry, rank strings/ints) | SMSG_CHARACTER_ADVANCEMENT_UPDATE_ENTRIES_RESULT |
+| server to client | `COA1 P ...`: unlearn result | SMSG_CHARACTER_ADVANCEMENT_PURGE_TALENTS_RESULT |
+| server to client | `COA1 I ...`: inspect result | SMSG_INSPECT_CHARACTER_ADVANCEMENT_RESULT |
+| client to server | `COA1 q`: send the state again | (CMSG_SET_ACTIVE_MOVER on CoA) |
+| client to server | `COA1 u part parts hex`: known-entries upload, 200 hex digits a part, up to 64 parts | CMSG_CHARACTER_ADVANCEMENT_KNOWN_ENTRIES |
+| client to server | `COA1 r`: unlearn all talents | CMSG_UNLEARN_TALENTS |
+| client to server | `COA1 i guidhex`: inspect | (CoA's inspect request) |
+
+The state is sent on the first update in the world after login, and whenever the client sends `q`.
+Switching the specialization is an upload with the new spec's entries, as on CoA.

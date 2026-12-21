@@ -22,4 +22,13 @@ CoAClasses.Enable = 1
 
 CoAClasses.DisableStockClasses = 1
 
+#
+#    CoAClasses.AutoProgression
+#        Description: Higher ranks of class spells are learned when the character reaches their level.
+#                     CoA sells them as Books of Ascension instead; FTA has no such books.
+#        Default:     1 - ranks are learned on level up
+#                     0 - ranks must be learned another way
+
+CoAClasses.AutoProgression = 1
+
 ###################################################################################################
