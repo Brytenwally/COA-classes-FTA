@@ -63,7 +63,8 @@ class Dbc:
         return self.data[20 + row * self.rsize:20 + (row + 1) * self.rsize]
 
     def string(self, offset):
-        if not offset or offset >= len(self.strings):
+        # As the server reads them: offset 0 is a string too (ChrSpecs.dbc's block starts with one).
+        if offset >= len(self.strings):
             return ""
         return self.strings[offset:self.strings.find(b"\0", offset)].decode("utf-8", "replace")
 
