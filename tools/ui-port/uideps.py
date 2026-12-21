@@ -196,33 +196,27 @@ def read(entry):
     return (data or b"").decode("latin-1")
 
 
-def main():
-    if len(sys.argv) < 4:
-        print(__doc__)
-        return 2
-    coa_dir, fta_dir, out = sys.argv[1:4]
-    follow_all = "--all" in sys.argv[4:]
-    roots = [r.upper() for r in sys.argv[4:] if r != "--all"] or DEFAULT_ROOTS
-    follow = FOLLOW + roots
-    os.makedirs(os.path.join(out, "files"), exist_ok=True)
-
-    print("reading CoA's interface")
+def load_interfaces(coa_dir, fta_dir):
+    """(coa files, fta files) of both clients' archives; our own patches are skipped on the FTA side."""
     coa = interface_files(os.path.join(coa_dir, "Data"))
-    print("reading FTA's interface")
     fta = interface_files(os.path.join(fta_dir, "Data"), OUR_PATCHES)
-    print("CoA: %d files, FTA: %d files" % (len(coa), len(fta)))
+    return coa, fta
 
-    # FTA's own names stop the walk.
-    fta_defined = set()
-    for upper, entry in fta.items():
+
+def defined_names(files):
+    """Every global name the Lua and XML files define."""
+    names = set()
+    for upper, entry in files.items():
         text = read(entry)
         if upper.endswith(".LUA"):
-            fta_defined |= lua_names(text)[0]
+            names |= lua_names(text)[0]
         elif upper.endswith(".XML"):
-            fta_defined |= xml_names(text)[0]
-    fta_api = exe_api(fta_dir)
-    coa_api = exe_api(coa_dir) - fta_api
+            names |= xml_names(text)[0]
+    return names
 
+
+def file_info(coa):
+    """upper path -> (defined, used, includes, size) for CoA's Lua and XML files, and name -> definers."""
     info = {}
     definer = defaultdict(list)
     for upper, entry in coa.items():
@@ -237,10 +231,19 @@ def main():
         info[upper] = (d, u, inc, len(text))
         for name in d:
             definer[name].append(upper)
+    return info, definer
 
+
+def walk(info, definer, known, roots, follow=None, exclude=()):
+    """Follows the roots' names to CoA's files that define them.
+
+    known: names already defined (FTA's interface and executable, our own layer): they stop the walk.
+    follow: path prefixes the walk may enter (None: any); exclude: path prefixes it never enters.
+    Returns (need: upper path -> reason, missing: name -> users, external: (name, file) -> users).
+    """
     def owner(name):
         """CoA's file defining a name: prefer FrameXML/SharedXML, then the shortest path."""
-        found = definer.get(name, [])
+        found = [p for p in definer.get(name, []) if not any(p.startswith(x) for x in exclude)]
         if not found:
             return None
         return sorted(found, key=lambda p: (0 if "\\FRAMEXML\\" in p or "\\SHAREDXML\\" in p else 1, len(p)))[0]
@@ -248,7 +251,7 @@ def main():
     need = {}
     queue = []
     for upper in info:
-        if any(upper.startswith(r) for r in roots):
+        if any(upper.startswith(r) for r in roots) and not any(upper.startswith(x) for x in exclude):
             need[upper] = "root"
             queue.append(upper)
     missing = defaultdict(set)
@@ -259,23 +262,44 @@ def main():
         folder = upper.rsplit("\\", 1)[0]
         for rel in inc:
             target = (folder + "\\" + rel.replace("/", "\\")).upper()
-            if target in info and target not in need:
+            if target in info and target not in need and not any(target.startswith(x) for x in exclude):
                 need[target] = "included by " + upper.rsplit("\\", 1)[1]
                 queue.append(target)
         for name in u:
-            if name in fta_defined or name in d:
+            if name in known or name in d:
                 continue
             src = owner(name)
             if src is None:
-                if name not in fta_api:
-                    missing[name].add(upper.rsplit("\\", 1)[1])
+                missing[name].add(upper.rsplit("\\", 1)[1])
                 continue
             if src not in need:
-                if not follow_all and not any(src.startswith(f) for f in follow):
+                if follow is not None and not any(src.startswith(f) for f in follow):
                     external[(name, src)].add(upper.rsplit("\\", 1)[1])
                     continue
                 need[src] = name
                 queue.append(src)
+    return need, missing, external
+
+
+def main():
+    if len(sys.argv) < 4:
+        print(__doc__)
+        return 2
+    coa_dir, fta_dir, out = sys.argv[1:4]
+    follow_all = "--all" in sys.argv[4:]
+    roots = [r.upper() for r in sys.argv[4:] if r != "--all"] or DEFAULT_ROOTS
+    follow = None if follow_all else FOLLOW + roots
+    os.makedirs(os.path.join(out, "files"), exist_ok=True)
+
+    print("reading both clients' interfaces")
+    coa, fta = load_interfaces(coa_dir, fta_dir)
+    print("CoA: %d files, FTA: %d files" % (len(coa), len(fta)))
+
+    # FTA's own names stop the walk.
+    fta_api = exe_api(fta_dir)
+    coa_api = exe_api(coa_dir) - fta_api
+    info, definer = file_info(coa)
+    need, missing, external = walk(info, definer, defined_names(fta) | fta_api, roots, follow)
 
     with open(os.path.join(out, "closure.tsv"), "w", encoding="utf-8") as fh:
         fh.write("file\tbytes\treason\n")

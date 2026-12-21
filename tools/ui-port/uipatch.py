@@ -1,0 +1,363 @@
+"""Builds patch-O.mpq: CoA's talent window on FTA's client.
+
+    python uipatch.py <CoA client folder> <FTA client folder> <talent data folder> <out.mpq> [report folder]
+
+<talent data folder> is the output of talentdata.py. The patch holds:
+
+* the talent data and the compatibility layer (client/CoACompat in this repository), then CoA's window and
+  the framework it needs (the files uideps.py finds, read from the user's CoA client), all under
+  Interface\\FrameXML\\CoA\\ so they load from FrameXML: Interface\\FrameXML\\CoATalents.xml lists them in
+  CoA's own load order, and FTA's FrameXML.toc (the copy the client loads last) gets that file as its
+  last line;
+* CoA's interface strings the window uses that FTA lacks (from CoA's GlobalStrings.lua);
+* the art: textures the window's files name, and the textures of the atlases they use, where FTA's client
+  lacks them. AtlasInfo.lua keeps only those atlases.
+
+Left out: CoA's GlobalOverwrites.lua (it replaces stock functions; the layer has the few the window needs)
+and the Collections addon (the layer has a stand-in host frame).
+
+CoA's XML is edited for the 3.3.5 parser: <OnX function="F"/> handlers become script bodies calling F,
+mixin="..." attributes are dropped (CoA's templates also mix in from OnLoad), and includes of files that
+are not in the patch are dropped.
+
+The report folder (default: next to the patch) gets included.tsv (every file in the patch, its size and
+why), missing.tsv (names the window uses that nothing defines: to check) and atlases.tsv.
+No client file is stored in this repository: the tool reads both clients at build time.
+"""
+
+import os
+import re
+import sys
+from collections import defaultdict
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "dbc-merge"))
+import uideps  # noqa: E402
+from artpatch import open_archives  # noqa: E402
+from mpqlib import MpqWriter  # noqa: E402
+
+COMPAT_DIR = os.path.normpath(os.path.join(HERE, "..", "..", "client", "CoACompat"))
+TARGET = "Interface\\FrameXML\\CoA\\"
+LOADER = "Interface\\FrameXML\\CoATalents.xml"
+FRAMEXML_TOC = "Interface\\FrameXML\\FrameXML.toc"
+GLOBAL_STRINGS = "Interface\\FrameXML\\GlobalStrings.lua"
+ATLAS_INFO = "INTERFACE\\SHAREDXML\\ATLASINFO.LUA"
+
+FOLLOW = [f for f in uideps.FOLLOW if "DESCENSION_COLLECTIONS" not in f]
+EXCLUDE = [
+    "INTERFACE\\FRAMEXML\\UTIL\\GLOBALOVERWRITES.LUA",
+    "INTERFACE\\ADDONS\\DESCENSION_COLLECTIONS\\",
+]
+# The window's addons, in the order they load (TalentUI's tree base comes first).
+ADDONS = ["Descension_TalentUI", "Descension_CoATalents"]
+# Names the layer gives without defining them in a way uideps.lua_names sees.
+PROVIDED = {"Collections", "UnitClassMask", "UnitClassID", "GetClassInfo"}
+
+# The parameters the 3.3.5 client gives each script handler's body.
+HANDLER_ARGS = {
+    "OnClick": "self, button, down",
+    "PreClick": "self, button, down",
+    "PostClick": "self, button, down",
+    "OnDoubleClick": "self, button",
+    "OnEvent": "self, event, ...",
+    "OnUpdate": "self, elapsed",
+    "OnEnter": "self, motion",
+    "OnLeave": "self, motion",
+    "OnMouseDown": "self, button",
+    "OnMouseUp": "self, button",
+    "OnMouseWheel": "self, delta",
+    "OnDragStart": "self, button",
+    "OnValueChanged": "self, value",
+    "OnChar": "self, text",
+    "OnKeyDown": "self, key",
+    "OnKeyUp": "self, key",
+}
+
+TEXTURE_REF = re.compile(r"""["']((?:Interface|Fonts)(?:\\\\|\\|/)[^"'<>\r\n]+)["']""", re.I)
+STRING_LITERAL = re.compile(r"""["']([A-Za-z0-9_%.\-]{3,})["']""")
+ATLAS_LINE = re.compile(r'^\s*\[\s*"([^"]+)"\s*\]\s*=\s*\{\s*"([^"]+)"')
+
+
+def norm(path):
+    """Backslashes, no "..", original case."""
+    parts = []
+    for part in path.replace("/", "\\").split("\\"):
+        if part == "..":
+            if parts:
+                parts.pop()
+        elif part and part != ".":
+            parts.append(part)
+    return "\\".join(parts)
+
+
+def relocate(path):
+    """Interface\\X -> Interface\\FrameXML\\CoA\\X"""
+    return TARGET + path[len("Interface\\"):]
+
+
+def last_copy(archives, name, skip=()):
+    found = None
+    for relative, reader in archives:
+        if os.path.basename(relative).lower() in skip:
+            continue
+        if reader.has(name):
+            found = reader.read(name)
+    return found
+
+
+def compat_files():
+    """The layer's files, in the order of CoACompat.files."""
+    order = []
+    with open(os.path.join(COMPAT_DIR, "CoACompat.files"), encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if line and not line.startswith("#"):
+                order.append(line)
+    return [(name, open(os.path.join(COMPAT_DIR, name), "rb").read()) for name in order]
+
+
+def talent_data_files(folder):
+    with open(os.path.join(folder, "CoATalentData.files"), encoding="utf-8") as fh:
+        names = [line.strip() for line in fh if line.strip() and not line.startswith("#")]
+    return [(name, open(os.path.join(folder, name), "rb").read()) for name in names]
+
+
+def load_order(coa, need):
+    """CoA's files in the order CoA's client loads them: FrameXML.toc with XML includes, then the addons."""
+    order = []
+    seen = set()
+
+    def visit(path):
+        upper = path.upper()
+        if upper in seen or upper not in coa:
+            return
+        seen.add(upper)
+        order.append(upper)
+        if upper.endswith(".XML"):
+            folder = path.rsplit("\\", 1)[0]
+            for rel in uideps.XML_INCLUDE.findall(uideps.read(coa[upper])):
+                visit(norm(folder + "\\" + rel))
+
+    toc = uideps.read(coa[FRAMEXML_TOC.upper()]) if FRAMEXML_TOC.upper() in coa else ""
+    for line in toc.splitlines():
+        line = line.strip()
+        if line and not line.startswith("#"):
+            visit(norm("Interface\\FrameXML\\" + line))
+    for addon in ADDONS:
+        toc_name = "Interface\\AddOns\\%s\\%s.toc" % (addon, addon)
+        if toc_name.upper() in coa:
+            for line in uideps.read(coa[toc_name.upper()]).splitlines():
+                line = line.strip()
+                if line and not line.startswith("#"):
+                    visit(norm("Interface\\AddOns\\%s\\%s" % (addon, line)))
+    rest = sorted(u for u in need if u not in seen)
+    for addon in ADDONS:  # files of the addons no TOC reached, still in addon order
+        prefix = ("INTERFACE\\ADDONS\\%s\\" % addon).upper()
+        for upper in [u for u in rest if u.startswith(prefix)]:
+            visit(coa[upper][0])
+    for upper in sorted(u for u in need if u not in seen):
+        visit(coa[upper][0])
+    return [u for u in order if u in need]
+
+
+def handler_body(match):
+    handler, attrs, func = match.group(1), match.group(2) + match.group(4), match.group(3)
+    args = HANDLER_ARGS.get(handler, "self")
+    return "<%s%s>%s(%s)</%s>" % (handler, attrs.rstrip(), func, args, handler)
+
+
+FUNCTION_HANDLER = re.compile(r'<(On\w+|PreClick|PostClick)(\s[^>]*?)?\s*function="([^"]+)"([^>]*?)\s*/>')
+
+
+def edit_xml(text, path, need_upper):
+    """CoA's XML for the 3.3.5 parser; includes point at the relocated files."""
+    text = FUNCTION_HANDLER.sub(lambda m: handler_body(_Groups(m)), text)
+    text = re.sub(r'\s(?:secureMixin|mixin)="[^"]*"', "", text)
+    folder = path.rsplit("\\", 1)[0]
+
+    def include(match):
+        rel = match.group(2)
+        target = norm(rel if rel.lower().startswith("interface\\") else folder + "\\" + rel)
+        if target.upper() not in need_upper:
+            return ""
+        if rel.lower().startswith("interface\\"):
+            return '<%s file="%s"/>' % (match.group(1), relocate(target))
+        return match.group(0)
+
+    return re.sub(r'<(Script|Include)\s+file="([^"]+)"\s*/>', include, text, flags=re.I)
+
+
+class _Groups:
+    """A match whose missing optional groups read as ''."""
+
+    def __init__(self, match):
+        self.match = match
+
+    def group(self, index):
+        return self.match.group(index) or ""
+
+
+def main():
+    if len(sys.argv) < 5:
+        print(__doc__)
+        return 2
+    coa_dir, fta_dir, data_dir, out = sys.argv[1:5]
+    report = sys.argv[5] if len(sys.argv) > 5 else os.path.dirname(os.path.abspath(out))
+    os.makedirs(report, exist_ok=True)
+
+    print("reading both clients' interfaces")
+    coa, fta = uideps.load_interfaces(coa_dir, fta_dir)
+    fta_defined = uideps.defined_names(fta)
+    known = fta_defined | uideps.exe_api(fta_dir) | PROVIDED
+    layer = compat_files()
+    data = talent_data_files(data_dir)
+    for _, body in layer + data:
+        known |= uideps.lua_names(body.decode("latin-1"))[0]
+    known |= {"C_CharacterAdvancement", "C_ClassInfo"}
+
+    info, definer = uideps.file_info(coa)
+    need, missing, _ = uideps.walk(info, definer, known, uideps.DEFAULT_ROOTS, FOLLOW, EXCLUDE)
+    need_upper = set(need)
+    order = load_order(coa, need)
+    included_by = set()
+    for upper in order:
+        if upper.endswith(".XML"):
+            folder = coa[upper][0].rsplit("\\", 1)[0]
+            for rel in uideps.XML_INCLUDE.findall(uideps.read(coa[upper])):
+                target = norm(rel if rel.lower().startswith("interface\\") else folder + "\\" + rel).upper()
+                if target in need_upper and target != upper:
+                    included_by.add(target)
+
+    files = []  # (archive name, bytes, why)
+    loader = ['<Ui xmlns="http://www.blizzard.com/wow/ui/">']
+    for name, body in data:
+        files.append((TARGET + "Data\\" + name, body, "talent data"))
+        loader.append('  <Script file="CoA\\Data\\%s"/>' % name)
+
+    # CoA's own strings the window uses, before the layer's stand-ins.
+    strings_used = set()
+    for upper in order:
+        strings_used |= uideps.lua_names(uideps.read(coa[upper]))[1] if upper.endswith(".LUA") else set(
+            re.findall(r"\b[A-Z][A-Z0-9_]{2,}\b", uideps.read(coa[upper])))
+    for _, body in layer:
+        strings_used |= set(re.findall(r'S\("([A-Z0-9_]+)"', body.decode("latin-1")))
+    coa_archives = open_archives(os.path.join(coa_dir, "Data"))
+    global_strings = (last_copy(coa_archives, GLOBAL_STRINGS) or b"").decode("latin-1")
+    lines = []
+    for line in global_strings.splitlines():
+        m = re.match(r"^([A-Z][A-Z0-9_]*)\s*=", line)
+        if m and m.group(1) in strings_used and m.group(1) not in fta_defined:
+            lines.append(line)
+    files.append((TARGET + "Compat\\CoAStrings.lua", ("\n".join(lines) + "\n").encode("latin-1"),
+                  "%d of CoA's strings" % len(lines)))
+    loader.append('  <Script file="CoA\\Compat\\CoAStrings.lua"/>')
+    for name, body in layer:
+        files.append((TARGET + "Compat\\" + name, body, "compatibility layer"))
+        loader.append('  <Script file="CoA\\Compat\\%s"/>' % name)
+
+    # Art: names in the window's files, and the atlases they use.
+    where = {}
+    for relative, reader in coa_archives:
+        for name in reader.names():
+            where[name.upper()] = (reader, name)
+    fta_names = set()
+    for relative, reader in open_archives(os.path.join(fta_dir, "Data")):
+        if os.path.basename(relative).lower() in uideps.OUR_PATCHES:
+            continue
+        fta_names.update(n.upper() for n in reader.names())
+
+    literals = set()
+    texture_refs = set()
+    for upper in order:
+        if upper == ATLAS_INFO:
+            continue
+        text = uideps.read(coa[upper])
+        literals.update(STRING_LITERAL.findall(text))
+        for ref in TEXTURE_REF.findall(text):
+            texture_refs.add(norm(ref.replace("\\\\", "\\")))
+    patterns = [re.compile("^" + re.sub(r"%[sd]", ".+", re.escape(lit).replace("%", "%")) + "$", re.I)
+                for lit in literals if "%s" in lit or "%d" in lit]
+    prefixes = [lit.lower() for lit in literals if len(lit) >= 8 and lit[-1] in "-_"]
+    lowered = {lit.lower() for lit in literals}
+
+    def atlas_used(key):
+        low = key.lower()
+        return low in lowered or any(low.startswith(p) for p in prefixes) or any(p.match(key) for p in patterns)
+
+    atlas_rows = []
+    if ATLAS_INFO in need_upper:
+        kept = []
+        for line in uideps.read(coa[ATLAS_INFO]).splitlines():
+            m = ATLAS_LINE.match(line)
+            if m:
+                if not atlas_used(m.group(1)):
+                    continue
+                atlas_rows.append((m.group(1), m.group(2)))
+                texture_refs.add(norm(m.group(2).replace("\\\\", "\\")))
+            kept.append(line)
+        atlas_text = "\n".join(kept) + "\n"
+    else:
+        atlas_text = None
+
+    art = []
+    for ref in sorted(texture_refs):
+        upper = ref.upper()
+        candidates = [upper] if re.search(r"\.(BLP|TGA|TTF|M2)$", upper) else [upper + ".BLP", upper + ".TGA"]
+        if any(c in fta_names for c in candidates):
+            continue
+        for c in candidates:
+            if c in where:
+                reader, name = where[c]
+                art.append((name, reader.read(name), "art"))
+                break
+
+    for upper in order:
+        path = coa[upper][0]
+        body = coa[upper][1].read(path) or b""
+        if upper == ATLAS_INFO and atlas_text is not None:
+            body = atlas_text.encode("latin-1")
+        if upper.endswith(".XML"):
+            body = edit_xml(body.decode("latin-1"), path, need_upper).encode("latin-1")
+        files.append((relocate(path), body, need[upper]))
+        if upper not in included_by:
+            rel = relocate(path)[len("Interface\\FrameXML\\"):]
+            loader.append('  <%s file="%s"/>' % ("Include" if upper.endswith(".XML") else "Script", rel))
+    loader.append("</Ui>")
+    files.append((LOADER, ("\r\n".join(loader) + "\r\n").encode("latin-1"), "loads the window"))
+
+    fta_archives = [a for a in open_archives(os.path.join(fta_dir, "Data"))
+                    if os.path.basename(a[0]).lower() not in uideps.OUR_PATCHES]
+    toc = last_copy(fta_archives, FRAMEXML_TOC)
+    if toc is None:
+        print("FTA's client has no FrameXML.toc")
+        return 1
+    toc_text = toc.decode("latin-1").rstrip("\r\n") + "\r\nCoATalents.xml\r\n"
+    files.append((FRAMEXML_TOC, toc_text.encode("latin-1"), "FTA's FrameXML.toc + CoATalents.xml"))
+    files.extend(art)
+
+    writer = MpqWriter(out)
+    total = 0
+    with open(os.path.join(report, "included.tsv"), "w", encoding="utf-8") as fh:
+        fh.write("file\tbytes\twhy\n")
+        for name, body, why in files:
+            writer.add(name, body)
+            total += len(body)
+            fh.write("%s\t%d\t%s\n" % (name, len(body), why))
+    writer.close()
+    with open(os.path.join(report, "missing.tsv"), "w", encoding="utf-8") as fh:
+        fh.write("name\tused in\n")
+        for name in sorted(missing):
+            fh.write("%s\t%s\n" % (name, ", ".join(sorted(missing[name]))))
+    with open(os.path.join(report, "atlases.tsv"), "w", encoding="utf-8") as fh:
+        for key, texture in atlas_rows:
+            fh.write("%s\t%s\n" % (key, texture))
+    art_bytes = sum(len(b) for _, b, _ in art)
+    print("patch: %d files, %d bytes (%d interface files, %d art files of %d bytes, %d atlases, %d strings); "
+          "names nothing defines: %d" % (len(files), total, len(order), len(art), art_bytes, len(atlas_rows),
+                                         len(lines), len(missing)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
