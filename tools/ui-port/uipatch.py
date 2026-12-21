@@ -37,7 +37,11 @@ import uideps  # noqa: E402
 from artpatch import open_archives  # noqa: E402
 from mpqlib import MpqWriter  # noqa: E402
 
-COMPAT_DIR = os.path.normpath(os.path.join(HERE, "..", "..", "client", "CoACompat"))
+# The repo keeps the layer in client/CoACompat; a flat copy of the tools keeps
+# it next to this script, in CoACompat/.
+COMPAT_DIR = next((p for p in (
+    os.path.normpath(os.path.join(HERE, "..", "..", "client", "CoACompat")),
+    os.path.join(HERE, "CoACompat")) if os.path.isdir(p)), None)
 TARGET = "Interface\\FrameXML\\CoA\\"
 LOADER = "Interface\\FrameXML\\CoATalents.xml"
 FRAMEXML_TOC = "Interface\\FrameXML\\FrameXML.toc"
@@ -108,6 +112,9 @@ def last_copy(archives, name, skip=()):
 
 def compat_files():
     """The layer's files, in the order of CoACompat.files."""
+    if COMPAT_DIR is None:
+        raise SystemExit("CoACompat layer not found: put it in client/CoACompat "
+                         "or in CoACompat/ next to uipatch.py")
     order = []
     with open(os.path.join(COMPAT_DIR, "CoACompat.files"), encoding="utf-8") as fh:
         for line in fh:
