@@ -45,6 +45,7 @@ COMPAT_DIR = next((p for p in (
     os.path.join(HERE, "CoACompat")) if os.path.isdir(p)), None)
 # A "%s"/"%d" literal needs this many fixed letters to pick atlases.
 PATTERN_MIN_FIXED = 6
+NINE_SLICE_LAYOUTS = "INTERFACE\\SHAREDXML\\NINESLICELAYOUTS.LUA"
 TARGET = "Interface\\FrameXML\\CoA\\"
 LOADER = "Interface\\FrameXML\\CoATalents.xml"
 FRAMEXML_TOC = "Interface\\FrameXML\\FrameXML.toc"
@@ -139,6 +140,21 @@ def coa_strings(archives):
         if re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", tag):
             pairs.append((tag, at(values[3])))
     return pairs
+
+
+def exact_match_ok(literal):
+    """A short plain word ("Class") is more likely a label than an atlas name."""
+    return len(literal) >= 8 or re.search(r"[-_0-9!]", literal) is not None
+
+
+def nine_slice_layouts(text):
+    """{layout name: its table text} of SharedXML\\NineSliceLayouts.lua."""
+    layouts = {}
+    heads = list(re.finditer(r"^\t([A-Za-z_]\w*)\s*=\s*\{", text, re.M))
+    for i, m in enumerate(heads):
+        end = heads[i + 1].start() if i + 1 < len(heads) else len(text)
+        layouts[m.group(1)] = text[m.end():end]
+    return layouts
 
 
 def layer_names(layer):
@@ -317,15 +333,24 @@ def main():
 
     literals = {}      # literal -> first file using it
     texture_refs = {}  # texture -> why it is needed
+    layouts = {}       # nine-slice layout -> its text
     for upper in order:
         if upper == ATLAS_INFO:
             continue
         text = uideps.read(coa[upper])
         source = coa[upper][0]
+        if upper == NINE_SLICE_LAYOUTS:
+            layouts = nine_slice_layouts(text)
+            continue
         for lit in STRING_LITERAL.findall(text):
             literals.setdefault(lit, source)
         for ref in TEXTURE_REF.findall(text):
             texture_refs.setdefault(norm(ref.replace("\\\\", "\\")), source)
+    # Of the shared nine-slice layouts, only those the other files name bring in their atlases.
+    for name, text in sorted(layouts.items()):
+        if name in literals:
+            for lit in STRING_LITERAL.findall(text):
+                literals.setdefault(lit, "NineSliceLayouts.%s" % name)
     # "%s"/"%d" patterns, with enough fixed text that they cannot match any atlas.
     patterns = [(re.compile("^" + re.sub(r"%[sd]", ".+", re.escape(lit)) + "$", re.I), lit)
                 for lit in literals if ("%s" in lit or "%d" in lit)
@@ -335,7 +360,7 @@ def main():
 
     def atlas_used(key):
         low = key.lower()
-        if low in lowered:
+        if low in lowered and exact_match_ok(lowered[low]):
             return lowered[low]
         for prefix, lit in prefixes:
             if low.startswith(prefix):

@@ -79,6 +79,20 @@ class Strings(unittest.TestCase):
         self.assertEqual(uipatch.lua_quote('a "b"\\c\nd'), '"a \\"b\\"\\\\c\\nd"')
 
 
+class Atlases(unittest.TestCase):
+    def test_nine_slice_layouts(self):
+        text = 'NineSliceLayouts = {\n\tA = {\n\t\tX = { atlas = "a-1" },\n\t},\n\tB = {\n\t\tX = { atlas = "b-1" }\n\t}\n};\n'
+        layouts = uipatch.nine_slice_layouts(text)
+        self.assertEqual(sorted(layouts), ["A", "B"])
+        self.assertIn('"a-1"', layouts["A"])
+        self.assertNotIn('"b-1"', layouts["A"])
+
+    def test_exact_match(self):
+        self.assertFalse(uipatch.exact_match_ok("Class"))
+        self.assertTrue(uipatch.exact_match_ok("ui-x"))
+        self.assertTrue(uipatch.exact_match_ok("EnchantSlotBorder"))
+
+
 class Paths(unittest.TestCase):
     def test_norm(self):
         self.assertEqual(uipatch.norm("Interface\\FrameXML\\..\\SharedXML\\./Util/Mixin.lua"),
