@@ -80,6 +80,10 @@ mod-playerbots-FTA keeps random bots on the stock classes (1 to 11) for now.
   generated from CoA with the merge's spell remaps), and the starter kit (all-or-nothing; if an item
   template is missing it logs and the core's stock outfit is used). Player settings `coa.class_baseline` and
   `coa.class_starter` (revision 1) mark what was done.
+  Languages need both the skill and its spell (Common 668, Orcish 669, ...: the core's `lang_description`).
+  The core teaches the spell with the skill only where SkillLineAbility allows the race and class, and FTA's
+  rows there only cover classes 1-11, so `GrantLanguageSpells` teaches the spell of every language skill at
+  creation and on each login. CoA gives every CoA class both Common and Orcish whatever the faction.
 - `conf/mod_coa_classes.conf.dist`: `CoAClasses.Enable = 0` turns every class script off.
 
 ## Client and data pipeline (`tools/dbc-merge/`, runs on the user's PC with Python)
@@ -116,6 +120,16 @@ Learned the hard way:
   playercreateinfo_skills/spell_custom rows (classMask 1535) with the CoA class mask so those races keep
   their racials, languages and riding. `artpatch.class_spells` ignores those rows.
 - worldimport takes `code_ids_mapped.txt` (remapped IDs); with `code_ids.txt` some pet spells drop out.
+- The creation screen's outfit preview is client-only: CharStartOutfit.dbc (packed record `<I4B72I`: ID;
+  race, class, gender, outfit; ItemID[24], DisplayItemID[24], InventoryType[24]; header field count does not
+  match the record size, so dbclib reads it raw). CoA's rows of its classes are all empty (CoA's client draws
+  the preview another way) and FTA's new races had none, so the preview was unclothed. `itempatch.py` writes
+  CharStartOutfit.dbc into patch-N (loads after patch-J) with each class's equipped starter gear
+  (`LiveStarterItems` slot < 19) for every CharBaseInfo pair, both genders; the server's copy is unchanged.
+- Tools that read the FTA client must skip our own patches (`OUR_PATCHES` = patch-J/K/L/N in gluepatch and
+  itempatch); once installed, they would otherwise be read back as FTA's data.
+- Run the tools with plain `python`, not `python -I`: `-I` drops the script folder from the path and the
+  imports between tools (`from artpatch import ...`) fail.
 - Known gap: `Item\ObjectComponents\Weapon\1htrollspear01.blp` (Headhunter Spear) is in neither client.
 
 ## Repack installer (`tools/installer/`)
@@ -129,7 +143,7 @@ Learned the hard way:
   `.conf` (missing options are appended between `# BEGIN/END CoA classes installer <stamp>` lines), makes
   `Wow-CoA.exe` from the user's own `Wow.exe`, moves the Cache into the backup. Revert undoes all of it.
 - Tested on the PC in a sandbox: install + revert left every file byte-identical and restored the table.
-- FTA-Build has no release yet: dispatch one (see below) before `make-package.bat` can download bins.
+- Releases exist since `build-20261221-22`; `make-package.bat` downloads the latest.
 
 ## CI (FTA-Build)
 
@@ -150,21 +164,34 @@ Work folder subfolders:
 
 - `From_The_Ashes_Repack_V1_1`: the FTA server. `configs\worldserver.conf` (`DataDir = "./Data"`, DBCs in
   `Data\dbc`), `configs\modules\`, bundled MySQL in `mysql\bin` (port 3306, started with `MySQL.bat`), helper
-  `apply-playerbots-sql.bat` and `fix-playerbots-db-access.bat`. The `acore` DB user has rights only on
+  `apply-playerbots-sql.bat` and `fix-playerbots-db-access.bat`. MySQL may not be running: start
+  `mysql\bin\mysqld.exe --defaults-file=<repack>\mysql\my.ini` minimized with `Start-Process` (reading
+  `MySQL.bat` was refused as credential exposure). The `acore` DB user has rights only on
   acore_auth, acore_characters, acore_world and acore_playerbots (it cannot create databases).
 - `FTA Client\From_The_Ashes_Client`: the client (`Wow.exe`, our `Wow-CoA.exe`, `Data\`).
 - `COA Server` (CoA server data, `Database\Clean\databases.sql.gz` world snapshot), `COA Client`.
   The CoA repack's MySQL login is in `COA Server\mysql\admin-client.ini`: use it, never print it.
 - `dbc\`: untouched FTA server DBCs.
 - `_claude_tools\v2\`: the PC copies of the tools (keep them hash-identical to the repo);
-  `_claude_tools\installer\`: installer copies and `db-query.ps1` (queries as the world DB user).
-- `_merged5\`: the current merge (new races, stock classes off; patch-K/N and items copied from
-  `_merged4`). `_merged4\`: the previous merge (dbc, remap, world, items_dbc, client patches, backups); older `_merged*`
+  `_claude_tools\installer\`: installer copies and `db-query.ps1 -Sql "..."` (read-only queries as the world
+  DB user; it selects no database, so name it: `acore_world.table`, `acore_characters.table`).
+  `_claude_tools\work\`: scratch scripts and logs.
+- `_merged5\`: the current merge (new races, stock classes off; patch-K copied from `_merged4`, patch-N
+  rebuilt with the outfit table). Installed on 2026-12-21: world SQL (backup
+  `_merged5\world\backup_world_20261221_074923.sql`), the server's CharBaseInfo/SkillLineAbility/
+  SkillRaceClassInfo, client patch-J/L/N; the replaced files and the old client Cache are in
+  `_merged5\backup_install\`. `_merged4\`: the previous merge (dbc, remap, world, items_dbc, client patches, backups); older `_merged*`
   folders hold patch-K and patch-L.
 
 Working on the PC: Windows PowerShell 5.1 (no `&&`) and Git Bash. PowerShell commands that contain `(` or
 non-ASCII text may be refused by the remote checker: put them in a `.ps1` file and run it with `&`
 (`powershell -File` is blocked by the execution policy). The system language is Italian.
+
+Permissions: work on the PC runs under the user's auto mode. Writing to the live world DB, replacing server
+or client files and replacing `worldserver.exe` are refused unless the user has just asked for that exact
+action in their own words; ask with the action and its target named, then run exactly that. Never retry a
+refused action in smaller pieces or with another tool. Downloading a file to the PC: `curl` from
+raw.githubusercontent.com (then compare SHA-1 with the repo).
 
 ## Status
 
@@ -173,5 +200,11 @@ world import, proficiencies/languages/starter gear, the repack installer. Charac
 be created and their spells work.
 
 Open: talents and the spec system (CoA's Character Advancement does not exist in FTA's client); about 20
-missing class scripts; class description strings; the Headhunter Spear texture; SquidBots
-(mod-playerbots-COAFTA); NPCbots rotations for playerbots.
+missing class scripts; class description strings; the Headhunter Spear texture; Naga (race 13) has no class
+left on the creation screen; SquidBots (mod-playerbots-COAFTA); NPCbots rotations for playerbots.
+
+SquidBots already plays all 21 classes (spec rotations, role spell classes, gear weights, talents), but it
+is built on the CoA core and calls CoA's core systems FTA lacks: `AscensionCoATalentState`,
+`AscensionCompatData::CoATalentEntries`, `AscensionSpecialization`, `AscensionWildcard`,
+`AscensionWarcraftReborn`, `AscensionRulesets`, `Ascension::CompanionLooting` and others. Porting CoA's
+talent/spec system first, with the same APIs, lets most of SquidBots build on FTA.
