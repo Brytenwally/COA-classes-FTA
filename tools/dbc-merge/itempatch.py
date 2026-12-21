@@ -38,6 +38,7 @@ from artpatch import m2_files, normal, open_archives
 from dbclib import HDR
 from mpqlib import MpqWriter
 
+OUR_PATCHES = {"patch-j.mpq", "patch-k.mpq", "patch-l.mpq", "patch-n.mpq"}
 ITEM_FIELDS = 8
 NEW_DISPLAY_BASE = 900000
 DISPLAY_FIELDS = 25
@@ -200,7 +201,9 @@ def main():
     items = sorted({int(m) for m in re.findall(r"\{\d+, (\d+), 255, \d+, \d+\}", text)})
 
     print("opening the FTA client archives")
-    fta = open_archives(fta_data)
+    # Our own patches (patch-N among them) are skipped: this builds them from FTA's own data.
+    fta = [(rel, reader) for rel, reader in open_archives(fta_data)
+           if os.path.basename(rel).lower() not in OUR_PATCHES]
     print("opening the CoA client archives")
     coa = open_archives(coa_data)
     data, src = client_table(fta, "Item")
