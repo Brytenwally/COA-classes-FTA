@@ -164,6 +164,7 @@ def layer_names(layer):
         text = body.decode("latin-1")
         names |= uideps.lua_names(text)[0]
         names.update(re.findall(r'\b(?:Define|Namespace|S)\("([A-Za-z_][\w.]*)"', text))
+        names.update(re.findall(r'"(C_[A-Za-z]\w*)"', text))  # namespaces made in a loop
     return names
 
 
@@ -437,6 +438,8 @@ def main():
             fh.write("%s\t%d\t%s\n" % (name, len(body), why))
     writer.close()
     provided = layer_names(layer) | copied
+    for upper in order:  # function FrameUtil.PassOnEnterToParent(...)
+        provided.update(re.findall(r"\bfunction\s+([A-Za-z_]\w*\.[A-Za-z_]\w*)\s*\(", uideps.read(coa[upper])))
     missing = {k: v for k, v in missing.items() if k not in provided and k.split(".")[0] not in provided}
     with open(os.path.join(report, "missing.tsv"), "w", encoding="utf-8") as fh:
         fh.write("name\tused in\n")

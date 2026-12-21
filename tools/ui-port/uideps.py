@@ -63,7 +63,8 @@ LUA_BUILTINS = set("_G assert collectgarbage error getfenv getmetatable ipairs n
                    "strjoin strsplit strtrim format gsub gmatch tinsert tremove sort wipe floor ceil abs min max mod "
                    "random sqrt bit".split())
 
-IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+# Not after a digit: 0x1F and 1e4 are numbers, not the names x1F and e4.
+IDENT = re.compile(r"(?<![A-Za-z0-9_])[A-Za-z_][A-Za-z0-9_]*")
 
 
 def strip_lua(text):
