@@ -1,6 +1,6 @@
 """Works out what CoA's talent window needs that FTA's client lacks.
 
-    python uideps.py <CoA client folder> <FTA client folder> <out folder> [root path prefix ...]
+    python uideps.py <CoA client folder> <FTA client folder> <out folder> [--all] [root path prefix ...]
 
 Reads every Interface\\ file (Lua, XML, TOC) of both clients' archives (our own patch-J/K/L/N/O skipped on
 the FTA side) and the Lua API names compiled into each client's executable. Starting from the root files
@@ -15,6 +15,9 @@ Writes into <out folder>:
 * missing_api.tsv: names called but defined in no Lua or XML: in CoA's executables or DLLs only (a built-in
   to write in Lua), in neither (strings the CoA client gets elsewhere, typos, dead branches), with the
   files that use them;
+* external.tsv: with the default boundary, names the window uses whose CoA file lies outside it (other
+  CoA systems: other Descension addons, LFG, the character frame, ...): what to stub or guard; with
+  --all the walk follows them too;
 * conflicts.tsv: CoA files in the closure that would replace a file FTA's client already has;
 * files\\: copies of the closure's files, laid out as in the client, for reading.
 
@@ -31,6 +34,14 @@ sys.path.insert(0, os.path.join(HERE, "..", "dbc-merge"))
 from artpatch import open_archives  # noqa: E402
 
 OUR_PATCHES = {"patch-j.mpq", "patch-k.mpq", "patch-l.mpq", "patch-n.mpq", "patch-o.mpq"}
+# The walk follows CoA's generic framework and the talent window's own files; anything else is reported.
+FOLLOW = [
+    "INTERFACE\\SHAREDXML\\",
+    "INTERFACE\\FRAMEXML\\UTIL\\",
+    "INTERFACE\\FRAMEXML\\CHARACTERADVANCEMENT\\",
+    "INTERFACE\\FRAMEXML\\DATA\\",
+    "INTERFACE\\ADDONS\\DESCENSION_COLLECTIONS\\",
+]
 DEFAULT_ROOTS = [
     "INTERFACE\\ADDONS\\DESCENSION_COATALENTS\\",
     "INTERFACE\\ADDONS\\DESCENSION_TALENTUI\\",
@@ -190,7 +201,9 @@ def main():
         print(__doc__)
         return 2
     coa_dir, fta_dir, out = sys.argv[1:4]
-    roots = [r.upper() for r in sys.argv[4:]] or DEFAULT_ROOTS
+    follow_all = "--all" in sys.argv[4:]
+    roots = [r.upper() for r in sys.argv[4:] if r != "--all"] or DEFAULT_ROOTS
+    follow = FOLLOW + roots
     os.makedirs(os.path.join(out, "files"), exist_ok=True)
 
     print("reading CoA's interface")
@@ -239,6 +252,7 @@ def main():
             need[upper] = "root"
             queue.append(upper)
     missing = defaultdict(set)
+    external = defaultdict(set)
     while queue:
         upper = queue.pop()
         d, u, inc, _ = info[upper]
@@ -257,6 +271,9 @@ def main():
                     missing[name].add(upper.rsplit("\\", 1)[1])
                 continue
             if src not in need:
+                if not follow_all and not any(src.startswith(f) for f in follow):
+                    external[(name, src)].add(upper.rsplit("\\", 1)[1])
+                    continue
                 need[src] = name
                 queue.append(src)
 
@@ -275,13 +292,18 @@ def main():
         for name in sorted(missing):
             where = "coa-native" if name in coa_api else "neither"
             fh.write("%s\t%s\t%s\n" % (name, where, ", ".join(sorted(missing[name]))))
+    with open(os.path.join(out, "external.tsv"), "w", encoding="utf-8") as fh:
+        fh.write("name\tdefined in\tused in\n")
+        for (name, src), users in sorted(external.items(), key=lambda x: (x[0][1], x[0][0])):
+            fh.write("%s\t%s\t%s\n" % (name, coa[src][0], ", ".join(sorted(users))))
     conflicts = sorted(u for u in need if u in fta)
     with open(os.path.join(out, "conflicts.tsv"), "w", encoding="utf-8") as fh:
         for upper in conflicts:
             fh.write("%s\t%s\n" % (coa[upper][0], fta[upper][2]))
     native = sum(1 for n in missing if n in coa_api)
     print("closure: %d files, %d bytes; names CoA's exe provides: %d; names in neither exe: %d; "
-          "files FTA also has: %d" % (len(need), total, native, len(missing) - native, len(conflicts)))
+          "files FTA also has: %d; outside names: %d" % (len(need), total, native, len(missing) - native, len(conflicts),
+                                                 len(external)))
     return 0
 
 
