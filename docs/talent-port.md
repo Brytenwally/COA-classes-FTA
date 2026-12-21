@@ -100,3 +100,41 @@ tabs. The bodies are CoA's packet bodies, hex-encoded.
 
 The state is sent on the first update in the world after login, and whenever the client sends `q`.
 Switching the specialization is an upload with the new spec's entries, as on CoA.
+
+## Client data (step 2)
+
+`tools/ui-port/talentdata.py` writes the talent trees as Lua tables, from the merged server DBCs (the same
+files the server reads, so the client and the server agree on IDs and remapped spells):
+
+    python talentdata.py <merged dbc folder> <output folder>
+
+Output: `CoATalentData.lua` (`COA_TALENT_DATA.ClassTypes`, `TabTypes`, `Specs`, `Essence[classId][level] =
+{ae, te}`), one `CoATalentData_<Class>.lua` per class filling `COA_TALENT_DATA.Entries[ID]` with CoA's
+entry keys (ID, Class, Tab, Type, Name, Icon, Spells, AECost, TECost, RequiredLevel, RequiredIDs,
+RequiredAE/TEInvestment, Flags, Group, PositionX/Y, SizeX/Y, ConnectedNodes, NodeType, Color, Anchor,
+ParentNode, Distance, Column, Row, plus ClassID, TabID, SpecID), and `CoATalentData.files` (load order).
+Entries are kept and their SpecID found as the server does (`ChrSpecs` by class token and tab token; the
+shared Class tab, 87, has SpecID 0). Specs are kept for the custom classes only. On the merged DBCs: 3,616
+entries, 70 specs, 21 classes, about 1.85 MB. `test_talentdata.py` checks the tool on synthetic DBCs and
+loads the result in `lua5.1`.
+
+`COA Client/Data/Content/CharacterAdvancementData.json` is out of date (only part of it matches the DBC);
+it served only to decode the DBC's layout. `CharacterAdvancement.dbc` (179 fields, 692 bytes a row, byte
+offsets; strings are offsets into the string block, and offset 0 is a real string, as the server reads it):
+
+| Offset | Field | Offset | Field |
+| --- | --- | --- | --- |
+| 0 | ID | 120, 124 | Column, Row |
+| 4 | Type (string) | 128, 132 | class type, tab type |
+| 8-16 | RequiredIDs (3) | 152, 156 | RequiredAE/TEInvestment |
+| 20-36 | Spells (5) | 188 | Name (enUS; localized block) |
+| 56, 60 | AECost, TECost | 256, 260 | Icon, Description |
+| 64, 68 | Quality (string), QualityCost | 398-410 | PositionX/Y, SizeX/Y (floats, unaligned) |
+| 104 | level (the server's) | 415-435 | ConnectedNodes (6 uint32, unaligned) |
+| 112 | level on spec nodes; RequiredLevel = the larger | 479 | Flags (unaligned) |
+| 116 | Group | 596-612 | ParentNode, Distance, Anchor, Color, NodeType |
+
+`ChrSpecs.dbc` (65 dwords): 0 ID, 1 class token, 2 spec token, 3 icon, 4-7 Cloth/Leather/Mail/Plate, 8-10
+primary stats, 11-16 MeleeDPS/RangedDPS/CasterDPS/Tank/Healer/Support, 17 difficulty, 18 primary resource,
+19-23 secondary resources, 24-26 example spells, 27 passive spell, 28 passive entry, 29 Name, 46
+Description, 63 SortOrder, 64 role.
