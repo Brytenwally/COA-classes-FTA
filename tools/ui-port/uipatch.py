@@ -308,6 +308,7 @@ def main():
         atlas_text = None
 
     art = []
+    art_names = set()
     for ref in sorted(texture_refs):
         upper = ref.upper()
         candidates = [upper] if re.search(r"\.(BLP|TGA|TTF|M2)$", upper) else [upper + ".BLP", upper + ".TGA"]
@@ -316,7 +317,10 @@ def main():
         for c in candidates:
             if c in where:
                 reader, name = where[c]
-                art.append((name, reader.read(name), "art"))
+                # "X" and "X.blp" both point here: add the file once.
+                if name.upper() not in art_names:
+                    art_names.add(name.upper())
+                    art.append((name, reader.read(name), "art"))
                 break
 
     for upper in order:
