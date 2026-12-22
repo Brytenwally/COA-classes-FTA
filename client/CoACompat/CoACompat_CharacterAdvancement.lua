@@ -14,6 +14,8 @@ Compat.Data = Data
 local FLAG_DEPRECATED = 0x1
 local FLAG_CANNOT_BE_UNLEARNED = 0x4
 local FLAG_DISABLED = 0x8
+local FLAG_DEPRECATED = 0x1
+local FLAG_HIDDEN = 0x800
 
 local function HasFlag(entry, flag)
     return entry.Flags and bit.band(entry.Flags, flag) ~= 0
@@ -514,7 +516,9 @@ function CA.GetAllEntries()
     end
     table.sort(ids)
     for _, id in ipairs(ids) do
-        list[#list + 1] = Copy(Data.Entries[id])
+        local copy = Copy(Data.Entries[id])
+        copy.ConnectedNodes = copy.ConnectedNodes or {}
+        list[#list + 1] = copy
     end
     return list
 end
@@ -527,6 +531,7 @@ local function EntryCopy(entry)
     local copy = entryCopies[entry.ID]
     if not copy then
         copy = Copy(entry)
+        copy.ConnectedNodes = copy.ConnectedNodes or {}  -- the window walks it; talentdata.py leaves out empty lists
         entryCopies[entry.ID] = copy
     end
     return copy
@@ -545,11 +550,25 @@ function CA.GetInternalID(spellID)
     return entry and entry.ID
 end
 
-function CA.GetEntriesByClass(class)
+local function TabMatches(entry, class, tab)
+    if class and class ~= entry.Class and tostring(class):upper() ~= (entry.Class or ""):upper() then
+        local row = classByToken[class]
+        if not row or row.ClassID ~= entry.ClassID then
+            return false
+        end
+    end
+    return not tab or tostring(tab):upper() == (entry.Tab or ""):upper()
+end
+
+-- The entries of a class, or of one of its trees ("Class" or a spec's tab).
+function CA.GetEntriesByClass(class, tab, includeHidden)
     local row = class and (classByToken[class] or classByName[tostring(class):upper()])
     local list = {}
     for _, entry in ipairs(row and byClass[row.ClassID] or {}) do
-        list[#list + 1] = EntryCopy(entry)
+        if TabMatches(entry, nil, tab)
+            and (includeHidden or not HasFlag(entry, FLAG_DEPRECATED + FLAG_DISABLED + FLAG_HIDDEN)) then
+            list[#list + 1] = EntryCopy(entry)
+        end
     end
     return list
 end
@@ -635,16 +654,6 @@ end
 function CA.GetGlobalTEInvestment()
     local _, te = Spent(KnownRank)
     return te
-end
-
-local function TabMatches(entry, class, tab)
-    if class and class ~= entry.Class and tostring(class):upper() ~= (entry.Class or ""):upper() then
-        local row = classByToken[class]
-        if not row or row.ClassID ~= entry.ClassID then
-            return false
-        end
-    end
-    return not tab or tostring(tab):upper() == (entry.Tab or ""):upper()
 end
 
 local function TabInvestment(rankOf, class, tab, field)

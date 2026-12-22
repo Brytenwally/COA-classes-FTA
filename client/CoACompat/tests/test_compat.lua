@@ -446,6 +446,13 @@ CA.UnlearnAllTalents()
 Equal(sent[1] and sent[1].message, "r", "unlearn all")
 Equal(sent[1] and sent[1].target, "Tester", "whispered to oneself")
 
+-- Each tree gets its own entries (40 is disabled), with a connection list to walk.
+Equal(#CA.GetEntriesByClass("Barbarian", "Class", false), 4, "class tree entries")
+Equal(#CA.GetEntriesByClass("BARBARIAN", "Brutality", false), 2, "spec tree entries")
+Equal(#CA.GetEntriesByClass("Barbarian"), 8, "all entries of the class")
+Equal(#CA.GetEntriesByClass("Barbarian", "Class", true), 5, "class tree with hidden entries")
+Equal(type(CA.GetEntriesByClass("Barbarian")[1].ConnectedNodes), "table", "connections default to none")
+
 Equal(#errors, 0, "no errors from handlers: " .. tostring(errors[1]))
 
 if failures > 0 then
