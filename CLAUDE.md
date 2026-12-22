@@ -1,8 +1,8 @@
 # CLAUDE.md: COA-classes-FTA (mod-coa-classes)
 
 Ports the Conquest of Azeroth (CoA) classes into From The Ashes (FTA). Details are in `README.md`,
-`docs/client-data.md`, `docs/core-map/README.md` and `tools/dbc-merge/README.md`; this file holds the rules
-and what was learned along the way.
+`docs/client-data.md`, `docs/core-map/README.md`, `docs/talent-port.md` and `tools/dbc-merge/README.md`; this
+file is the toolbox for future sessions: the rules, the commands that work and what was learned along the way.
 
 ## Rules
 
@@ -26,6 +26,47 @@ and what was learned along the way.
 - After starting a CI build, always keep checking it until it finishes, for up to 3 hours. If it fails, fix the
   errors, push the fixes and start a new build without asking first, unless the user says otherwise. Then report
   what happened: the result, the errors and the fixes.
+- Keep this file up to date as a toolbox: after each successful step (a fix that works, an install, a new tool, a
+  finding about the client or core) add what a future session needs, without being asked. Correct or remove what
+  turned out wrong or old instead of adding beside it, say what is proven and what is only assumed, and put long
+  explanations in `docs/`. This repository is public: no personal data, account names or credentials.
+
+## Toolbox: from a report to a fix
+
+1. **Look at the evidence.** Server: `Server.log` (refused talent uploads are logged with entry IDs). Client:
+   `Logs\FrameXML.log` and `GlueXML.log` (load errors), `CoACompatErrorLog` in
+   `WTF\Account\<account>\SavedVariables.lua` (Lua errors, written at logout), `Screenshots\`. Database:
+   `db-query.ps1`.
+2. **Prove the cause before fixing.** The cause must predict every reported symptom, the odd ones too (which races,
+   which languages). The first language fix was a guess and changed nothing in game.
+   - Interface problem: reproduce it in the simulator with the *installed* patch first. If it stays clean there,
+     fix the simulator until it shows the same error.
+   - Client behaviour the data does not explain: disassemble `Wow-CoA.exe` with Visual Studio's
+     `dumpbin /disasm` (`MSYS_NO_PATHCONV=1` in Git Bash; result in `_claude_tools\work\wow.asm`) and read it.
+     Start from the Lua function's name string: the table next to it holds the function's address.
+3. **Fix, test, build into a new `_merged<n>` folder**, compare it with the previous one, then ask to install.
+
+Commands on the PC, from the work folder (`$C` = `FTA Client/From_The_Ashes_Client`; write it out in full):
+
+| Task | Command |
+|---|---|
+| Update the UI tools and the layer | `cd _claude_tools/v2 && python sync.py <commit>` (not the dbc-merge tools: `curl` those) |
+| Merge DBCs | `python _claude_tools/v2/dbcmerge.py dbc "COA Server/Data/dbc" _claude_tools/work/code_ids.txt _merged<n> _claude_tools/work/summon_seeds.txt` |
+| Check the merge | `python _claude_tools/v2/verifymerge.py dbc "COA Server/Data/dbc" _merged<n>` (must say `problems: 0`) |
+| Build patch-J | `python _claude_tools/v2/buildpatch.py dbc _merged<n>/dbc _merged<n>/client/patch-J.mpq --client-patch "$C/Data/Patch-I.mpq"` |
+| Talent data | `python _claude_tools/v2/talentdata.py "COA Client" _claude_tools/work/talentdata` |
+| Build patch-O | in `_claude_tools/work`: `python ../v2/uipatch.py <COA Client> <FTA client> talentdata uipatch/patch-O-test.mpq uipatch/report` (full paths) |
+| All 21 classes in the simulator | in `_claude_tools/work`: `python uisim_all2.py uipatch/patch-O-test.mpq` (must say `distinct errors 0`; clicks every talent) |
+| One class | `simtalents.py` with `--script uisim_choose.lua` (choose a spec), `uisim_use.lua` (click everything), `uisim_sig.lua` (every spec's signature talent) |
+| Read an interface file | in `_claude_tools/work`: `python uisim_show.py 'fta:FrameXML\UIParent.lua' 1 80`; `uisim_grep.py`, `uisim_find.py` search |
+| Query the database | `& '<work folder>\_claude_tools\installer\db-query.ps1' -Sql "..."` (read-only) |
+
+Tests in the repository: `lua5.1 client/CoACompat/tests/test_compat.lua`, `test_client.lua` (same folder),
+`python tools/ui-port/test_uipatch.py`, `test_talentdata.py`, `python tools/dbc-merge/test_dbcmerge.py`.
+
+Installing client patches: ask first, check that the game is closed (`tasklist`), keep a copy of the file being
+replaced in its own `_merged<n>\client`, copy, compare SHA-1. A changed client patch needs no server build, and
+row order in a DBC does not matter to the server.
 
 ## Repositories
 
@@ -99,6 +140,10 @@ character creation screen) -> `itempatch.py` (patch-N, starter gear looks, plus 
 
 Learned the hard way:
 
+- The client reads SkillRaceClassInfo and SkillLineAbility through one pointer and one count per skill (Wow.exe
+  0x812200), so **the rows of a skill must follow each other in the file**; of split rows only the last run
+  counts. `dbcmerge.py` groups them (`GROUPED_BY_SKILL`): never sort these two by ID. A language is listed
+  (0x6E0640 -> 0x812410) when its spell is known and both tables have a row allowing the race and the class.
 - SkillLine rows with the same name in FTA and CoA (weapon skills, armor, languages, professions) are the
   same skill: the merge keeps FTA's ID ("same" in `dbcmerge.status`). Remapping them broke every
   SkillRaceClassInfo link and the classes lost their proficiencies. Only CoA's own class lines move
@@ -179,12 +224,10 @@ Work folder subfolders:
   `_claude_tools\installer\`: installer copies and `db-query.ps1 -Sql "..."` (read-only queries as the world
   DB user; it selects no database, so name it: `acore_world.table`, `acore_characters.table`).
   `_claude_tools\work\`: scratch scripts and logs.
-- `_merged5\`: the current merge (new races, stock classes off; patch-K copied from `_merged4`, patch-N
-  rebuilt with the outfit table). Installed on 2026-12-21: world SQL (backup
-  `_merged5\world\backup_world_20261221_074923.sql`), the server's CharBaseInfo/SkillLineAbility/
-  SkillRaceClassInfo, client patch-J/L/N; the replaced files and the old client Cache are in
-  `_merged5\backup_install\`. `_merged4\`: the previous merge (dbc, remap, world, items_dbc, client patches, backups); older `_merged*`
-  folders hold patch-K and patch-L.
+- `_merged7\`: the current merge (DBCs with grouped skill rows). Its patch-J and patch-O were installed on
+  2026-12-22; the server's DBCs differ from it only in row order. `_merged6\client\` has the previous patch-J and
+  patch-O. `_merged5\`: the world SQL that was imported and its backup in `world\`, patch-K/L/N, and the replaced
+  files in `backup_install\`. Older `_merged*` folders are history.
 
 Working on the PC: Windows PowerShell 5.1 (no `&&`) and Git Bash. PowerShell commands that contain `(` or
 non-ASCII text may be refused by the remote checker: put them in a `.ps1` file and run it with `&`
@@ -206,20 +249,21 @@ Talents and specs: the server side is ported (`src/engine/CoAClassService.cpp`, 
 addon whispers with the prefix `COA1`, see `docs/talent-port.md`); `tools/ui-port/talentdata.py` writes the client's talent data (Lua tables)
 from the merged DBCs; `client/CoACompat/` is the window's compatibility layer (CoA's client built-ins in
 Lua); `tools/ui-port/uipatch.py` packs CoA's window, the layer and the data into `patch-O.mpq` (built on the
-PC from the CoA client; not yet tested in game). CoA's interface strings are in its `GlobalStrings.dbc`
+PC from the CoA client). Two in-game tests found bugs; the version with the fixes (2026-12-22: choosing a spec,
+layout, languages) is installed and clean in the simulator, but not yet confirmed in game. CoA's interface strings are in its `GlobalStrings.dbc`
 (loaded by its DLL), not in Lua.
 
 Before installing patch-O, run `tools/ui-sim/simtalents.py` (the interface in a simulator; see the doc).
-Languages: the client (read from Wow.exe, 0x6E0640 -> 0x812410) lists a language when its spell is known and both
-SkillLineAbility and SkillRaceClassInfo have a row allowing the race and the class. It indexes both tables with
-one pointer and one count per skill, so **the rows of a skill must follow each other in the file**: split rows are
-ignored except for the last run. `dbcmerge.py` groups them (`GROUPED_BY_SKILL`); never sort these two by ID.
-The server does not care about row order.
 
-Client behaviour that data alone does not explain: disassemble `Wow-CoA.exe` with `dumpbin /disasm` from Visual
-Studio on the user's PC and read the function, before writing a fix.
+Talent facts worth knowing (more in `docs/talent-port.md`):
 
-Open: testing the talent window in FTA's client (patch-O); about 20
+- A specialization is granted only together with its signature talent, a paid class talent (first example spell in
+  ChrSpecs.dbc). An upload needs both; the server derives the other free entries itself.
+- Stock `RestrictedExecution.lua` freezes the string methods. Anything that adds to `string` must load before it,
+  first in `FrameXML.toc`.
+
+Open: in-game confirmation of the languages and the talent window; `worldimport.py` again for the
+`spell_ascension_specialization_slot` rows (a database write: ask); patch-O in the repack installer; about 20
 missing class scripts; class description strings; the Headhunter Spear texture; Naga (race 13) has no class
 left on the creation screen; SquidBots (mod-playerbots-COAFTA); NPCbots rotations for playerbots.
 
