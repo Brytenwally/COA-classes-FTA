@@ -210,8 +210,14 @@ PC from the CoA client; not yet tested in game). CoA's interface strings are in 
 (loaded by its DLL), not in Lua.
 
 Before installing patch-O, run `tools/ui-sim/simtalents.py` (the interface in a simulator; see the doc).
-Languages: the client lists a language only when SkillLineAbility has a row matching both the race and the class,
-so `dbcmerge.py` writes one row per language with race mask 0 and the custom class bits.
+Languages: the client (read from Wow.exe, 0x6E0640 -> 0x812410) lists a language when its spell is known and both
+SkillLineAbility and SkillRaceClassInfo have a row allowing the race and the class. It indexes both tables with
+one pointer and one count per skill, so **the rows of a skill must follow each other in the file**: split rows are
+ignored except for the last run. `dbcmerge.py` groups them (`GROUPED_BY_SKILL`); never sort these two by ID.
+The server does not care about row order.
+
+Client behaviour that data alone does not explain: disassemble `Wow-CoA.exe` with `dumpbin /disasm` from Visual
+Studio on the user's PC and read the function, before writing a fix.
 
 Open: testing the talent window in FTA's client (patch-O); about 20
 missing class scripts; class description strings; the Headhunter Spear texture; Naga (race 13) has no class

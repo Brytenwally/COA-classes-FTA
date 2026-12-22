@@ -230,3 +230,16 @@ What the first in-game test (an empty window) taught:
 - CoA's client adds `bit.contains`, `GetAllAttributes`, `SetMaskedTexture` and others; the layer has them.
   3.3.5 has no texture masks: icons are cut round with `SetPortraitToTexture`.
 
+What the second in-game test (specs shown, none could be chosen) taught:
+
+- Stock `RestrictedExecution.lua` gives strings a frozen copy of the string library. Functions added to `string`
+  later are not found as methods (`value:startswith(...)`) from interface files. CoA's `TypeExtensions\string.lua`
+  therefore loads first in `FrameXML.toc` (`toc_with_window`). Without it the layout frames broke, and the spec
+  name was drawn over its description.
+- A specialization is only granted with its signature talent, a paid class talent (first example spell in
+  ChrSpecs.dbc). `SwitchActiveChrSpec` uploads both, and leaves out the old spec's talent, like the server's
+  `SpecializationSwitch`. The other free entries need not be uploaded: the server derives them.
+- The client's error window raises errors of its own while the interface loads; the layer's error handler does not
+  pass those on again.
+- The simulator missed all this because it lacked `newproxy` (so `RestrictedExecution.lua` stopped early) and
+  accepted every upload. It now has both: check that it reproduces a reported error before fixing it.
