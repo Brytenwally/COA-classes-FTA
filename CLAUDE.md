@@ -43,7 +43,7 @@ file is the toolbox for future sessions: the rules, the commands that work and w
      fix the simulator until it shows the same error.
    - Client behaviour the data does not explain: disassemble `Wow-CoA.exe` with Visual Studio's
      `dumpbin /disasm` (`MSYS_NO_PATHCONV=1` in Git Bash; result in `_claude_tools\work\wow.asm`) and read it.
-     Start from the Lua function's name string: the table next to it holds the function's address.
+     `python exefn.py SetSpellByID` (in `_claude_tools\work`) gives the address of a Lua function's C code.
 3. **Fix, test, build into a new `_merged<n>` folder**, compare it with the previous one, then ask to install.
 
 Commands on the PC, from the work folder (`$C` = `FTA Client/From_The_Ashes_Client`; write it out in full):
@@ -57,7 +57,7 @@ Commands on the PC, from the work folder (`$C` = `FTA Client/From_The_Ashes_Clie
 | Talent data | `python _claude_tools/v2/talentdata.py "COA Client" _claude_tools/work/talentdata` |
 | Build patch-O | in `_claude_tools/work`: `python ../v2/uipatch.py <COA Client> <FTA client> talentdata uipatch/patch-O-test.mpq uipatch/report` (full paths) |
 | All 21 classes in the simulator | in `_claude_tools/work`: `python uisim_all2.py uipatch/patch-O-test.mpq` (must say `distinct errors 0`; clicks every talent) |
-| One class | `simtalents.py` with `--script uisim_choose.lua` (choose a spec), `uisim_use.lua` (click everything), `uisim_sig.lua` (every spec's signature talent) |
+| One class | `simtalents.py` with `--script uisim_choose.lua` (choose a spec), `uisim_use.lua` (click everything), `uisim_tips.lua` (tooltips, reset, price), `uisim_sig.lua` (every spec's signature talent) |
 | Read an interface file | in `_claude_tools/work`: `python uisim_show.py 'fta:FrameXML\UIParent.lua' 1 80`; `uisim_grep.py`, `uisim_find.py` search |
 | Query the database | `& '<work folder>\_claude_tools\installer\db-query.ps1' -Sql "..."` (read-only) |
 
@@ -249,8 +249,8 @@ Talents and specs: the server side is ported (`src/engine/CoAClassService.cpp`, 
 addon whispers with the prefix `COA1`, see `docs/talent-port.md`); `tools/ui-port/talentdata.py` writes the client's talent data (Lua tables)
 from the merged DBCs; `client/CoACompat/` is the window's compatibility layer (CoA's client built-ins in
 Lua); `tools/ui-port/uipatch.py` packs CoA's window, the layer and the data into `patch-O.mpq` (built on the
-PC from the CoA client). Two in-game tests found bugs; the version with the fixes (2026-12-22: choosing a spec,
-layout, languages) is installed and clean in the simulator, but not yet confirmed in game. CoA's interface strings are in its `GlobalStrings.dbc`
+PC from the CoA client). In game (2026-12-22) a spec can be chosen and both trees show. Fixed after that test and built as
+`_merged8\client\patch-O.mpq`: empty tooltips of unlearned talents, resetting the trees, the unlearn price. CoA's interface strings are in its `GlobalStrings.dbc`
 (loaded by its DLL), not in Lua.
 
 Before installing patch-O, run `tools/ui-sim/simtalents.py` (the interface in a simulator; see the doc).
@@ -261,8 +261,12 @@ Talent facts worth knowing (more in `docs/talent-port.md`):
   ChrSpecs.dbc). An upload needs both; the server derives the other free entries itself.
 - Stock `RestrictedExecution.lua` freezes the string methods. Anything that adds to `string` must load before it,
   first in `FrameXML.toc`.
+- The client's `GameTooltip:SetSpellByID` only shows spells the player knows; `SetHyperlink("spell:<id>")` shows any.
+  The layer sends unknown spells through the link. All 3616 talents have descriptions: none are placeholders.
+- Unlearning costs money above level 10 (`UnlearnPriceAt`), also when changing the specialization; signature talents
+  and entries with flag 0x2000 are free. The window computes the same price and asks first.
 
-Open: in-game confirmation of the languages and the talent window; `worldimport.py` again for the
+Open: installing and testing the patch-O of `_merged8`; in-game confirmation of the languages; `worldimport.py` again for the
 `spell_ascension_specialization_slot` rows (a database write: ask); patch-O in the repack installer; about 20
 missing class scripts; class description strings; the Headhunter Spear texture; Naga (race 13) has no class
 left on the creation screen; SquidBots (mod-playerbots-COAFTA); NPCbots rotations for playerbots.
