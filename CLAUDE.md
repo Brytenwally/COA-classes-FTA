@@ -207,6 +207,10 @@ Lua); `tools/ui-port/uipatch.py` packs CoA's window, the layer and the data into
 PC from the CoA client; not yet tested in game). CoA's interface strings are in its `GlobalStrings.dbc`
 (loaded by its DLL), not in Lua.
 
+Before installing patch-O, run `tools/ui-sim/simtalents.py` (the interface in a simulator; see the doc).
+Languages: the client lists a language only when SkillLineAbility has a row matching both the race and the class,
+so `dbcmerge.py` writes one row per language with race mask 0 and the custom class bits.
+
 Open: testing the talent window in FTA's client (patch-O); about 20
 missing class scripts; class description strings; the Headhunter Spear texture; Naga (race 13) has no class
 left on the creation screen; SquidBots (mod-playerbots-COAFTA); NPCbots rotations for playerbots.

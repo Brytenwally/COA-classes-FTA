@@ -71,10 +71,10 @@ PVE_POWER_CAP PVP_POWER_CAP RULESETS StaticPopup_UpdateText MARKUP_AE_ICON MARKU
 SimpleRankMixin AnimatedFontChildMixin GetCreatureIDFromGUID SystemFont16_Shadow_ThickOutline
 SimpleRankFrameTemplate SystemFont22_Shadow_ThickOutline SystemFont_Shadow_Huge2 GameFontNormalHuge2
 """.split()
-# Files the walk misses: they are named only in strings, or by a word Wow.exe also contains ("Item").
 # CoA's scroll lists have bars of their own kind (buttons with a GetThumbTexture method) that FTA's
 # HybridScrollFrame_* functions cannot drive: CoA's files keep CoA's functions, under another name.
 OWN_NAMES = [(re.compile(r"\bHybridScrollFrame((?:ScrollButton)?_\w+)"), r"CoAHybridScrollFrame\1")]
+# Files the walk misses: they are named only in strings, or by a word Wow.exe also contains ("Item").
 EXTRA_ROOTS = [
     "INTERFACE\\FRAMEXML\\OBJECTS\\ITEM.LUA",
     "INTERFACE\\FRAMEXML\\OBJECTS\\SPELL.LUA",

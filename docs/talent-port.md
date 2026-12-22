@@ -181,7 +181,7 @@ messages; checks the checks, the uploads byte for byte, events and stubs). Not y
 Builds `patch-O.mpq` from the CoA client on the PC (nothing of CoA's is kept in this repository):
 
 - **Files**: the closure `uideps.walk` finds from the window's two addons (`Descension_TalentUI`,
-  `Descension_CoATalents`), without `GlobalOverwrites.lua` (it replaces stock functions) and without CoA's
+  `Descension_CoATalents`), without `GlobalOverwrites.lua`, `SharedOverwrites.lua` and `ErrorHandler` (they replace stock functions) and without CoA's
   Collections host (the layer's `CoACompat_Host.lua` stands in for it). 107 files, moved under
   `Interface\FrameXML\CoA\` and loaded by `Interface\FrameXML\CoATalents.xml`, which FTA's own
   `FrameXML.toc` (copied, with one line added) loads last.
@@ -208,3 +208,25 @@ Install: copy `patch-O.mpq` into the FTA client's `Data` folder. Open with the t
 `/coatalents` on a CoA class. Errors: `Logs\FrameXML.log` and the in-game error frame.
 
 Test: `python tools/ui-port/test_uipatch.py`.
+
+### The simulator (`tools/ui-sim/`)
+
+    python simtalents.py <FTA client> <patch-O.mpq> <cache folder> --class PROPHET [--level 60] [--known <spec
+                         entry>:1] [--spells <folder with Spell.dbc>] [--script file.lua] [--dump out.txt] [--art]
+
+Loads FTA's real interface files and the patch in a Lua 5.1 interpreter and 3.3.5 widget model written in
+Python (`minilua.py`, `uisim.py`; no Lua needed), plays the server's messages, opens the window and lists Lua
+errors with tracebacks, missing textures and everything drawn. Run it before every install of patch-O. Clean for
+all 21 classes with both views, hovering and clicking every node. It cannot show how the art looks.
+
+What the first in-game test (an empty window) taught:
+
+- One failed file empties the window. An icon row missing from `AtlasInfo.lua` stopped `SharedConstants.lua`, so
+  every row stays now and only unused art is left out.
+- `uideps.walk` cannot see names used only in strings (templates, mixins) or that Wow.exe also contains (`Item`,
+  `Spell`): `EXTRA_ROOTS`. Single names from stock files CoA changed come in through `EXTRACT`.
+- `SharedOverwrites.lua` and `ErrorHandler` stay out: they hid the real errors. `CoACompat_Client.lua` logs every
+  Lua error to `CoACompatErrorLog` in `WTF\Account\<account>\SavedVariables.lua` (written at logout).
+- CoA's client adds `bit.contains`, `GetAllAttributes`, `SetMaskedTexture` and others; the layer has them.
+  3.3.5 has no texture masks: icons are cut round with `SetPortraitToTexture`.
+
