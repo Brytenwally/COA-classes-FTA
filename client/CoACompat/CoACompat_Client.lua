@@ -101,6 +101,26 @@ ErrorHandler = ErrorHandler or {
 -- From CoA's Constants.lua (17 on custom classes).
 NUM_MYSTIC_ENCHANT_SLOTS = NUM_MYSTIC_ENCHANT_SLOTS or 17
 
+-- CoA's client asks the server for things it has not cached and calls back when they arrive. 3.3.5 has no
+-- event for that: call back at once, with what the cache holds.
+local function QueryListener()
+    local listener = {}
+    function listener:Query() end
+    function listener:AddCallback(_, callback)
+        if callback then
+            callback()
+        end
+    end
+    function listener:AddCancelableCallback(id, callback)
+        self:AddCallback(id, callback)
+        return function() end
+    end
+    return listener
+end
+ItemQueryListener = ItemQueryListener or QueryListener()
+QuestQueryListener = QuestQueryListener or QueryListener()
+CreatureQueryListener = CreatureQueryListener or QueryListener()
+
 -- CoA hooks these two invite functions of its client; a missing one would stop its file from loading.
 if SuggestInvite == nil then
     function SuggestInvite() end

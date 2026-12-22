@@ -71,6 +71,9 @@ AFTER = 2"""
         self.assertEqual(uipatch.lua_statement(self.LUA, "LONG"), "LONG = CAP\n    + 1")
         self.assertEqual(uipatch.lua_statement(self.LUA, "AFTER"), "AFTER = 2")
         self.assertIsNone(uipatch.lua_statement(self.LUA, "Helper"))
+        mixin = "M = {}\nfunction M:A(x)\n  if x then return end\nend\nfunction N:A() end\nfunction M.B() return 1 end\nX = 1"
+        self.assertEqual(uipatch.lua_methods(mixin, "M"),
+                         ["function M:A(x)\n  if x then return end\nend", "function M.B() return 1 end"])
 
     def test_xml(self):
         xml = ('<Ui><Font name="F" inherits="G" virtual="true"/><Frame name="T" virtual="true"><Frames><Frame name="x"/>'

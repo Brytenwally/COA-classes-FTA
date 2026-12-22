@@ -67,7 +67,8 @@ EXTRACT = """
 GameTooltip_GenericTooltip GameTooltip_AddSpacer GameTooltip_AddIDLine GetScaledCursorPosition GetScreenSize
 CHARACTER_ADVANCEMENT_CLASS_ORDER CA_USE_GATES_DEBUG IS_PRESET_CHANGE_SPELL IS_PRESET_SAVE_SPELL
 PRESET_CHANGE_SPELLS PRESET_SAVE_SPELLS MAX_MYSTIC_ENCHANT_PRESETS ILVL_INVALID_SLOTS
-PVE_POWER_CAP PVP_POWER_CAP RULESETS StaticPopup_UpdateText
+PVE_POWER_CAP PVP_POWER_CAP RULESETS StaticPopup_UpdateText MARKUP_AE_ICON MARKUP_TE_ICON MagicButton_OnLoad
+SimpleRankMixin AnimatedFontChildMixin GetCreatureIDFromGUID SystemFont16_Shadow_ThickOutline
 SimpleRankFrameTemplate SystemFont22_Shadow_ThickOutline SystemFont_Shadow_Huge2 GameFontNormalHuge2
 """.split()
 # Files the walk misses: they are named only in strings, or by a word Wow.exe also contains ("Item").
@@ -77,6 +78,7 @@ EXTRA_ROOTS = [
     "INTERFACE\\FRAMEXML\\OBJECTS\\QUEST.LUA",
     "INTERFACE\\FRAMEXML\\OBJECTS\\CREATURE.LUA",
     "INTERFACE\\FRAMEXML\\CURRENCYBAR.XML",
+    "INTERFACE\\SHAREDXML\\UTIL\\DRAWUTIL.LUA",
     "INTERFACE\\FRAMEXML\\ICONSELECTORFRAME.XML",
     "INTERFACE\\FRAMEXML\\SPECLISTITEM.XML",
     "INTERFACE\\SHAREDXML\\KEYWORDTOOLTIP.XML",
@@ -287,6 +289,16 @@ def lua_statement(text, name):
     return text[start[1]:].rstrip() if start and start[0] == "value" else None
 
 
+def lua_methods(text, name):
+    """The source of every top-level "function name:method" / "function name.method" of a Lua file."""
+    out = []
+    for m in re.finditer(r"^function\s+%s[:.](\w+)" % re.escape(name), text, re.M):
+        body = lua_statement(re.sub(r"^function\s+%s[:.]" % re.escape(name), "function ", text[m.start():], count=1), m.group(1))
+        if body:
+            out.append(m.group(0) + body[len("function " + m.group(1)):])
+    return out
+
+
 def xml_element(text, name):
     """The source of the element with this name attribute in a UI XML file, or None."""
     m = re.search(r'<(\w+)\s[^>]*?\bname="%s"[^>]*>' % re.escape(name), text)
@@ -317,6 +329,8 @@ def extract(coa, names, fta_defined):
                     continue
             if upper.endswith(".LUA"):
                 found = lua_statement(text, name)
+                if found:
+                    found = "\n".join([found] + lua_methods(text, name))
                 bucket, mark = lua, "-- %s"
             elif upper.endswith(".XML"):
                 found = xml_element(text, name)
@@ -574,6 +588,9 @@ def main():
     else:
         atlas_text = None
 
+    extra_lua, extra_xml, lost = extract(coa, EXTRACT, fta_defined)
+    for ref in TEXTURE_REF.findall(extra_lua + extra_xml) + re.findall(r"\|T(Interface[^:|\"]+):", extra_lua):
+        texture_refs.setdefault(norm(ref.replace("\\\\", "\\")), "Extracted")
     art = []
     art_names = set()
     for ref in sorted(texture_refs):
@@ -607,7 +624,6 @@ def main():
                   "keeps %d of FTA's globals" % len(shared)))
     files.append((TARGET + "Compat\\Restore.lua", RESTORE_LUA.encode("latin-1"), "restores them"))
     loader.append('  <Script file="CoA\\Compat\\Snapshot.lua"/>')
-    extra_lua, extra_xml, lost = extract(coa, EXTRACT, fta_defined)
     extra_xml = edit_xml('<Ui xmlns="http://www.blizzard.com/wow/ui/">\n' + extra_xml + "</Ui>\n",
                          "Interface\\FrameXML\\Extracted.xml", need_upper)
     # Values made with CoA's own tables wait until SharedXML has loaded.

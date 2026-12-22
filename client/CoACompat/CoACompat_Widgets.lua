@@ -149,6 +149,38 @@ function TEXTURE:GetAtlas()
     return self.coaAtlas
 end
 
+-- 3.3.5 has no texture masks. SetPortraitToTexture cuts a 64x64 texture (every icon) to a circle, which fits
+-- the round and the eight-sided nodes; square masks keep the texture as it is. The two halves of a choice node
+-- become the left and right half of a circle.
+function TEXTURE:SetMaskedTexture(file, mask)
+    mask = tostring(mask or ""):lower()
+    if file and not mask:find("flyout") and pcall(SetPortraitToTexture, self, file) then
+        if mask:find("choiceleft") then
+            self:SetTexCoord(0, 0.5, 0, 1)
+            self:ClearAllPoints()
+            self:SetPoint("TOPLEFT", self:GetParent(), "TOPLEFT")
+            self:SetPoint("BOTTOMRIGHT", self:GetParent(), "BOTTOM")
+        elseif mask:find("choiceright") then
+            self:SetTexCoord(0.5, 1, 0, 1)
+            self:ClearAllPoints()
+            self:SetPoint("TOPLEFT", self:GetParent(), "TOP")
+            self:SetPoint("BOTTOMRIGHT", self:GetParent(), "BOTTOMRIGHT")
+        end
+        return
+    end
+    self:SetTexture(file)
+end
+
+function TEXTURE:SetPortraitTexture(file)
+    if not pcall(SetPortraitToTexture, self, file) then
+        self:SetTexture(file)
+    end
+end
+
+function TEXTURE:SetPortraitUnit(unit)
+    SetPortraitTexture(self, unit)
+end
+
 function TEXTURE:SetColorTexture(r, g, b, a)
     self:SetTexture(r, g, b, a)
 end
