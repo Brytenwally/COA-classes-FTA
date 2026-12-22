@@ -66,10 +66,26 @@ EXCLUDE = [
 EXTRACT = """
 GameTooltip_GenericTooltip GameTooltip_AddSpacer GameTooltip_AddIDLine GetScaledCursorPosition GetScreenSize
 CHARACTER_ADVANCEMENT_CLASS_ORDER CA_USE_GATES_DEBUG IS_PRESET_CHANGE_SPELL IS_PRESET_SAVE_SPELL
-PRESET_CHANGE_SPELLS PRESET_SAVE_SPELLS MAX_MYSTIC_ENCHANT_PRESETS NUM_MYSTIC_ENCHANT_SLOTS ILVL_INVALID_SLOTS
+PRESET_CHANGE_SPELLS PRESET_SAVE_SPELLS MAX_MYSTIC_ENCHANT_PRESETS ILVL_INVALID_SLOTS
 PVE_POWER_CAP PVP_POWER_CAP RULESETS StaticPopup_UpdateText
-SimpleRankFrameTemplate IconSelectorFrameTemplate GameFontNormalHuge2
+SimpleRankFrameTemplate SystemFont_Shadow_Huge2 GameFontNormalHuge2
 """.split()
+# Files the walk misses: they are named only in strings, or by a word Wow.exe also contains ("Item").
+EXTRA_ROOTS = [
+    "INTERFACE\\FRAMEXML\\OBJECTS\\ITEM.LUA",
+    "INTERFACE\\FRAMEXML\\ICONSELECTORFRAME.XML",
+    "INTERFACE\\FRAMEXML\\SPECLISTITEM.XML",
+    "INTERFACE\\SHAREDXML\\KEYWORDTOOLTIP.XML",
+]
+CLASS_TOKENS = """hero barbarian witchdoctor demonhunter witchhunter stormbringer fleshwarden guardian monk sonofarugal
+ranger prophet chronomancer pyromancer cultist necromancer suncleric tinker reaper wildwalker starcaller spiritmage warrior
+mage rogue druid hunter shaman priest warlock paladin deathknight""".split()
+# CoA's client finds "$parentButton" as self.Button; 3.3.5 does not.
+XML_EDITS = [
+    ('self.Button:SetScript("OnClick", FrameUtil.PassOnClickToParent)',
+     'self.Button = self.Button or _G[self:GetName() .. "Button"]; '
+     'self.Button:SetScript("OnClick", FrameUtil.PassOnClickToParent)'),
+]
 # The window's addons, in the order they load (TalentUI's tree base comes first).
 ADDONS = ["Descension_TalentUI", "Descension_CoATalents"]
 # Names the layer gives without defining them in a way uideps.lua_names sees.
@@ -90,6 +106,19 @@ HANDLER_ARGS = {
     "OnMouseWheel": "self, delta",
     "OnDragStart": "self, button",
     "OnValueChanged": "self, value",
+    "OnAttributeChanged": "self, name, value",
+    "OnSizeChanged": "self, width, height",
+    "OnVerticalScroll": "self, offset",
+    "OnHorizontalScroll": "self, offset",
+    "OnScrollRangeChanged": "self, xrange, yrange",
+    "OnTextChanged": "self, userInput",
+    "OnCursorChanged": "self, x, y, w, h",
+    "OnHyperlinkClick": "self, link, text, button",
+    "OnHyperlinkEnter": "self, link, text",
+    "OnHyperlinkLeave": "self, link, text",
+    "OnMinMaxChanged": "self, min, max",
+    "OnFinished": "self, requested",
+    "OnStop": "self, requested",
     "OnChar": "self, text",
     "OnKeyDown": "self, key",
     "OnKeyUp": "self, key",
@@ -170,14 +199,16 @@ def nine_slice_layouts(text):
     return layouts
 
 
-def snapshot_lua(names):
-    """Saves FTA's values of names CoA's files are about to redefine."""
+def snapshot_lua(names, attributes=()):
+    """Saves FTA's values of names CoA's files are about to redefine; the attribute names of CoA's XML."""
     rows = ",\n".join('    "%s"' % n for n in names)
     return ("local saved = {}\n"
             "CoACompat.FTAGlobals = saved\n"
             "for _, name in ipairs({\n%s\n}) do\n"
             "    if _G[name] ~= nil then saved[name] = _G[name] end\n"
-            "end\n" % rows)
+            "end\n" % rows
+            + "-- For Frame:GetAllAttributes (CoACompat_Widgets.lua).\n"
+            + "CoACompat.AttributeNames = {\n" + "".join('    "%s",\n' % a for a in sorted(attributes)) + "}\n")
 
 
 RESTORE_LUA = """-- FTA's interface keeps its own globals; CoA's copies stay in CoACompat.CoAGlobals.
@@ -194,6 +225,10 @@ for name, fta in pairs(CoACompat.FTAGlobals) do
     if value ~= fta then
         coa[name] = value
         if type(fta) == "table" and type(value) == "table" then
+            -- CoA's colours have methods (GetRGB, WrapText, ...) through their metatable.
+            if getmetatable(fta) == nil and type(getmetatable(value)) == "table" then
+                setmetatable(fta, getmetatable(value))
+            end
             if #fta > 0 then
                 for _, v in ipairs(value) do
                     if not Contains(fta, v) then table.insert(fta, v) end
@@ -372,6 +407,8 @@ def edit_xml(text, path, need_upper):
     """CoA's XML for the 3.3.5 parser; includes point at the relocated files."""
     text = FUNCTION_HANDLER.sub(lambda m: handler_body(_Groups(m)), text)
     text = re.sub(r'\s(?:secureMixin|mixin)="[^"]*"', "", text)
+    for old, new in XML_EDITS:
+        text = text.replace(old, new)
     folder = path.rsplit("\\", 1)[0]
 
     def include(match):
@@ -415,7 +452,8 @@ def main():
     known |= {"C_CharacterAdvancement", "C_ClassInfo"}
 
     info, definer = uideps.file_info(coa)
-    need, missing, external = uideps.walk(info, definer, known, uideps.DEFAULT_ROOTS, FOLLOW, EXCLUDE)
+    need, missing, external = uideps.walk(info, definer, known, uideps.DEFAULT_ROOTS + EXTRA_ROOTS,
+                                         FOLLOW + EXTRA_ROOTS, EXCLUDE)
     need_upper = set(need)
     order = load_order(coa, need)
     included_by = set()
@@ -491,6 +529,10 @@ def main():
                 and len(re.sub(r"%[sd]|[-_.]", "", lit)) >= PATTERN_MIN_FIXED]
     prefixes = [(lit.lower(), lit) for lit in literals if len(lit) >= 8 and lit[-1] in "-_"]
     lowered = {lit.lower(): lit for lit in literals}
+    for lit in list(literals):  # "class-" .. class:lower()
+        if len(lit) >= 5 and lit[-1] in "-_":
+            for token in CLASS_TOKENS:
+                lowered.setdefault((lit + token).lower(), lit)
 
     # "name-Left", "_name-Center-Pressed", ... of a three-slice button that names only "name".
     piece = re.compile(r"^[_!]?(.{8,}?)-(?:left|right|center|middle|top|bottom)(?:-(?:disabled|pressed|down|highlight|hover))?$")
@@ -517,7 +559,8 @@ def main():
             m = ATLAS_LINE.match(line)
             if m:
                 lit = atlas_used(m.group(1))
-                if lit is None:
+                if lit is None:  # Its row stays (a missing one stops the file that asks); its art does not come.
+                    kept.append(line)
                     continue
                 why = "atlas %s via '%s' in %s" % (m.group(1), lit, literals[lit])
                 atlas_rows.append((m.group(1), m.group(2), lit, literals[lit]))
@@ -554,23 +597,34 @@ def main():
         if upper.endswith(".LUA"):
             coa_lua |= uideps.lua_names(uideps.read(coa[upper]))[0]
     shared = sorted((coa_lua & fta_lua) - layer_names(layer))
-    files.append((TARGET + "Compat\\Snapshot.lua", snapshot_lua(shared).encode("latin-1"),
+    attributes = {name for upper in order if upper.endswith(".XML")
+                  for name in re.findall(r'<Attribute\s+name="([^"]+)"', uideps.read(coa[upper]))}
+    files.append((TARGET + "Compat\\Snapshot.lua", snapshot_lua(shared, attributes).encode("latin-1"),
                   "keeps %d of FTA's globals" % len(shared)))
     files.append((TARGET + "Compat\\Restore.lua", RESTORE_LUA.encode("latin-1"), "restores them"))
     loader.append('  <Script file="CoA\\Compat\\Snapshot.lua"/>')
     extra_lua, extra_xml, lost = extract(coa, EXTRACT, fta_defined)
     extra_xml = edit_xml('<Ui xmlns="http://www.blizzard.com/wow/ui/">\n' + extra_xml + "</Ui>\n",
                          "Interface\\FrameXML\\Extracted.xml", need_upper)
+    # Values made with CoA's own tables wait until SharedXML has loaded.
+    parts = re.split(r"^(?=-- Interface\\)", extra_lua, flags=re.M)
+    late = [p for p in parts if re.search(r"\bEnum\.", p) and not re.match(r"--[^\n]*\nfunction ", p)]
+    extra_lua = "".join(p for p in parts if p not in late)
     files.append((TARGET + "Compat\\Extracted.lua", extra_lua.encode("latin-1"), "single names from CoA's stock files"))
+    files.append((TARGET + "Compat\\ExtractedLate.lua", "".join(late).encode("latin-1"), "the ones that need CoA's Enum"))
+    last_shared = max([i for i, u in enumerate(order) if u.startswith("INTERFACE\\SHAREDXML\\") and u not in included_by],
+                      default=-1)
     files.append((TARGET + "Compat\\Extracted.xml", extra_xml.encode("latin-1"), "single names from CoA's stock files"))
     loader.append('  <Script file="CoA\\Compat\\Extracted.lua"/>')
     loader.append('  <Include file="CoA\\Compat\\Extracted.xml"/>')
     if lost:
         print("not found in CoA's client: " + ", ".join(lost))
 
-    for upper in order:
+    for index, upper in enumerate(order):
         path = coa[upper][0]
         body = coa[upper][1].read(path) or b""
+        if body.startswith(b"\xef\xbb\xbf"):  # Lua 5.1 does not take a byte order mark
+            body = body[3:]
         if upper == ATLAS_INFO and atlas_text is not None:
             body = atlas_text.encode("latin-1")
         if upper.endswith(".XML"):
@@ -579,6 +633,8 @@ def main():
         if upper not in included_by:
             rel = relocate(path)[len("Interface\\FrameXML\\"):]
             loader.append('  <%s file="%s"/>' % ("Include" if upper.endswith(".XML") else "Script", rel))
+        if index == last_shared:
+            loader.append('  <Script file="CoA\\Compat\\ExtractedLate.lua"/>')
     loader.append('  <Script file="CoA\\Compat\\Restore.lua"/>')
     loader.append("</Ui>")
     files.append((LOADER, ("\r\n".join(loader) + "\r\n").encode("latin-1"), "loads the window"))

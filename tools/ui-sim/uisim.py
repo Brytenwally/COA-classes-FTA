@@ -317,6 +317,8 @@ class UI:
         self.read = read_file
         self.exe = exe_names
         self.parent_first = parent_first
+        self.pending_owner = None
+        self.pending_frames = []
         self.version = 0
         self.now = 1000.0
         self.templates = {}
@@ -1577,7 +1579,29 @@ class UI:
         return v if type(v) is str else text
 
     def apply(self, w, node, template=False):
-        """Applies one XML node (its own inherited templates first) to a widget."""
+        """Applies one XML node (its own inherited templates first) to a widget.
+
+        Child frames are made when the node and all its templates are done, so a child's OnLoad sees the
+        attributes of the parent's own node (CoA's button templates depend on it)."""
+        outer = self.pending_frames
+        if self.pending_owner is not w:
+            owner, self.pending_owner, self.pending_frames = self.pending_owner, w, []
+            try:
+                self.apply_node(w, node, template)
+                frames, self.pending_frames = self.pending_frames, []
+                for c in frames:
+                    for f in c.kids:
+                        if f.tag in WIDGET_ELEMENTS:
+                            self.make(f, w)
+                        else:
+                            self.log.append(f"{self.context}:{f.line}: unrecognized frame type {f.tag}")
+            finally:
+                self.pending_owner, self.pending_frames = owner, outer
+        else:
+            self.apply_node(w, node, template)
+        self.dirty()
+
+    def apply_node(self, w, node, template=False):
         inherits = node.get("inherits")
         if inherits:
             for name in re.split(r"\s*,\s*", inherits.strip()):
@@ -1732,13 +1756,7 @@ class UI:
                 w.p["Backdrop"] = (self.xml_backdrop(c),)
             elif tag in WIDGET_ELEMENTS and WIDGET_ELEMENTS[tag] in ("Alpha", "Rotation", "Scale", "Translation", "Path") or tag == "animation":
                 self.make(c, w)
-        for c in frames:
-            for f in c.kids:
-                if f.tag in WIDGET_ELEMENTS:
-                    self.make(f, w)
-                else:
-                    self.log.append(f"{self.context}:{f.line}: unrecognized frame type {f.tag}")
-        self.dirty()
+        self.pending_frames.extend(frames)
 
     def xml_backdrop(self, c):
         t = Table()
@@ -1893,7 +1911,7 @@ class UI:
             i = frames.index(self.widget(prev)) + 1
             return frames[i].t if i < len(frames) else None
 
-        def send_addon(prefix=None, msg=None, channel=None, target=None):
+        def send_addon(prefix=None, msg=None, channel=None, target=None, *_):
             self.sent.append((prefix, msg, channel, target))
 
         for name, f in {

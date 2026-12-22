@@ -173,7 +173,7 @@ class Session:
         def setcvar(name=None, value=None, *_):
             cvars[str(name).lower()] = ui.lua.tostring(value) if value is not None else "0"
         cvars.update({"useuiscale": "0", "uiscale": "1", "gxresolution": "1365x768", "synchronizesettings": "1", "lastcharacterindex": "0",
-                      "scriptprofile": "0", "scripterrors": "1"})
+                      "scriptprofile": "0", "scripterrors": "0"})
         g["GetCVar"], g["SetCVar"], g["RegisterCVar"] = getcvar, setcvar, lambda n=None, v="0", *_: cvars.setdefault(str(n).lower(), v or "0")
         g["GetCVarBool"] = lambda n=None: 1 if getcvar(n) not in ("0", "") else None
         g["GetCVarInfo"] = lambda n=None: [getcvar(n), "0", 0, 1, 1, None] if str(n).lower() in cvars else None

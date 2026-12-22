@@ -124,6 +124,18 @@ function FRAME:SetEnabled(enabled)
     end
 end
 
+-- 3.3.5 cannot list a frame's attributes; uipatch.py writes the names CoA's XML uses.
+function FRAME:GetAllAttributes()
+    local attributes = {}
+    for _, name in ipairs(Compat.AttributeNames or {}) do
+        local value = self:GetAttribute(name)
+        if value ~= nil then
+            attributes[name] = value
+        end
+    end
+    return attributes
+end
+
 function FRAME:SetClipsChildren() end
 function FRAME:SetFixedFrameStrata() end
 function FRAME:SetFixedFrameLevel() end

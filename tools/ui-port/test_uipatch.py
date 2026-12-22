@@ -27,7 +27,7 @@ class EditXml(unittest.TestCase):
         self.assertIn("<OnEvent>OnEventToMethod(self, event, ...)</OnEvent>", out)
         self.assertIn("<OnEnter>FrameUtil.PassOnEnterToParent(self, motion)</OnEnter>", out)
         self.assertIn("<OnClick>Panel_OnClick(self, button, down)</OnClick>", out)
-        self.assertIn("<OnTextChanged>Box_OnTextChanged(self)</OnTextChanged>", out)
+        self.assertIn("<OnTextChanged>Box_OnTextChanged(self, userInput)</OnTextChanged>", out)
         self.assertNotIn("function=", out)
 
     def test_body_handlers_stay(self):

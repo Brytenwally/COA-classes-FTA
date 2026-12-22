@@ -98,6 +98,9 @@ ErrorHandler = ErrorHandler or {
     ShowNewestError = function() end,
 }
 
+-- From CoA's Constants.lua (17 on custom classes).
+NUM_MYSTIC_ENCHANT_SLOTS = NUM_MYSTIC_ENCHANT_SLOTS or 17
+
 -- CoA hooks these two invite functions of its client; a missing one would stop its file from loading.
 if SuggestInvite == nil then
     function SuggestInvite() end
