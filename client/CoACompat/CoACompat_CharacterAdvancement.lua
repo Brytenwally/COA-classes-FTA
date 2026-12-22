@@ -274,6 +274,17 @@ local function MeetsRequirements(entry, rankOf)
     return true
 end
 
+-- Free automatic entries (the top of 19 spec trees is one) count when their own conditions are met: the server
+-- grants those by itself.
+local function IsLinkLearned(id, rankOf)
+    if rankOf(id) > 0 then
+        return true
+    end
+    local entry = Entry(id)
+    return entry ~= nil and not IsPaid(entry) and not IsSelectableFree(entry) and #(entry.RequiredIDs or {}) > 0
+        and PlayerLevel() >= (entry.RequiredLevel or 0) and MeetsRequirements(entry, rankOf)
+end
+
 -- ConnectedNodes are the entries above this one, where the arrows come from. One learned is enough: many entries
 -- link to both halves of a choice, of which only one can be learned. The top row has none.
 local function MeetsConnections(entry, rankOf)
@@ -281,7 +292,7 @@ local function MeetsConnections(entry, rankOf)
     for _, id in ipairs(entry.ConnectedNodes or {}) do
         local other = Entry(id)
         if other and IsUsable(other) then
-            if rankOf(id) > 0 then
+            if IsLinkLearned(id, rankOf) then
                 return true
             end
             linked = true
@@ -1112,7 +1123,7 @@ function CA.IsConnectionAllowed(aboveID, id)
     end
     for _, linkedID in ipairs(entry.ConnectedNodes or {}) do
         local linked = Entry(linkedID)
-        if linked and PendingRank(linkedID) > 0
+        if linked and IsLinkLearned(linkedID, PendingRank)
                 and (linkedID == above.ID or (linked.Group or 0) ~= 0 and linked.Group == above.Group) then
             return true
         end

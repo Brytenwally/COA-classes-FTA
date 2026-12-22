@@ -384,6 +384,7 @@ def main():
         s.say("\n=== load messages")
         for line in dict.fromkeys(ui.log):
             s.say("  " + line[:200])
+        s.known = s.with_free_entries(s.known)  # the server grants these at login
         s.answer()
         ui.tick(times=3)
         mark = len(ui.errors)

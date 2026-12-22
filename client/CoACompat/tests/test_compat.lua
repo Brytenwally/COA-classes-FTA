@@ -184,6 +184,8 @@ Add({ ID = 40, SpecID = 0, AECost = 1, Spells = { 4000 }, Flags = 0x8 })
 Add({ ID = 50, SpecID = 0, AECost = 1, Spells = { 5010 } })
 Add({ ID = 51, SpecID = 0, AECost = 1, Spells = { 5110 }, Group = 7, ConnectedNodes = { 50 } })
 Add({ ID = 52, SpecID = 0, AECost = 1, Spells = { 5210 }, Group = 7, ConnectedNodes = { 50 } })
+Add({ ID = 54, SpecID = 2, Spells = { 5410 }, RequiredIDs = { 200, 40 } })
+Add({ ID = 55, SpecID = 2, TECost = 1, Spells = { 5510 }, ConnectedNodes = { 54 } })
 Add({ ID = 53, SpecID = 0, AECost = 1, Spells = { 5310 }, ConnectedNodes = { 51, 52 } })
 
 for _, file in ipairs({ "CoACompat_Core.lua", "CoACompat_CharacterAdvancement.lua", "CoACompat_Stubs.lua",
@@ -466,6 +468,11 @@ Check(not ok and reason == "CA_UNLEARN_MISSING_CONNECTED_ENTRIES", "removal keep
 Check(CA.CanRemoveByEntryID(53), "the lowest talent can be removed")
 Check(CA.CanApplyPendingBuild(), "linked build can be saved")
 CA.CancelPendingBuild()
+-- An automatic entry at the top of a tree counts once its own conditions are met.
+Deliver("K", Known({ { 200, 1 }, { 40, 1 } }))
+Check(CA.CanAddByEntryID(55, 1) and CA.IsConnectionAllowed(54, 55), "automatic entry above")
+Deliver("K", Known({ { 200, 1 } }))
+Check(not CA.CanAddByEntryID(55, 1), "automatic entry without its condition")
 -- A build saved without its links still works and can be changed.
 Deliver("K", Known({ { 200, 1 }, { 40, 1 }, { 53, 1 } }))
 Check(CA.AddByEntryID(50, 1) and CA.CanApplyPendingBuild(), "old build can be saved")
@@ -483,7 +490,7 @@ Equal(table.concat(shown, ","), "native 1010,spell:5001", "spell tooltips")
 ------------------------------------------------------------------------------------------------------
 
 local all = CA.GetAllEntries()
-Equal(#all, 13, "all entries")
+Equal(#all, 15, "all entries")
 all[1].Class = "BARBARIAN"
 Equal(CA.GetEntryByInternalID(all[1].ID).Class, "Barbarian", "GetAllEntries hands out copies")
 Equal(CA.GetEntryBySpellID(2011).ID, 20, "entry by rank spell")
@@ -521,7 +528,7 @@ Equal(sent[1] and sent[1].target, "Tester", "whispered to oneself")
 -- Each tree gets its own entries (40 is disabled), with a connection list to walk.
 Equal(#CA.GetEntriesByClass("Barbarian", "Class", false), 8, "class tree entries")
 Equal(#CA.GetEntriesByClass("BARBARIAN", "Brutality", false), 2, "spec tree entries")
-Equal(#CA.GetEntriesByClass("Barbarian"), 12, "all entries of the class")
+Equal(#CA.GetEntriesByClass("Barbarian"), 14, "all entries of the class")
 Equal(#CA.GetEntriesByClass("Barbarian", "Class", true), 9, "class tree with hidden entries")
 Equal(type(CA.GetEntriesByClass("Barbarian")[1].ConnectedNodes), "table", "connections default to none")
 
