@@ -12,7 +12,7 @@ local Compat = CoACompat
 ------------------------------------------------------------------------------------------------------
 
 local function AtlasInfoOf(atlas)
-    local info = atlas and AtlasInfo and AtlasInfo[atlas]
+    local info = atlas and AtlasInfo and (AtlasInfo[atlas] or AtlasInfo[atlas:lower()])
     if not info then
         return nil
     end

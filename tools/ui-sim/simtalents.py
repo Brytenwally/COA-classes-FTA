@@ -198,6 +198,11 @@ class Session:
             for token, name in localized.items():
                 t.set(token, name)
         g["FillLocalizedClassList"] = fill
+        g["SimPrint"] = lambda *v: print("print:", *(ui.lua.tostring(x) for x in v))
+
+        def portrait(texture=None, file=None, *_):
+            ui.widget(texture).texture = file
+        g["SetPortraitToTexture"] = portrait
         self.localized = localized
         for token in ("WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT", "SHAMAN", "MAGE", "WARLOCK", "DRUID",
                       "BARBARIAN", "WITCHDOCTOR", "DEMONHUNTER", "WITCHHUNTER", "STORMBRINGER", "FLESHWARDEN", "GUARDIAN", "MONK",

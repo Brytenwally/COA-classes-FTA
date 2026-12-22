@@ -131,7 +131,7 @@ HANDLER_ARGS = {
 }
 
 TEXTURE_REF = re.compile(r"""["']((?:Interface|Fonts)(?:\\\\|\\|/)[^"'<>\r\n]+)["']""", re.I)
-STRING_LITERAL = re.compile(r"""["']([A-Za-z0-9_%.\-]{3,})["']""")
+STRING_LITERAL = re.compile(r"""["']([!A-Za-z0-9_%.\-]{3,})["']""")
 ATLAS_LINE = re.compile(r'^\s*\[\s*"([^"]+)"\s*\]\s*=\s*\{\s*"([^"]+)"')
 
 
