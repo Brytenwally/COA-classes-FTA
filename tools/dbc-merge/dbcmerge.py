@@ -45,6 +45,7 @@ from dbclib import HDR, Dbc, detect_string_columns  # noqa: E402
 
 CUSTOM_CLASS_BITS = 0xFFFFF800  # classes 12-32 (class 10, Hero, is bit 0x200 and is left out)
 NEW_SPELL_BASE = 691000         # first block free in both Spell.dbc files
+LANGUAGE_CATEGORY = 10         # SkillLine category of the languages
 NEW_RACES = (9, 14, 17, 22, 23, 24, 25, 26)  # FTA's playable races that CoA does not have
 STOCK_CLASSES = range(1, 12)
 ALL_STOCK_BUT_DK = 0x5DF        # a row with all these class bits is meant for every class of the race
@@ -323,9 +324,32 @@ def add_new_race_rows(tables):
             gaps[frow[1]] = gaps.get(frow[1], 0) | bits
     notes.append(f"SkillRaceClassInfo: +{sum(1 for _ in gaps)} skills opened to the CoA classes of FTA's races")
 
+    # The client lists a language only when SkillLineAbility has a row for the character's race AND
+    # class, and FTA's rows stop at the stock classes. CoA's own client leaves both masks open, so every
+    # language gets one row for the CoA classes with any race. (Which languages a character knows is
+    # decided by the skills the server grants, not by this row.)
     sla = tables["SkillLineAbility"]
+    languages = {r[0] for r in tables["SkillLine"].frows if r[1] == LANGUAGE_CATEGORY}
+    rows = sla.frows + list(sla.imported.values())
+    opened = {(r[1], r[2]) for r in rows if r[1] in languages and not r[3]
+              and (not r[4] or r[4] & CUSTOM_CLASS_BITS == CUSTOM_CLASS_BITS)}
+    spoken = 0
+    for frow in sla.frows:
+        if frow[1] not in languages or (frow[1], frow[2]) in opened:
+            continue
+        opened.add((frow[1], frow[2]))
+        row = list(frow)
+        row[0] = sla.new_id()
+        row[3] = 0
+        row[4] = CUSTOM_CLASS_BITS
+        sla.imported[row[0]] = row
+        spoken += 1
+    notes.append(f"SkillLineAbility: +{spoken} language rows for the CoA classes of every race")
+
     copies = 0
     for frow in sla.frows:
+        if frow[1] in languages:
+            continue
         bits = gaps.get(frow[1], 0)
         if not bits or not frow[4] or frow[4] & CUSTOM_CLASS_BITS:
             continue
