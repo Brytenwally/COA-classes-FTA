@@ -293,6 +293,24 @@ class Session:
         ids = entry.get("RequiredIDs") if entry else None
         return {v for v in (ids.get(i) for i in (1, 2, 3)) if v} if ids else set()
 
+    def with_free_entries(self, build):
+        """The build with the free entries it grants, as the server's SlotKnownEntries adds them."""
+        entries = {k: v for k, v in self.ui.lua.G.get("COA_TALENT_DATA").get("Entries").d.items()}
+        known = {e: r for e, r in build if r}
+        ids = list(known) + [e for e, _ in self.known]
+        spec = next((entries[e].get("SpecID") for e in ids if e in entries and entries[e].get("SpecID")), 0)
+        class_id = next((entries[e].get("ClassID") for e in ids if e in entries), None)
+        free = [(k, v) for k, v in entries.items() if v.get("ClassID") == class_id and v.get("SpecID") in (0, spec)
+                and not v.get("AECost") and not v.get("TECost") and not v.get("Group")
+                and v.get("RequiredLevel") <= self.args.level]
+        changed = True
+        while changed:
+            changed = False
+            for k, _ in free:
+                if k not in known and not self.required(k) - set(known):
+                    known[k], changed = 1, True
+        return list(known.items())
+
     def answer(self):
         """Answers the messages the window sent: q = state, u = upload (checked like the
         server: an entry needs the entries it requires)."""
@@ -309,6 +327,7 @@ class Session:
                     raw = bytes.fromhex(self.upload)
                     n = struct.unpack_from("<I", raw)[0]
                     build = [struct.unpack_from("<II", raw, 4 + i * 21) for i in range(n)]
+                    build = self.with_free_entries(build)
                     refused = next((e for e, _ in build if self.required(e) - {k for k, r in build if r}), None)
                     if refused:
                         self.say(f"* server refused entry {refused}: it requires {sorted(self.required(refused))}")
