@@ -72,6 +72,9 @@ SimpleRankMixin AnimatedFontChildMixin GetCreatureIDFromGUID SystemFont16_Shadow
 SimpleRankFrameTemplate SystemFont22_Shadow_ThickOutline SystemFont_Shadow_Huge2 GameFontNormalHuge2
 """.split()
 # Files the walk misses: they are named only in strings, or by a word Wow.exe also contains ("Item").
+# CoA's scroll lists have bars of their own kind (buttons with a GetThumbTexture method) that FTA's
+# HybridScrollFrame_* functions cannot drive: CoA's files keep CoA's functions, under another name.
+OWN_NAMES = [(re.compile(r"\bHybridScrollFrame((?:ScrollButton)?_\w+)"), r"CoAHybridScrollFrame\1")]
 EXTRA_ROOTS = [
     "INTERFACE\\FRAMEXML\\OBJECTS\\ITEM.LUA",
     "INTERFACE\\FRAMEXML\\OBJECTS\\SPELL.LUA",
@@ -647,6 +650,11 @@ def main():
             body = body[3:]
         if upper == ATLAS_INFO and atlas_text is not None:
             body = atlas_text.encode("latin-1")
+        if upper != ATLAS_INFO:
+            text = body.decode("latin-1")
+            for old, new in OWN_NAMES:
+                text = old.sub(new, text)
+            body = text.encode("latin-1")
         if upper.endswith(".XML"):
             body = edit_xml(body.decode("latin-1"), path, need_upper).encode("latin-1")
         files.append((relocate(path), body, need[upper]))
