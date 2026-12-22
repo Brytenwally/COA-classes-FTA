@@ -163,6 +163,14 @@ class ArchiveOrder(unittest.TestCase):
                                  "patch-2.MPQ", "patch-O.MPQ"])
 
 
+class Toc(unittest.TestCase):
+    def test_string_functions_first_window_last(self):
+        toc = "# comment\r\n## Interface: 30300\r\nGlobalStrings.lua\r\nRestrictedExecution.lua\r\n"
+        self.assertEqual(uipatch.toc_with_window(toc).split("\r\n"),
+                         ["# comment", "## Interface: 30300", "CoA\\SharedXML\\TypeExtensions\\string.lua",
+                          "GlobalStrings.lua", "RestrictedExecution.lua", "CoATalents.xml", ""])
+
+
 class Paths(unittest.TestCase):
     def test_norm(self):
         self.assertEqual(uipatch.norm("Interface\\FrameXML\\..\\SharedXML\\./Util/Mixin.lua"),

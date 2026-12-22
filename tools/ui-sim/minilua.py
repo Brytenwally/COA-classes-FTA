@@ -1552,6 +1552,13 @@ def _install(lua):
         p = m.get("__metatable")
         return p if p is not None else m
 
+    def l_newproxy(m=None):
+        # newproxy(true): a new metatable; newproxy(proxy): that proxy's. RestrictedExecution.lua needs it, and
+        # stops before it freezes the string methods without it.
+        proxy = Table()
+        proxy.meta = Table() if m is True else m.meta if type(m) is Table else None
+        return proxy
+
     def l_unpack(t=None, i=1, j=None):
         checktab(t, 1, "unpack")
         i = int(i or 1)
@@ -1601,10 +1608,12 @@ def _install(lua):
         "unpack": l_unpack, "loadstring": l_loadstring, "getfenv": l_getfenv, "setfenv": l_setfenv,
         "rawget": lambda t, k: t.get(k), "rawset": rawset, "rawequal": rawequal,
         "print": lambda *a: lua.stdout("\t".join(lua.tostring(x) for x in a)),
-        "collectgarbage": lambda *a: 0, "gcinfo": lambda *a: [0, 0], "newproxy": lambda *a: Table(),
+        "collectgarbage": lambda *a: 0, "gcinfo": lambda *a: [0, 0], "newproxy": l_newproxy,
     }.items():
         G.d[k] = f
     G.d["_G"] = G
+    G.d["getglobal"] = lambda k=None, *_: G.get(k)
+    G.d["setglobal"] = lambda k=None, v=None, *_: G.set(k, v)
     G.d["_VERSION"] = "Lua 5.1"
 
     # ---- string

@@ -45,6 +45,10 @@ from dbclib import HDR, Dbc, detect_string_columns  # noqa: E402
 
 CUSTOM_CLASS_BITS = 0xFFFFF800  # classes 12-32 (class 10, Hero, is bit 0x200 and is left out)
 NEW_SPELL_BASE = 691000         # first block free in both Spell.dbc files
+# The client indexes these tables with one pointer and a count per skill (Wow.exe 3.3.5a, 0x812200), so the rows
+# of a skill must follow each other in the file. With a skill's rows in several places it only sees the last
+# run: characters of the CoA classes had no Common or Orcish that way. {table: column of the skill line}
+GROUPED_BY_SKILL = {"SkillRaceClassInfo": 1, "SkillLineAbility": 1}
 LANGUAGE_CATEGORY = 10         # SkillLine category of the languages
 NEW_RACES = (9, 14, 17, 22, 23, 24, 25, 26)  # FTA's playable races that CoA does not have
 STOCK_CLASSES = range(1, 12)
@@ -186,6 +190,14 @@ CHILD_OF = {"SpellVisualKitModelAttach": (1, "SpellVisualKit"), "Talent": (1, "T
 
 
 # ---------------------------------------------------------------- loading
+def grouped(rows, column):
+    """The rows with those of equal `column` next to each other, groups and rows in the order they came."""
+    groups = {}
+    for row in rows:
+        groups.setdefault(row[column], []).append(row)
+    return [row for group in groups.values() for row in group]
+
+
 class Table:
     def __init__(self, name):
         self.name = name
@@ -255,6 +267,8 @@ class Table:
     def write(self, rows):
         path = os.path.join(DBC_OUT, self.name + ".dbc")
         rows = sorted(rows, key=lambda r: r[0])
+        if self.name in GROUPED_BY_SKILL:
+            rows = grouped(rows, GROUPED_BY_SKILL[self.name])
         if self.raw:
             with open(path, "wb") as fh:
                 fh.write(HDR.pack(b"WDBC", len(rows), self.f.hdr_fields, self.f.rsize, 1))

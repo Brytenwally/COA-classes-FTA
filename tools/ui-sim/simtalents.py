@@ -287,8 +287,15 @@ class Session:
         self.deliver("A", struct.pack("<II", slot, slots))
         self.deliver("K", struct.pack("<I", len(known)) + b"".join(struct.pack("<IIIBII", e, r, 0, 0, 0, 0) for e, r in known))
 
+    def required(self, entry_id):
+        entries = self.ui.lua.G.get("COA_TALENT_DATA").get("Entries")
+        entry = entries.get(entry_id)
+        ids = entry.get("RequiredIDs") if entry else None
+        return {v for v in (ids.get(i) for i in (1, 2, 3)) if v} if ids else set()
+
     def answer(self):
-        """Answers the messages the window sent: q = state, u = upload (accepted as sent)."""
+        """Answers the messages the window sent: q = state, u = upload (checked like the
+        server: an entry needs the entries it requires)."""
         sent, self.ui.sent = self.ui.sent, []
         for prefix, msg, _, _ in sent:
             if prefix != "COA1":
@@ -301,7 +308,13 @@ class Session:
                 if fields[1] == fields[2]:
                     raw = bytes.fromhex(self.upload)
                     n = struct.unpack_from("<I", raw)[0]
-                    self.known = [struct.unpack_from("<II", raw, 4 + i * 21) for i in range(n)]
+                    build = [struct.unpack_from("<II", raw, 4 + i * 21) for i in range(n)]
+                    refused = next((e for e, _ in build if self.required(e) - {k for k, r in build if r}), None)
+                    if refused:
+                        self.say(f"* server refused entry {refused}: it requires {sorted(self.required(refused))}")
+                        self.deliver("U", b"CA_UPDATE_ENTRIES_NOT_TRAVERSIBLE\0\0" + struct.pack("<II", refused, 1))
+                        continue
+                    self.known = build
                     self.deliver("U", b"CA_UPDATE_ENTRIES_OK\0\0" + struct.pack("<II", 0, 0))
                     self.send_state(self.known)
         return sent

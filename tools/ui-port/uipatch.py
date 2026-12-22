@@ -254,6 +254,19 @@ end
 """
 
 
+STRING_LIBRARY_NAME = "Interface\\SharedXML\\TypeExtensions\\string.lua"
+
+
+def toc_with_window(text):
+    """FTA's FrameXML.toc with CoA's string functions first and the window last. RestrictedExecution.lua gives
+    strings a frozen copy of the string library: functions added after it are not found as methods
+    (value:startswith(...)) from interface files, only from addons."""
+    lines = text.rstrip("\r\n").splitlines()
+    first = next((i for i, line in enumerate(lines) if line.strip() and not line.startswith("#")), len(lines))
+    lines.insert(first, relocate(STRING_LIBRARY_NAME)[len("Interface\\FrameXML\\"):])
+    return "\r\n".join(lines + ["CoATalents.xml"]) + "\r\n"
+
+
 LIBRARY = {
     "bit": "band bor bxor bnot lshift rshift arshift mod",
     "string": "byte char dump find format gmatch gsub len lower match rep reverse sub upper split join trim gfind",
@@ -673,7 +686,7 @@ def main():
     if toc is None:
         print("FTA's client has no FrameXML.toc")
         return 1
-    toc_text = toc.decode("latin-1").rstrip("\r\n") + "\r\nCoATalents.xml\r\n"
+    toc_text = toc_with_window(toc.decode("latin-1"))
     files.append((FRAMEXML_TOC, toc_text.encode("latin-1"), "FTA's FrameXML.toc + CoATalents.xml"))
     files.extend(art)
 

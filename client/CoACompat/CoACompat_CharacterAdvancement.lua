@@ -461,9 +461,12 @@ Compat.OnMessage("U", function(reader)
         end
     end
     if not success and UIErrorsFrame then
-        local message = _G[learn ~= "" and learn or result] or _G[result] or result
         local entry = Entry(entryID)
-        UIErrorsFrame:AddMessage(message:format(entry and entry.Name or entryID, rank, ""), 1, 0.1, 0.1)
+        local name = entry and entry.Name or entryID
+        local reason = learn ~= "" and _G[learn]
+        local message = reason and reason:format(name, rank, "") or (_G[result] or result):format(name, rank, "")
+        message = message:gsub("|n", " "):gsub("%s*[^%s.%]]+:%s*$", "")  -- no empty "Reason:" at the end
+        UIErrorsFrame:AddMessage(message, 1, 0.1, 0.1)
     end
     Compat.Fire("CHARACTER_ADVANCEMENT_UPDATE_ENTRIES_RESULT", success, result, learn, entryID, rank)
     FirePendingUpdated()
@@ -905,19 +908,40 @@ function CA.CanSwitchActiveChrSpec(specID)
     return not identity or PlayerLevel() >= (identity.RequiredLevel or 0)
 end
 
--- Switching the specialization is an upload of the class tree and the new spec's identity entry; the
--- server restores the build stored for that spec.
+-- A specialization comes with a paid talent of the class tree, the first of its example spells (the server's
+-- CHR_SPECS_SIGNATURE_SPELL): the server only grants the identity entry together with it.
+local function SignatureOf(spec)
+    local spellID = spec.ExampleSpells and spec.ExampleSpells[1]
+    local row = spellID and classByToken[spec.Class]
+    for _, entry in ipairs(row and byClass[row.ClassID] or {}) do
+        for _, rankSpell in ipairs(entry.Spells or {}) do
+            if rankSpell == spellID then
+                return entry
+            end
+        end
+    end
+end
+
+-- Switching the specialization is an upload of the class tree without the old spec's talent, the new spec's
+-- identity entry and its talent (the server's SpecializationSwitch); the server restores the build stored
+-- for that spec.
 function CA.SwitchActiveChrSpec(specID)
     if not CA.CanSwitchActiveChrSpec(specID) then
         return false
     end
     local spec = specByID[specID]
     wipe(state.pending)
+    local old = specByID[ActiveChrSpec() or 0]
+    local departed = old and SignatureOf(old)
+    local signature = SignatureOf(spec)
     local list = UploadList(KnownRank, function(entry)
-        return (entry.SpecID or 0) == 0
+        return (entry.SpecID or 0) == 0 and entry ~= departed and entry ~= signature
     end)
     if spec.PassiveID and Entry(spec.PassiveID) then
         list[#list + 1] = { EntryID = spec.PassiveID, Rank = 1 }
+        if signature and signature.ID ~= spec.PassiveID then
+            list[#list + 1] = { EntryID = signature.ID, Rank = math.max(1, KnownRank(signature.ID)) }
+        end
     end
     state.applying = true
     return Compat.SendKnownEntries(list)

@@ -133,7 +133,7 @@ COA_TALENT_DATA = {
         [1] = { ID = 1, Class = "BARBARIAN", Spec = "BRUTALITY", Name = "Brutality", SortOrder = 2, PassiveID = 100,
                 ExampleSpells = { 5001 }, PrimaryStats = { "Strength" } },
         [2] = { ID = 2, Class = "BARBARIAN", Spec = "TACTICS", Name = "Tactics", SortOrder = 1, PassiveID = 200,
-                ExampleSpells = {} },
+                ExampleSpells = { 4000 } },
     },
     Essence = { [12] = { [1] = { 2, 0 }, [10] = { 5, 3 }, [20] = { 9, 7 } } },
     Entries = {},
@@ -400,7 +400,7 @@ Check(not CA.CanSwitchActiveChrSpec(2), "spec identity needs its level")
 player.level = 10
 wipe(sent)
 Check(CA.SwitchActiveChrSpec(2), "switch sends")
-Equal(DecodeUpload(), "10:2 11:1 200:1 31:1", "switch uploads the class tree and the new identity")
+Equal(DecodeUpload(), "10:2 11:1 200:1 31:1 40:1", "switch uploads the class tree, the new identity and its talent")
 local before = FiredCount("ASCENSION_CA_SPECIALIZATION_ACTIVE_ID_CHANGED")
 Deliver("K", Known({ { 200, 1 }, { 10, 2 }, { 11, 1 }, { 31, 1 } }))
 Equal(CA.GetActiveChrSpec(), 2, "new spec")

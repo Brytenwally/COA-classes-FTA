@@ -32,10 +32,16 @@ end
 
 if seterrorhandler and geterrorhandler then
     local previous = geterrorhandler()
+    local showing = false
+    -- The client's error window can raise errors itself while the interface loads, thousands of times over:
+    -- those are logged, not shown.
     seterrorhandler(function(message, ...)
         Compat.LogError(message)
-        if previous then
-            return previous(message, ...)
+        if previous and not showing then
+            showing = true
+            local _, result = pcall(previous, message, ...)
+            showing = false
+            return result
         end
     end)
 end
