@@ -199,7 +199,10 @@ class Session:
                 t.set(token, name)
         g["FillLocalizedClassList"] = fill
         self.localized = localized
-        for token in ("WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT", "SHAMAN", "MAGE", "WARLOCK", "DRUID"):
+        for token in ("WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT", "SHAMAN", "MAGE", "WARLOCK", "DRUID",
+                      "BARBARIAN", "WITCHDOCTOR", "DEMONHUNTER", "WITCHHUNTER", "STORMBRINGER", "FLESHWARDEN", "GUARDIAN", "MONK",
+                      "SONOFARUGAL", "RANGER", "PROPHET", "CHRONOMANCER", "PYROMANCER", "CULTIST", "NECROMANCER", "SUNCLERIC", "TINKER",
+                      "REAPER", "WILDWALKER", "STARCALLER", "SPIRITMAGE"):
             localized[token] = token.capitalize()
         g["GetChatWindowInfo"] = lambda i=1: ["General", 14, 0, 0, 0, .25, 1 if i == 1 else None, 1, i if i < 2 else None, None]
         g["ChatFrame_OnHyperlinkShow"] = None

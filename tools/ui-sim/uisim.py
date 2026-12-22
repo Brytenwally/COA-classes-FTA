@@ -1839,7 +1839,7 @@ class UI:
         elif kind == "number":
             v = self.number(v)
         w.attrs[at.get("name", "").lower()] = v
-        self.run_script(w, "OnAttributeChanged", at.get("name", "").lower(), v)
+        # OnAttributeChanged does not run for attributes in XML: CoA's button handler has no guard for it.
 
     # ---------------------------------------------------------------- the client's C functions
     def api(self, name, func):

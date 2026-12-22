@@ -1548,7 +1548,7 @@ def _install(lua):
     def l_getmeta(v=None):
         m = lua.metaof(v)
         if m is None:
-            return None
+            return [None]
         p = m.get("__metatable")
         return p if p is not None else m
 
