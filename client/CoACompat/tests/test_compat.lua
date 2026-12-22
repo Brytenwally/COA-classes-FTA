@@ -181,6 +181,10 @@ Add({ ID = 21, SpecID = 2, TECost = 1, Spells = { 2110 } })
 Add({ ID = 30, SpecID = 0, Group = 5, Spells = { 3000 } })
 Add({ ID = 31, SpecID = 0, Group = 5, Spells = { 3100 } })
 Add({ ID = 40, SpecID = 0, AECost = 1, Spells = { 4000 }, Flags = 0x8 })
+Add({ ID = 50, SpecID = 0, AECost = 1, Spells = { 5010 } })
+Add({ ID = 51, SpecID = 0, AECost = 1, Spells = { 5110 }, Group = 7, ConnectedNodes = { 50 } })
+Add({ ID = 52, SpecID = 0, AECost = 1, Spells = { 5210 }, Group = 7, ConnectedNodes = { 50 } })
+Add({ ID = 53, SpecID = 0, AECost = 1, Spells = { 5310 }, ConnectedNodes = { 51, 52 } })
 
 for _, file in ipairs({ "CoACompat_Core.lua", "CoACompat_CharacterAdvancement.lua", "CoACompat_Stubs.lua",
                         "CoACompat_Strings.lua" }) do
@@ -447,6 +451,27 @@ Check(not CA.SwitchActiveChrSpec(1) and #sent == 0, "a switch the player cannot 
 Check(UIErrorsFrame.messages[#UIErrorsFrame.messages]:find("104c", 1, true), "and says the price")
 player.level = 10
 
+-- Links: 51 and 52 (a choice) under 50; 53 under both halves.
+Deliver("K", Known({ { 200, 1 }, { 40, 1 } }))
+Check(not CA.CanAddByEntryID(53, 1), "a linked talent needs one above it")
+ok, reason = CA.CanAddByEntryID(51, 1)
+Check(not ok and reason == "CA_LEARN_MISSING_CONNECTED_ENTRIES", "missing link: " .. tostring(reason))
+Check(not CA.IsConnectionAllowed(50, 51), "arrow is dark")
+Check(CA.AddByEntryID(50, 1), "the top row has no link")
+Check(CA.IsConnectionAllowed(50, 51), "arrow is lit")
+Check(CA.AddByEntryID(52, 1) and CA.AddByEntryID(53, 1), "one half of a choice is enough")
+Check(CA.IsConnectionAllowed(51, 53), "arrow from a choice is lit by its other half")
+ok, reason = CA.CanRemoveByEntryID(50)
+Check(not ok and reason == "CA_UNLEARN_MISSING_CONNECTED_ENTRIES", "removal keeps links: " .. tostring(reason))
+Check(CA.CanRemoveByEntryID(53), "the lowest talent can be removed")
+Check(CA.CanApplyPendingBuild(), "linked build can be saved")
+CA.CancelPendingBuild()
+-- A build saved without its links still works and can be changed.
+Deliver("K", Known({ { 200, 1 }, { 40, 1 }, { 53, 1 } }))
+Check(CA.AddByEntryID(50, 1) and CA.CanApplyPendingBuild(), "old build can be saved")
+CA.CancelPendingBuild()
+Check(CA.CanRemoveByEntryID(53), "old build can drop the talent")
+
 -- Tooltips: the client's function for known spells, a link for the others.
 wipe(shown)
 GameTooltip:SetSpellByID(1010)
@@ -458,7 +483,7 @@ Equal(table.concat(shown, ","), "native 1010,spell:5001", "spell tooltips")
 ------------------------------------------------------------------------------------------------------
 
 local all = CA.GetAllEntries()
-Equal(#all, 9, "all entries")
+Equal(#all, 13, "all entries")
 all[1].Class = "BARBARIAN"
 Equal(CA.GetEntryByInternalID(all[1].ID).Class, "Barbarian", "GetAllEntries hands out copies")
 Equal(CA.GetEntryBySpellID(2011).ID, 20, "entry by rank spell")
@@ -494,10 +519,10 @@ Equal(sent[1] and sent[1].message, "r", "unlearn all")
 Equal(sent[1] and sent[1].target, "Tester", "whispered to oneself")
 
 -- Each tree gets its own entries (40 is disabled), with a connection list to walk.
-Equal(#CA.GetEntriesByClass("Barbarian", "Class", false), 4, "class tree entries")
+Equal(#CA.GetEntriesByClass("Barbarian", "Class", false), 8, "class tree entries")
 Equal(#CA.GetEntriesByClass("BARBARIAN", "Brutality", false), 2, "spec tree entries")
-Equal(#CA.GetEntriesByClass("Barbarian"), 8, "all entries of the class")
-Equal(#CA.GetEntriesByClass("Barbarian", "Class", true), 5, "class tree with hidden entries")
+Equal(#CA.GetEntriesByClass("Barbarian"), 12, "all entries of the class")
+Equal(#CA.GetEntriesByClass("Barbarian", "Class", true), 9, "class tree with hidden entries")
 Equal(type(CA.GetEntriesByClass("Barbarian")[1].ConnectedNodes), "table", "connections default to none")
 
 Equal(#errors, 0, "no errors from handlers: " .. tostring(errors[1]))

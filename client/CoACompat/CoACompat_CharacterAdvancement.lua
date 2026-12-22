@@ -274,6 +274,22 @@ local function MeetsRequirements(entry, rankOf)
     return true
 end
 
+-- ConnectedNodes are the entries above this one, where the arrows come from. One learned is enough: many entries
+-- link to both halves of a choice, of which only one can be learned. The top row has none.
+local function MeetsConnections(entry, rankOf)
+    local linked = false
+    for _, id in ipairs(entry.ConnectedNodes or {}) do
+        local other = Entry(id)
+        if other and IsUsable(other) then
+            if rankOf(id) > 0 then
+                return true
+            end
+            linked = true
+        end
+    end
+    return not linked
+end
+
 local function CanAdd(id, numRanks)
     numRanks = numRanks or 1
     local entry = Entry(id)
@@ -295,6 +311,9 @@ local function CanAdd(id, numRanks)
     end
     if not MeetsRequirements(entry, PendingRank) then
         return false, "CA_LEARN_MISSING_REQUIREMENT"
+    end
+    if not MeetsConnections(entry, PendingRank) then
+        return false, "CA_LEARN_MISSING_CONNECTED_ENTRIES"
     end
     if not MeetsInvestment(entry, PendingRank) then
         return false, (entry.SpecID or 0) == 0 and "CA_LEARN_NOT_ENOUGH_INVESTED_AE" or "CA_LEARN_NOT_ENOUGH_INVESTED_TE"
@@ -336,6 +355,9 @@ local function CanRemove(id)
         if other.ID ~= id and PendingRank(other.ID) > 0 then
             if rank == 1 and not MeetsRequirements(other, After) then
                 return false, "CA_UNLEARN_REQUIRED"
+            end
+            if rank == 1 and not MeetsConnections(other, After) and MeetsConnections(other, PendingRank) then
+                return false, "CA_UNLEARN_MISSING_CONNECTED_ENTRIES"
             end
             if IsPaid(other) and InSameTree(entry, other) and not MeetsInvestment(other, After)
                     and MeetsInvestment(other, PendingRank) then
@@ -436,6 +458,12 @@ local function CheckBuild(rankOf)
     end
     for _, entry in ipairs(ClassEntries()) do
         local rank = rankOf(entry.ID)
+        -- Builds saved before links were checked, and class talents under the old spec's signature talent after a
+        -- spec change, may lack a link: they stay, but a change may not cut one.
+        if rank > 0 and not MeetsConnections(entry, rankOf)
+                and (rank > KnownRank(entry.ID) or MeetsConnections(entry, KnownRank)) then
+            return false, "CA_UPDATE_ENTRIES_NOT_TRAVERSIBLE", "CA_LEARN_MISSING_CONNECTED_ENTRIES", entry.ID, rank
+        end
         if rank > KnownRank(entry.ID) then
             if PlayerLevel() < (entry.RequiredLevel or 0) then
                 return false, "CA_UPDATE_ENTRIES_NOT_TRAVERSIBLE", "CA_LEARN_LOW_LEVEL", entry.ID, rank
@@ -1076,8 +1104,20 @@ function CA.IsFiltered(id)
     return state.filter ~= nil and state.filter[id] == true
 end
 
-function CA.IsConnectionAllowed()
-    return true
+-- Whether the arrow from an entry above to this one is lit: that entry, or the other half of its choice, is learned.
+function CA.IsConnectionAllowed(aboveID, id)
+    local above, entry = Entry(aboveID), Entry(id)
+    if not above or not entry then
+        return false
+    end
+    for _, linkedID in ipairs(entry.ConnectedNodes or {}) do
+        local linked = Entry(linkedID)
+        if linked and PendingRank(linkedID) > 0
+                and (linkedID == above.ID or (linked.Group or 0) ~= 0 and linked.Group == above.Group) then
+            return true
+        end
+    end
+    return false
 end
 
 function CA.PickupSpell(id)
