@@ -46,6 +46,40 @@ class EditXml(unittest.TestCase):
         self.assertIn('<Include file="Interface\\FrameXML\\CoA\\SharedXML\\Util\\Mixin.lua"/>', out)
 
 
+class Extract(unittest.TestCase):
+    LUA = """local function Helper() return 1 end
+CAP = 10
+-- function Wanted() end
+LIST = {
+    "a", -- function LIST2 = {
+    b = function() if x then return 1 end end,
+}
+function Wanted(a, b)
+    for i = 1, 3 do if a then b = "end" end end
+    return function() return b end
+end
+function Wanted_More() end
+LONG = CAP
+    + 1
+AFTER = 2"""
+
+    def test_lua(self):
+        self.assertEqual(uipatch.lua_statement(self.LUA, "CAP"), "CAP = 10")
+        self.assertTrue(uipatch.lua_statement(self.LUA, "LIST").endswith("end end,\n}"))
+        got = uipatch.lua_statement(self.LUA, "Wanted")
+        self.assertTrue(got.startswith("function Wanted(a, b)") and got.endswith("return b end\nend"))
+        self.assertEqual(uipatch.lua_statement(self.LUA, "LONG"), "LONG = CAP\n    + 1")
+        self.assertEqual(uipatch.lua_statement(self.LUA, "AFTER"), "AFTER = 2")
+        self.assertIsNone(uipatch.lua_statement(self.LUA, "Helper"))
+
+    def test_xml(self):
+        xml = ('<Ui><Font name="F" inherits="G" virtual="true"/><Frame name="T" virtual="true"><Frames><Frame name="x"/>'
+               '<Frame name="y"></Frame></Frames></Frame><Frame name="U"/></Ui>')
+        self.assertEqual(uipatch.xml_element(xml, "F"), '<Font name="F" inherits="G" virtual="true"/>')
+        self.assertTrue(uipatch.xml_element(xml, "T").endswith('<Frame name="y"></Frame></Frames></Frame>'))
+        self.assertIsNone(uipatch.xml_element(xml, "Z"))
+
+
 class Strings(unittest.TestCase):
     def dbc(self, rows):
         import struct

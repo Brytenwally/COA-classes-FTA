@@ -56,7 +56,20 @@ FOLLOW = [f for f in uideps.FOLLOW if "DESCENSION_COLLECTIONS" not in f]
 EXCLUDE = [
     "INTERFACE\\FRAMEXML\\UTIL\\GLOBALOVERWRITES.LUA",
     "INTERFACE\\ADDONS\\DESCENSION_COLLECTIONS\\",
+    # These two replace the client's error handler, xpcall and PlaySound for everything; the layer
+    # (CoACompat_Client.lua) has what the window needs of them.
+    "INTERFACE\\SHAREDXML\\UTIL\\SHAREDOVERWRITES.LUA",
+    "INTERFACE\\SHAREDXML\\ERRORHANDLER\\",
 ]
+# Single functions, constants, fonts and templates the window uses from CoA files that stay out (CoA's
+# changed copies of stock files). They are copied one by one at build time, when FTA lacks them.
+EXTRACT = """
+GameTooltip_GenericTooltip GameTooltip_AddSpacer GameTooltip_AddIDLine GetScaledCursorPosition GetScreenSize
+CHARACTER_ADVANCEMENT_CLASS_ORDER CA_USE_GATES_DEBUG IS_PRESET_CHANGE_SPELL IS_PRESET_SAVE_SPELL
+PRESET_CHANGE_SPELLS PRESET_SAVE_SPELLS MAX_MYSTIC_ENCHANT_PRESETS NUM_MYSTIC_ENCHANT_SLOTS ILVL_INVALID_SLOTS
+PVE_POWER_CAP PVP_POWER_CAP RULESETS StaticPopup_UpdateText
+SimpleRankFrameTemplate IconSelectorFrameTemplate GameFontNormalHuge2
+""".split()
 # The window's addons, in the order they load (TalentUI's tree base comes first).
 ADDONS = ["Descension_TalentUI", "Descension_CoATalents"]
 # Names the layer gives without defining them in a way uideps.lua_names sees.
@@ -195,6 +208,79 @@ for name, fta in pairs(CoACompat.FTAGlobals) do
     end
 end
 """
+
+
+LUA_TOKEN = re.compile(r"""--\[(=*)\[.*?\]\1\]|--[^\n]*|\[(=*)\[.*?\]\2\]|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'"""
+                       r"""|[A-Za-z_]\w*|\d[\w.]*|\.\.\.|\.\.|[~=<>]=|\S""", re.S)
+
+
+def lua_statement(text, name):
+    """The source of the top-level "function name(...) ... end" or "name = value" of a Lua file, or None."""
+    tokens = [(m.group(0), m.start(), m.end()) for m in LUA_TOKEN.finditer(text) if not m.group(0).startswith("--")]
+    depth = 0
+    start = None
+    for i, (tok, at, end) in enumerate(tokens):
+        after = tokens[i + 1][0] if i + 1 < len(tokens) else ""
+        before = tokens[i - 1][0] if i else ""
+        if depth == 0 and start is None:
+            if tok == "function" and after == name and before != "local" and tokens[i + 2][0] == "(":
+                start = ("function", at)
+            elif tok == name and after == "=" and before not in ("local", ".", ":", ","):
+                start = ("value", at)
+        elif start and start[0] == "value" and depth == 0 and tok not in ("=",) and before != "=":
+            new_line = "\n" in text[tokens[i - 1][2]:at]
+            if tok == ";" or new_line and re.match(r"[A-Za-z_]", tok) and tok not in ("and", "or") and before not in (
+                    "and", "or", "not", "+", "-", "*", "/", "%", "..", ","):
+                return text[start[1]:tokens[i - 1][2]]
+        if tok in ("function", "if", "do", "repeat", "{", "("):
+            depth += 1
+        elif tok in ("end", "until", "}", ")"):
+            depth -= 1
+            if start and start[0] == "function" and depth == 0 and tok == "end":
+                return text[start[1]:end]
+    return text[start[1]:].rstrip() if start and start[0] == "value" else None
+
+
+def xml_element(text, name):
+    """The source of the element with this name attribute in a UI XML file, or None."""
+    m = re.search(r'<(\w+)\s[^>]*?\bname="%s"[^>]*>' % re.escape(name), text)
+    if not m:
+        return None
+    if m.group(0).endswith("/>"):
+        return m.group(0)
+    level = 0
+    for t in re.finditer(r"<(/?)%s\b[^>]*?(/?)>" % m.group(1), text[m.start():]):
+        level += -1 if t.group(1) else 0 if t.group(2) else 1
+        if level == 0:
+            return text[m.start():m.start() + t.end()]
+    return None
+
+
+def extract(coa, names, fta_defined):
+    """(Lua source, XML source, names not found): the EXTRACT names FTA lacks, from CoA's own files."""
+    lua, xml, lost = [], [], []
+    for name in names:
+        if name in fta_defined:
+            continue
+        found = None
+        for upper in sorted(coa):
+            text = None
+            if upper.endswith((".LUA", ".XML")):
+                text = uideps.read(coa[upper])
+                if name not in text:
+                    continue
+            if upper.endswith(".LUA"):
+                found = lua_statement(text, name)
+                bucket, mark = lua, "-- %s"
+            elif upper.endswith(".XML"):
+                found = xml_element(text, name)
+                bucket, mark = xml, "<!-- %s -->"
+            if found:
+                bucket.append(mark % coa[upper][0] + "\n" + found)
+                break
+        if not found:
+            lost.append(name)
+    return "\n".join(lua) + "\n", "\n".join(xml) + "\n", lost
 
 
 def layer_names(layer):
@@ -459,6 +545,15 @@ def main():
                   "keeps %d of FTA's globals" % len(shared)))
     files.append((TARGET + "Compat\\Restore.lua", RESTORE_LUA.encode("latin-1"), "restores them"))
     loader.append('  <Script file="CoA\\Compat\\Snapshot.lua"/>')
+    extra_lua, extra_xml, lost = extract(coa, EXTRACT, fta_defined)
+    extra_xml = edit_xml('<Ui xmlns="http://www.blizzard.com/wow/ui/">\n' + extra_xml + "</Ui>\n",
+                         "Interface\\FrameXML\\Extracted.xml", need_upper)
+    files.append((TARGET + "Compat\\Extracted.lua", extra_lua.encode("latin-1"), "single names from CoA's stock files"))
+    files.append((TARGET + "Compat\\Extracted.xml", extra_xml.encode("latin-1"), "single names from CoA's stock files"))
+    loader.append('  <Script file="CoA\\Compat\\Extracted.lua"/>')
+    loader.append('  <Include file="CoA\\Compat\\Extracted.xml"/>')
+    if lost:
+        print("not found in CoA's client: " + ", ".join(lost))
 
     for upper in order:
         path = coa[upper][0]
@@ -494,7 +589,7 @@ def main():
             total += len(body)
             fh.write("%s\t%d\t%s\n" % (name, len(body), why))
     writer.close()
-    provided = layer_names(layer) | copied
+    provided = layer_names(layer) | copied | set(EXTRACT) - set(lost)
     for upper in order:  # function FrameUtil.PassOnEnterToParent(...)
         provided.update(re.findall(r"\bfunction\s+([A-Za-z_]\w*\.[A-Za-z_]\w*)\s*\(", uideps.read(coa[upper])))
     missing = {k: v for k, v in missing.items() if k not in provided and k.split(".")[0] not in provided}

@@ -1502,7 +1502,7 @@ def _install(lua):
     def l_xpcall(f=None, h=None, *a):
         stack, depth = lua.stack, len(lua.stack)
         try:
-            return [True] + lua.callv(f, list(a), "xpcall")
+            return [True] + lua.callv(f, [], "xpcall")  # Lua 5.1's xpcall passes no arguments
         except LuaError as e:
             del stack[depth:]
             lua.last_traceback = e.traceback
