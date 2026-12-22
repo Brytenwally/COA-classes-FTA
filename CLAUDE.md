@@ -23,7 +23,9 @@ and what was learned along the way.
 - In AzerothCore_FTA, stage only the paths you changed: `modules/mod-pocket-pals/**/*.tga`,
   `modules/mod-timewalking/client/*.tga` and `tools/DinkleLauncher/assets/from-the-ashes.ico` always show as
   modified (line-ending noise) and must not be committed.
-- When a CI build is running, report its errors once it finishes.
+- After starting a CI build, always keep checking it until it finishes, for up to 3 hours. If it fails, fix the
+  errors, push the fixes and start a new build without asking first, unless the user says otherwise. Then report
+  what happened: the result, the errors and the fixes.
 
 ## Repositories
 
