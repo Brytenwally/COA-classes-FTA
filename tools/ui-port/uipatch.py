@@ -210,6 +210,13 @@ end
 """
 
 
+LIBRARY = {
+    "bit": "band bor bxor bnot lshift rshift arshift mod",
+    "string": "byte char dump find format gmatch gsub len lower match rep reverse sub upper split join trim gfind",
+    "table": "concat foreach foreachi getn insert maxn remove sort wipe setn",
+    "math": "abs acos asin atan atan2 ceil cos cosh deg exp floor fmod frexp huge ldexp log log10 max min mod modf pi pow "
+            "rad random randomseed sin sinh sqrt tan tanh",
+}
 LUA_TOKEN = re.compile(r"""--\[(=*)\[.*?\]\1\]|--[^\n]*|\[(=*)\[.*?\]\2\]|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'"""
                        r"""|[A-Za-z_]\w*|\d[\w.]*|\.\.\.|\.\.|[~=<>]=|\S""", re.S)
 
@@ -485,8 +492,14 @@ def main():
     prefixes = [(lit.lower(), lit) for lit in literals if len(lit) >= 8 and lit[-1] in "-_"]
     lowered = {lit.lower(): lit for lit in literals}
 
+    # "name-Left", "_name-Center-Pressed", ... of a three-slice button that names only "name".
+    piece = re.compile(r"^[_!]?(.{8,}?)-(?:left|right|center|middle|top|bottom)(?:-(?:disabled|pressed|down|highlight|hover))?$")
+
     def atlas_used(key):
         low = key.lower()
+        m = piece.match(low)
+        if m and m.group(1) in lowered and "-" in m.group(1):
+            return lowered[m.group(1)]
         if low in lowered and exact_match_ok(lowered[low]):
             return lowered[low]
         for prefix, lit in prefixes:
@@ -593,6 +606,15 @@ def main():
     for upper in order:  # function FrameUtil.PassOnEnterToParent(...)
         provided.update(re.findall(r"\bfunction\s+([A-Za-z_]\w*\.[A-Za-z_]\w*)\s*\(", uideps.read(coa[upper])))
     missing = {k: v for k, v in missing.items() if k not in provided and k.split(".")[0] not in provided}
+    # Library functions CoA's client adds (bit.contains) that neither CoA's files nor the layer define.
+    stock = set("%s.%s" % (lib, f) for lib, names in LIBRARY.items() for f in names.split())
+    texts = [(coa[u][0], uideps.strip_lua(uideps.read(coa[u]))) for u in order if u.endswith(".LUA")]
+    ours = "\n".join(body.decode("latin-1") for _, body in layer)
+    made = set(re.findall(r"function\s+((?:bit|string|table|math)\.\w+)", "\n".join(t for _, t in texts) + ours))
+    made |= set(re.findall(r"^\s*((?:bit|string|table|math)\.\w+)\s*=[^=]", "\n".join(t for _, t in texts) + ours, re.M))
+    for source, text in texts:
+        for name in set(re.findall(r"(?<![\w.:])((?:bit|string|table|math)\.[A-Za-z_]\w*)", text)) - stock - made:
+            missing.setdefault(name, set()).add(source)
     with open(os.path.join(report, "missing.tsv"), "w", encoding="utf-8") as fh:
         fh.write("name\tused in\n")
         for name in sorted(missing):

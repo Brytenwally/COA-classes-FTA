@@ -300,9 +300,14 @@ class Session:
 
     # ---------------------------------------------------------------- reports
     def report_errors(self, since=0, top=60):
-        seen = {}
+        seen, other = {}, 0
         for where, msg, tb in self.ui.errors[since:]:
+            if not self.args.all and "CoA" not in where + msg + tb:
+                other += 1  # stock interface code meeting the mock's empty answers
+                continue
             seen.setdefault(msg, [0, where, tb])[0] += 1
+        if other:
+            self.say(f"({other} errors in stock interface files, from the mock's answers; --all shows them)")
         for msg, (count, where, tb) in list(seen.items())[:top]:
             self.say(f"* {count}x {msg}\n    in {where}")
             for line in tb.split("\n")[:self.args.trace]:
@@ -323,6 +328,7 @@ def main():
     p.add_argument("--script", action="append", default=[])
     p.add_argument("--dump")
     p.add_argument("--trace", type=int, default=6)
+    p.add_argument("--all", action="store_true", help="also show errors that do not involve the patch")
     p.add_argument("--child-first", action="store_true")
     p.add_argument("--art", action="store_true", help="check every texture against the client's archives")
     args = p.parse_args()

@@ -18,6 +18,14 @@ function CreateFrame()
     frames[#frames + 1] = frame
     return frame
 end
+bit = bit or { band = function(a, b)
+    local result, place = 0, 1
+    while a > 0 and b > 0 do
+        if a % 2 == 1 and b % 2 == 1 then result = result + place end
+        a, b, place = math.floor(a / 2), math.floor(b / 2), place * 2
+    end
+    return result
+end }
 local plainXpcall = xpcall
 xpcall = function(func, h, ...) assert(select("#", ...) == 0) return plainXpcall(func, h) end
 
@@ -57,5 +65,9 @@ PlaySound("850")
 PlaySound({ 850, 851 })
 PlaySound(nil)
 assert(#played == 1 and played[1] == "igMainMenuOpen")
+
+-- bit.contains.
+assert(bit.contains(0xFFFFF800, 0x80000000) and bit.contains(6, 2) and bit.contains(6, 6))
+assert(not bit.contains(6, 1) and not bit.contains(6, 3) and not bit.contains(6, 0) and not bit.contains(6, nil))
 
 print("OK")

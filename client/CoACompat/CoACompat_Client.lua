@@ -76,6 +76,16 @@ function PlaySound(sound, ...)
     end
 end
 
+-- CoA's client adds this to the bit library: whether every bit of `flags` is set in `mask`.
+if bit.contains == nil then
+    function bit.contains(mask, flags)
+        if type(mask) ~= "number" or type(flags) ~= "number" or flags == 0 then
+            return false
+        end
+        return bit.band(mask, flags) == bit.band(flags, flags)
+    end
+end
+
 ------------------------------------------------------------------------------------------------------
 -- Names CoA's files expect.
 ------------------------------------------------------------------------------------------------------

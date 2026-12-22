@@ -1898,7 +1898,7 @@ class UI:
 
         for name, f in {
             "CreateFrame": create_frame, "CreateFont": create_font, "hooksecurefunc": hooksecurefunc, "securecall": securecall,
-            "issecure": lambda *a: None, "issecurevariable": lambda *a: [None, "x"], "forceinsecure": lambda *a: None,
+            "issecure": lambda *a: 1, "issecurevariable": lambda *a: [None, "x"], "forceinsecure": lambda *a: None,
             "debugstack": debugstack, "debuglocals": lambda *a: "", "geterrorhandler": lambda: G.d.get("__errorhandler") or (lambda *a: None),
             "seterrorhandler": seterrorhandler, "EnumerateFrames": enum_frames, "SendAddonMessage": send_addon,
             "GetTime": lambda: self.now, "GetCursorPosition": lambda: list(self.mouse), "PlaySound": self.play_sound,
@@ -1913,8 +1913,8 @@ class UI:
         def missing(t, name):
             if type(name) is not str or name in self.auto:
                 return self.auto.get(name) if type(name) is str else None
-            if (self.exe is not None and name in self.exe and re.match(r"^[A-Z][a-z]+[A-Z]\w*$|^Is[A-Z]", name)
-                    and name not in self.method_names and "_" not in name):
+            if (self.exe is not None and name in self.exe and re.match(r"^[A-Z][a-z]+[A-Z][A-Za-z0-9]*$|^Is[A-Z]|^BN[A-Z][a-z]|^(Sound|VoiceChat|KBSetup|KBArticle)_|^debuginfo$", name)
+                    and name not in self.method_names):
                 def stub(*a, _n=name):
                     self.unknown_api[_n] = self.unknown_api.get(_n, 0) + 1
                     return None
