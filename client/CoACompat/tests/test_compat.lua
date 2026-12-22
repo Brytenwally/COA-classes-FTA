@@ -88,6 +88,20 @@ function CreateFrame(widgetType, name)
 end
 
 WorldFrame = CreateFrame("Frame")
+GameTooltip = CreateFrame("GameTooltip")
+local shown = {}
+GameTooltip.SetSpellByID = function(_, id) shown[#shown + 1] = "native " .. id end
+GameTooltip.SetHyperlink = function(_, link) shown[#shown + 1] = link end
+function IsSpellKnown(id) return id == 1010 end
+local money = 100
+function GetMoney() return money end
+function GetCoinTextureString(amount) return amount .. "c" end
+StaticPopupDialogs = {}
+local popups = {}
+function StaticPopup_Show(which, a, b, data)
+    popups[#popups + 1] = { which = which, a = a, b = b, data = data }
+end
+UIErrorsFrame = { messages = {}, AddMessage = function(self, text) self.messages[#self.messages + 1] = text end }
 BOOKTYPE_SPELL = "spell"
 SPELL_PASSIVE = "Passive"
 
@@ -405,6 +419,39 @@ local before = FiredCount("ASCENSION_CA_SPECIALIZATION_ACTIVE_ID_CHANGED")
 Deliver("K", Known({ { 200, 1 }, { 10, 2 }, { 11, 1 }, { 31, 1 } }))
 Equal(CA.GetActiveChrSpec(), 2, "new spec")
 Equal(FiredCount("ASCENSION_CA_SPECIALIZATION_ACTIVE_ID_CHANGED"), before + 1, "spec change fires")
+
+-- Resetting keeps the active spec's signature talent (40).
+Deliver("K", Known({ { 200, 1 }, { 10, 1 }, { 40, 1 }, { 21, 1 } }))
+CA.ClearPendingBuild(true)
+Equal(CA.GetPendingRankByEntryID(40), 1, "reset keeps the signature talent")
+Equal(CA.GetPendingRankByEntryID(10), 0, "reset clears the rest")
+CA.CancelPendingBuild()
+
+-- Prices: nothing up to level 10, then per talent left out (signature talents are free).
+player.level = 13
+CA.ClearPendingBuildByTab("Barbarian", "Tactics", true)
+local canApply, _, _, _, _, marksCost, goldCost = CA.CanApplyPendingBuild()
+Check(not canApply and goldCost == 104 and marksCost == 0, "price at level 13, not enough money")
+money = 104
+canApply, _, _, _, _, marksCost, goldCost = CA.CanApplyPendingBuild()
+Check(canApply and goldCost == 104, "price at level 13, enough money")
+CA.CancelPendingBuild()
+wipe(sent)
+Check(CA.SwitchActiveChrSpec(1), "switch asks")
+Equal(#sent, 0, "nothing sent before the answer")
+Equal(popups[#popups].which .. popups[#popups].b, "COA_COMPAT_SWITCH_SPEC104c", "switch price")
+StaticPopupDialogs.COA_COMPAT_SWITCH_SPEC.OnAccept(nil, popups[#popups].data)
+Check(#sent > 0, "sent after the answer")
+money, sent = 103, {}
+Check(not CA.SwitchActiveChrSpec(1) and #sent == 0, "a switch the player cannot pay is not sent")
+Check(UIErrorsFrame.messages[#UIErrorsFrame.messages]:find("104c", 1, true), "and says the price")
+player.level = 10
+
+-- Tooltips: the client's function for known spells, a link for the others.
+wipe(shown)
+GameTooltip:SetSpellByID(1010)
+GameTooltip:SetSpellByID(5001)
+Equal(table.concat(shown, ","), "native 1010,spell:5001", "spell tooltips")
 
 ------------------------------------------------------------------------------------------------------
 -- Entries and spec info.

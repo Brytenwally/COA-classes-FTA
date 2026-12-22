@@ -346,6 +346,73 @@ local function CanRemove(id)
     return true
 end
 
+-- A specialization comes with a paid talent of the class tree, the first of its example spells (the server's
+-- CHR_SPECS_SIGNATURE_SPELL): the server only grants the identity entry together with it.
+local function SignatureOf(spec)
+    if not spec then
+        return nil
+    end
+    local spellID = spec.ExampleSpells and spec.ExampleSpells[1]
+    local row = spellID and classByToken[spec.Class]
+    for _, entry in ipairs(row and byClass[row.ClassID] or {}) do
+        for _, rankSpell in ipairs(entry.Spells or {}) do
+            if rankSpell == spellID then
+                return entry
+            end
+        end
+    end
+end
+
+-- What the server charges for the known entries a build leaves out (its UnlearnPriceAt and PayForRemovals): per
+-- entry marks when the player holds enough of them, else money. Free: entries flagged so, automatic entries,
+-- every spec's signature talent, and everything up to level 10. Returns marks, money, affordable.
+local FLAG_FREE_UNLEARN = 0x2000
+local MARK_OF_ASCENSION = 375250
+local CREDIT_TALENT_RESET, CREDIT_ABILITY_UNLEARN = 2, 3
+
+local function RemovalCost(rankOf)
+    local level = PlayerLevel()
+    if level <= 10 then
+        return 0, 0, true
+    end
+    local signatures = {}
+    for _, spec in pairs(specByID) do
+        local signature = SignatureOf(spec)
+        if signature then
+            signatures[signature.ID] = true
+        end
+    end
+    local tier = level <= 19 and 32 or level <= 29 and 71 or level <= 49 and 521 or level <= 59 and 1107 or 2221
+    local repeats = (state.credits[CREDIT_TALENT_RESET] or 0) + (state.credits[CREDIT_ABILITY_UNLEARN] or 0)
+    local moneyEach = math.floor(tier * level * 0.25 + repeats * 4.16666666666667 * level * 0.25)
+    local marksEach = level * 4
+    local marksHeld = GetItemCount and GetItemCount(MARK_OF_ASCENSION) or 0
+    local marks, money = 0, 0
+    for _, entry in ipairs(ClassEntries()) do
+        if KnownRank(entry.ID) > 0 and rankOf(entry.ID) == 0 and (IsPaid(entry) or IsSelectableFree(entry))
+                and not signatures[entry.ID] and not HasFlag(entry, FLAG_FREE_UNLEARN) then
+            if marksHeld - marks >= marksEach then
+                marks = marks + marksEach
+            else
+                money = money + moneyEach
+            end
+        end
+    end
+    return marks, money, money <= GetMoney()
+end
+
+local function CostText(marks, money)
+    local text = money > 0 and GetCoinTextureString(money) or nil
+    if marks > 0 then
+        text = (text and text .. " + " or "") .. marks .. " Marks of Ascension"
+    end
+    return text
+end
+
+local function CannotAfford(marks, money)
+    return _G.COA_COMPAT_CANNOT_AFFORD:format(CostText(marks, money))
+end
+
 -- The build to upload: every paid or free-choice entry with a rank, from the pending view.
 local function UploadList(rankOf, filter)
     local list = {}
@@ -789,7 +856,6 @@ function CA.GetPendingRemainingTE()
 end
 
 -- Returns canApply, reason, traversalError, entryID, entryRank, marksCost, goldCost, tokenType, tokenCost.
--- The unlearn price is charged by the server; it is not shown here.
 function CA.CanApplyPendingBuild()
     if not HasPending() then
         return false, "CA_UPDATE_ENTRIES_NO_CHANGES"
@@ -798,7 +864,11 @@ function CA.CanApplyPendingBuild()
     if not ok then
         return false, reason, traversalError, entryID, entryRank, 0, 0
     end
-    return true, nil, nil, nil, nil, 0, 0
+    local marks, money, affordable = RemovalCost(PendingRank)
+    if not affordable then
+        return false, CannotAfford(marks, money), nil, nil, nil, marks, money
+    end
+    return true, nil, nil, nil, nil, marks, money
 end
 
 function CA.ApplyPendingBuild()
@@ -814,10 +884,12 @@ function CA.CancelPendingBuild()
 end
 
 -- Unlearns, in the pending build, every entry the player may remove. onlyAllowed: keep what cannot be
--- unlearned (Const.CharacterAdvancement.OnlyClearAllowed).
+-- unlearned (Const.CharacterAdvancement.OnlyClearAllowed). The active spec's signature talent always stays: the
+-- server refuses a build without it.
 local function ClearWhere(match, onlyAllowed)
+    local signature = SignatureOf(specByID[ActiveChrSpec() or 0])
     for _, entry in ipairs(ClassEntries()) do
-        if match(entry) and (IsPaid(entry) or IsSelectableFree(entry)) and PendingRank(entry.ID) > 0 then
+        if match(entry) and entry ~= signature and (IsPaid(entry) or IsSelectableFree(entry)) and PendingRank(entry.ID) > 0 then
             if not (onlyAllowed and HasFlag(entry, FLAG_CANNOT_BE_UNLEARNED)) then
                 SetPending(entry.ID, 0)
             end
@@ -908,20 +980,6 @@ function CA.CanSwitchActiveChrSpec(specID)
     return not identity or PlayerLevel() >= (identity.RequiredLevel or 0)
 end
 
--- A specialization comes with a paid talent of the class tree, the first of its example spells (the server's
--- CHR_SPECS_SIGNATURE_SPELL): the server only grants the identity entry together with it.
-local function SignatureOf(spec)
-    local spellID = spec.ExampleSpells and spec.ExampleSpells[1]
-    local row = spellID and classByToken[spec.Class]
-    for _, entry in ipairs(row and byClass[row.ClassID] or {}) do
-        for _, rankSpell in ipairs(entry.Spells or {}) do
-            if rankSpell == spellID then
-                return entry
-            end
-        end
-    end
-end
-
 -- Switching the specialization is an upload of the class tree without the old spec's talent, the new spec's
 -- identity entry and its talent (the server's SpecializationSwitch); the server restores the build stored
 -- for that spec.
@@ -931,8 +989,7 @@ function CA.SwitchActiveChrSpec(specID)
     end
     local spec = specByID[specID]
     wipe(state.pending)
-    local old = specByID[ActiveChrSpec() or 0]
-    local departed = old and SignatureOf(old)
+    local departed = SignatureOf(specByID[ActiveChrSpec() or 0])
     local signature = SignatureOf(spec)
     local list = UploadList(KnownRank, function(entry)
         return (entry.SpecID or 0) == 0 and entry ~= departed and entry ~= signature
@@ -943,8 +1000,54 @@ function CA.SwitchActiveChrSpec(specID)
             list[#list + 1] = { EntryID = signature.ID, Rank = math.max(1, KnownRank(signature.ID)) }
         end
     end
-    state.applying = true
-    return Compat.SendKnownEntries(list)
+    local function Send()
+        state.applying = true
+        return Compat.SendKnownEntries(list)
+    end
+    local ranks = {}
+    for _, item in ipairs(list) do
+        ranks[item.EntryID] = item.Rank
+    end
+    local marks, money, affordable = RemovalCost(function(id)
+        return ranks[id] or 0
+    end)
+    if not affordable then
+        UIErrorsFrame:AddMessage(CannotAfford(marks, money), 1, 0.1, 0.1)
+        FirePendingUpdated()
+        return false
+    end
+    if marks > 0 or money > 0 then
+        StaticPopup_Show("COA_COMPAT_SWITCH_SPEC", spec.Name, CostText(marks, money), Send)
+        return true
+    end
+    return Send()
+end
+
+-- Dialogs of CoA's client: its Save button asks with the first when saving costs something.
+if StaticPopupDialogs then
+    local function Dialog(name, dialog)
+        if StaticPopupDialogs[name] == nil then
+            dialog.button1, dialog.button2 = ACCEPT, CANCEL
+            dialog.timeout, dialog.whileDead, dialog.hideOnEscape = 0, 1, 1
+            dialog.OnShow = function(self)
+                self:Raise() -- over the talent window, which is in the same strata
+            end
+            StaticPopupDialogs[name] = dialog
+        end
+    end
+    Dialog("CONFIRM_APPLY_PENDING_BUILD", {
+        text = "Saving unlearns talents and costs %s. Continue?",
+        OnAccept = function()
+            CA.ApplyPendingBuild()
+        end,
+    })
+    Dialog("COA_COMPAT_SWITCH_SPEC", {
+        text = "Changing your specialization to %s unlearns your specialization talents and costs %s. Continue?",
+        OnAccept = function(self, send)
+            send()
+        end,
+        OnCancel = FirePendingUpdated, -- the window waits for the new spec: show the old one again
+    })
 end
 
 ------------------------------------------------------------------------------------------------------

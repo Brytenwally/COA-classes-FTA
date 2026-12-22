@@ -1331,7 +1331,10 @@ class UI:
             self.run_script(w, "OnTooltipSetSpell" if m.group(1) == "spell" else "OnTooltipSetItem")
 
     def m_GameTooltip_SetSpellByID(self, t, spell=None):
-        self.m_GameTooltip_SetHyperlink(t, f"spell:{int(self.num(self.widget(t), 'SetSpellByID', spell, 'spellID'))}")
+        # like Wow.exe: only spells the player knows
+        known = self.lua.callv(self.lua.G.get("IsSpellKnown"), [spell], "IsSpellKnown")
+        if known and known[0]:
+            self.m_GameTooltip_SetHyperlink(t, f"spell:{int(self.num(self.widget(t), 'SetSpellByID', spell, 'spellID'))}")
 
     def link_lines(self, kind, ident):
         return [(f"{kind} {ident}",), (f"Description of {kind} {ident}.",)]

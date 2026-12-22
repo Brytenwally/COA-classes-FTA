@@ -116,6 +116,16 @@ Define("GetSpellDescription", function(spellID)
     return descriptions[spellID] or nil
 end)
 
+-- The client's SetSpellByID only shows spells the player knows (Wow.exe 0x625B90 asks IsSpellKnown's lookup) and
+-- leaves the tooltip empty otherwise; CoA's shows every spell, and its talent nodes rely on that.
+local nativeSetSpellByID = GameTooltip.SetSpellByID
+function GameTooltip:SetSpellByID(spellID, ...)
+    if nativeSetSpellByID and (IsSpellKnown(spellID) or IsSpellKnown(spellID, true)) then
+        return nativeSetSpellByID(self, spellID, ...)
+    end
+    return self:SetHyperlink("spell:" .. spellID)
+end
+
 local passive = {}
 Define("IsPassiveSpellID", function(spellID)
     if not spellID then
