@@ -146,12 +146,19 @@ def lua_names(text):
                 defined.add(name)
             continue
         used.add(name)
+    # "local X = X" reads the global X; "hooksecurefunc("X", ...)" fails when X does not exist.
+    for m in re.finditer(r"\blocal\s+([A-Za-z_][\w \t,]*?)\s*=(?!=)([^\n;]*)", code):
+        names = {x.strip() for x in m.group(1).split(",")}
+        for ref in re.finditer(r"(?<![\w.:])[A-Za-z_]\w*", m.group(2)):
+            if ref.group(0) in names and ref.group(0) not in LUA_KEYWORDS:
+                used.add(ref.group(0))
+    used.update(re.findall(r"""^[^\n-]*\bhooksecurefunc\(\s*["'](\w+)["']""", text, re.M))
     return defined, used - LUA_BUILTINS
 
 
 XML_DEF = re.compile(r'<\w+[^>]*?\bname="([^"$][^"]*)"', re.S)
 XML_REFS = [re.compile(r'\binherits="([^"]+)"'), re.compile(r'\bmixin="([^"]+)"'),
-            re.compile(r'\bsecureMixin="([^"]+)"'), re.compile(r'\bparentKey="[^"]*"[^>]*?\btemplate="([^"]+)"')]
+            re.compile(r'\bsecureMixin="([^"]+)"'), re.compile(r'<\w*Font\s+style="([^"]+)"'), re.compile(r'\bparentKey="[^"]*"[^>]*?\btemplate="([^"]+)"')]
 XML_INCLUDE = re.compile(r'<(?:Script|Include)\s+file="([^"]+)"', re.I)
 XML_SCRIPT = re.compile(r"<(On\w+)[^>]*?(?:/>|>(.*?)</\1>)", re.S)
 XML_SCRIPT_ATTR = re.compile(r'<On\w+[^>]*?\bfunction="([^"]+)"')

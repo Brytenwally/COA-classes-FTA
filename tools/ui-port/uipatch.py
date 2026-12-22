@@ -322,7 +322,7 @@ def main():
     known |= {"C_CharacterAdvancement", "C_ClassInfo"}
 
     info, definer = uideps.file_info(coa)
-    need, missing, _ = uideps.walk(info, definer, known, uideps.DEFAULT_ROOTS, FOLLOW, EXCLUDE)
+    need, missing, external = uideps.walk(info, definer, known, uideps.DEFAULT_ROOTS, FOLLOW, EXCLUDE)
     need_upper = set(need)
     order = load_order(coa, need)
     included_by = set()
@@ -502,6 +502,11 @@ def main():
         fh.write("name\tused in\n")
         for name in sorted(missing):
             fh.write("%s\t%s\n" % (name, ", ".join(sorted(missing[name]))))
+    with open(os.path.join(report, "external.tsv"), "w", encoding="utf-8") as fh:
+        fh.write("name\tCoA file left out\tused in\n")
+        for (name, src), users in sorted(external.items()):
+            if name not in provided:
+                fh.write("%s\t%s\t%s\n" % (name, coa[src][0], ", ".join(sorted(users))))
     with open(os.path.join(report, "atlases.tsv"), "w", encoding="utf-8") as fh:
         fh.write("atlas\ttexture\tliteral\tused in\n")
         for row in atlas_rows:
