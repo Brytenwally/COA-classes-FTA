@@ -66,12 +66,17 @@ constexpr std::array<std::pair<uint32, uint32>, 1> REAPER_ONE_SOUL_CONSUMERS =
     {691805, 691805}
 }};
 
+}
+
+// Outside the anonymous namespace: CoAClassService.cpp uses it too.
 bool IsAscensionCustomClass(Player const* player)
 {
     uint8 playerClass = player->getClass();
     return playerClass >= CLASS_BARBARIAN && playerClass <= CLASS_SPIRIT_MAGE;
 }
 
+namespace
+{
 class AscensionResourceService
 {
 public:
