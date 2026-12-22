@@ -1966,7 +1966,7 @@ def _install(lua):
 
 def in_big_stack(fn):
     """Runs fn on a thread with a stack deep enough for Lua's own recursion limit."""
-    threading.stack_size(512 * 1024 * 1024)
+    threading.stack_size(255 * 1024 * 1024)
     box = {}
 
     def main():
