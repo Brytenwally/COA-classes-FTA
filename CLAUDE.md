@@ -224,8 +224,8 @@ Work folder subfolders:
   `_claude_tools\installer\`: installer copies and `db-query.ps1 -Sql "..."` (read-only queries as the world
   DB user; it selects no database, so name it: `acore_world.table`, `acore_characters.table`).
   `_claude_tools\work\`: scratch scripts and logs.
-- `_merged7\`: the current merge (DBCs with grouped skill rows). Its patch-J and patch-O were installed on
-  2026-12-22; the server's DBCs differ from it only in row order. `_merged6\client\` has the previous patch-J and
+- `_merged7\`: the current merge (DBCs with grouped skill rows). Its patch-J was installed on
+  2026-12-22, its patch-O replaced the same day by the one in `_merged8\client\`; the server's DBCs differ from it only in row order. `_merged6\client\` has the previous patch-J and
   patch-O. `_merged5\`: the world SQL that was imported and its backup in `world\`, patch-K/L/N, and the replaced
   files in `backup_install\`. Older `_merged*` folders are history.
 
@@ -249,8 +249,8 @@ Talents and specs: the server side is ported (`src/engine/CoAClassService.cpp`, 
 addon whispers with the prefix `COA1`, see `docs/talent-port.md`); `tools/ui-port/talentdata.py` writes the client's talent data (Lua tables)
 from the merged DBCs; `client/CoACompat/` is the window's compatibility layer (CoA's client built-ins in
 Lua); `tools/ui-port/uipatch.py` packs CoA's window, the layer and the data into `patch-O.mpq` (built on the
-PC from the CoA client). In game (2026-12-22) a spec can be chosen and both trees show. Fixed after that test and built as
-`_merged8\client\patch-O.mpq`: empty tooltips of unlearned talents, resetting the trees, the unlearn price. CoA's interface strings are in its `GlobalStrings.dbc`
+PC from the CoA client). In game (2026-12-22) a spec can be chosen and both trees show. Fixed after that test and installed
+the same day (`_merged8\client\patch-O.mpq`), not yet confirmed in game: empty tooltips of unlearned talents, resetting the trees, the unlearn price. CoA's interface strings are in its `GlobalStrings.dbc`
 (loaded by its DLL), not in Lua.
 
 Before installing patch-O, run `tools/ui-sim/simtalents.py` (the interface in a simulator; see the doc).
@@ -266,7 +266,7 @@ Talent facts worth knowing (more in `docs/talent-port.md`):
 - Unlearning costs money above level 10 (`UnlearnPriceAt`), also when changing the specialization; signature talents
   and entries with flag 0x2000 are free. The window computes the same price and asks first.
 
-Open: installing and testing the patch-O of `_merged8`; in-game confirmation of the languages; `worldimport.py` again for the
+Open: in-game confirmation of the patch-O of `_merged8` and of the languages; `worldimport.py` again for the
 `spell_ascension_specialization_slot` rows (a database write: ask); patch-O in the repack installer; about 20
 missing class scripts; class description strings; the Headhunter Spear texture; Naga (race 13) has no class
 left on the creation screen; SquidBots (mod-playerbots-COAFTA); NPCbots rotations for playerbots.
