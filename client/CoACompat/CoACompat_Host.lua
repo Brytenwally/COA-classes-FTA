@@ -109,6 +109,47 @@ if TalentMicroButton then
     end)
 end
 
+-- CoA classes have no glyphs. The glyph page is a tab of the stock talent window, which also opens by itself in a
+-- few cases (a talent wipe, the glyph key): for these classes neither window is loaded at all.
+for _, name in ipairs({ "TalentFrame_LoadUI", "GlyphFrame_LoadUI", "ToggleGlyphFrame" }) do
+    local stock = _G[name]
+    _G[name] = function(...)
+        if stock and not Compat.IsCoAClass("player") then
+            return stock(...)
+        end
+    end
+end
+
+-- USE_GLYPH: a glyph item was used and the cursor waits for a socket.
+local stockOpenGlyphFrame = OpenGlyphFrame
+function OpenGlyphFrame(...)
+    if Compat.IsCoAClass("player") then
+        SpellStopTargeting()
+        UIErrorsFrame:AddMessage(COA_COMPAT_NO_GLYPHS, 1, 0.1, 0.1)
+    elseif stockOpenGlyphFrame then
+        return stockOpenGlyphFrame(...)
+    end
+end
+
+-- FTA's ExtraGlyphSlots addon: its button hangs on the stock talent window, so only its command and its level 70
+-- message are left to silence.
+local glyphAddon = CreateFrame("Frame")
+glyphAddon:RegisterEvent("PLAYER_LOGIN")
+glyphAddon:SetScript("OnEvent", function()
+    local addon = ExtraGlyphSlots
+    if type(addon) ~= "table" or not addon.TogglePanel or not Compat.IsCoAClass("player") then
+        return
+    end
+    addon:UnregisterAllEvents()
+    addon.ShowPanel = function()
+        UIErrorsFrame:AddMessage(COA_COMPAT_NO_GLYPHS, 1, 0.1, 0.1)
+    end
+    addon.TogglePanel = addon.ShowPanel
+    if addon.frame then
+        addon.frame:Hide()
+    end
+end)
+
 SLASH_COATALENTS1 = "/coatalents"
 SlashCmdList["COATALENTS"] = function()
     Compat.ToggleTalents()
