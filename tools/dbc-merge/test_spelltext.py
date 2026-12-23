@@ -30,6 +30,8 @@ CASES = {
     "Teaches.@s:50:0@": "Teaches.\n\n|cffffffffMoved|r\n"
                         "Lasts $700d, ${$700m1+0+$SP}. $?s700[x][y] $lpoint:points; $/10;700s1",
     "None.@s:999:-48@": "None.",
+    "None.@s:999@@s:998:@@s:997:0:-3:s@": "None.",
+    "$?s2[With @s:50:0@][Without]": "$?s2[With][Without]",
     "mail@home": "mail@home",
 }
 for text, expected in CASES.items():

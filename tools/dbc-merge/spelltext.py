@@ -48,7 +48,7 @@ class Spells:
 
 def move_ids(text, spells):
     text = re.sub(r"(\$(?:[/*]-?[\d.]+;)?)(\d+)(?=[A-Za-z])", spells.moved, text)
-    text = re.sub(r"(@s:)(\d+)(?=:)", spells.moved, text)
+    text = re.sub(r"(@s:)(\d+)(?=[:@])", spells.moved, text)
 
     def condition(match):
         return re.sub(r"(\b[sSaA])(\d+)", spells.moved, match.group(0))
@@ -129,13 +129,15 @@ def rewrite(text, spell_id, spells, embed=True):
     if "@" in text:
         text = re.sub(r"@ext:|:ext@", "", text)
         text = re.sub(r"@req:(?!\d+@)|:req@", "", text)
-        text = re.sub(r"@(?:re|req|unlockby):[-\d:]*@", "", text)
+        text = re.sub(r"@(?:re|req|unlockby):[-\d:]*@|@re:\d+$", "", text)
         text = re.sub(r"@wflocation:([^@]*)@", r"\1", text)
 
         def embedded(match):
             other = int(match.group(1))
             row = spells.row(other)
-            if not embed or not row or not row[1] or other == spell_id:
+            before = match.string[:match.start()]
+            in_condition = before.count("[") > before.count("]")  # Blizzard's texts never nest conditions
+            if not embed or not row or not row[1] or other == spell_id or in_condition:
                 return ""
             body = rewrite(row[1], other, spells, embed=False)
             if "$<" in body or "@" in body:
@@ -144,7 +146,7 @@ def rewrite(text, spell_id, spells, embed=True):
             embedded.length += len(shown.encode("utf-8"))
             return shown if embedded.length <= MAX_LENGTH else ""
         embedded.length = len(text.encode("utf-8"))
-        text = re.sub(r"\s*@s:(\d+):-?\d+@", embedded, text)
+        text = re.sub(r"\s*@s:(\d+)(?::[^@\s]*)?@", embedded, text)
         text = re.sub(r"(?:\r?\n){3,}", "\n\n", text).strip()
     return text if text != before else before
 
