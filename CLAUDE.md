@@ -276,7 +276,7 @@ Talent facts worth knowing (more in `docs/talent-port.md`):
 - Unlearning costs money above level 10 (`UnlearnPriceAt`), also when changing the specialization; signature talents
   and entries with flag 0x2000 are free. The window computes the same price and asks first.
 
-The patch-O of `_merged9` (installed 2026-12-23) is confirmed in game: links, tooltips, reset, price. Open: installing and testing the one in `_merged10` (micro button, choices, points after a level-up); `worldimport.py` again for the
+The patch-O of `_merged9` (installed 2026-12-23) is confirmed in game: links, tooltips, reset, price. Open: in-game confirmation of the one in `_merged10` (installed 2026-12-23: micro button, choices, points after a level-up); `worldimport.py` again for the
 `spell_ascension_specialization_slot` rows (a database write: ask); patch-O in the repack installer; about 20
 missing class scripts; class description strings; the Headhunter Spear texture; Naga (race 13) has no class
 left on the creation screen; SquidBots (mod-playerbots-COAFTA); NPCbots rotations for playerbots.
