@@ -468,6 +468,42 @@ Check(not ok and reason == "CA_UNLEARN_MISSING_CONNECTED_ENTRIES", "removal keep
 Check(CA.CanRemoveByEntryID(53), "the lowest talent can be removed")
 Check(CA.CanApplyPendingBuild(), "linked build can be saved")
 CA.CancelPendingBuild()
+-- A choice: the second half replaces the first, at no extra point.
+Deliver("K", Known({ { 50, 1 } }))
+Check(CA.AddByEntryID(51, 1) and CA.AddByEntryID(53, 1), "first half and a talent under it")
+Check(CA.AddByEntryID(52, 1), "the other half can be picked instead")
+Equal(CA.GetPendingRankByEntryID(51), 0, "the first half goes")
+Equal(CA.GetPendingRankByEntryID(52), 1, "the second half stays")
+Check(CA.CanApplyPendingBuild(), "a swapped choice can be saved")
+CA.CancelPendingBuild()
+Deliver("K", Known({ { 50, 1 }, { 51, 1 } }))
+Check(CA.AddByEntryID(52, 1), "a saved half can be swapped")
+Equal(CA.GetPendingRankByEntryID(51), 0, "the saved half goes")
+-- A talent linked to only one half keeps that half.
+CoACompat.Data.Entries[53].ConnectedNodes = { 51 }
+CA.CancelPendingBuild()
+Deliver("K", Known({ { 50, 1 }, { 51, 1 }, { 53, 1 } }))
+ok, reason = CA.CanAddByEntryID(52, 1)
+Check(not ok, "a half that another talent needs stays")
+Equal(reason, "CA_LEARN_GROUP", "reason")
+CoACompat.Data.Entries[53].ConnectedNodes = { 51, 52 }
+-- Both halves saved before this rule: nothing breaks, and one can be dropped.
+CA.CancelPendingBuild()
+Deliver("K", Known({ { 50, 1 }, { 51, 1 }, { 52, 1 } }))
+Check(CA.CanRemoveByEntryID(51) and CA.RemoveByEntryID(51) and CA.CanApplyPendingBuild(), "a doubled choice can be fixed")
+
+-- A new level redraws the window with its points.
+for _, event in ipairs({ "PLAYER_LEVEL_UP", "UNIT_LEVEL" }) do
+    local before = FiredCount("CHARACTER_ADVANCEMENT_PENDING_BUILD_UPDATED")
+    for frame, events in pairs(stockEvents) do
+        if events[event] and frame.scripts.OnEvent then
+            frame.scripts.OnEvent(frame, event, event == "UNIT_LEVEL" and "player" or 11)
+        end
+    end
+    Equal(FiredCount("CHARACTER_ADVANCEMENT_PENDING_BUILD_UPDATED"), before + 1, event .. " redraws the window")
+end
+
+CA.CancelPendingBuild()
 -- An automatic entry at the top of a tree counts once its own conditions are met.
 Deliver("K", Known({ { 200, 1 }, { 40, 1 } }))
 Check(CA.CanAddByEntryID(55, 1) and CA.IsConnectionAllowed(54, 55), "automatic entry above")

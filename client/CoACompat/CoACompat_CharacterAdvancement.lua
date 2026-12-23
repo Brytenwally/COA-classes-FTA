@@ -187,6 +187,17 @@ local function FirePendingUpdated()
     Compat.Fire("CHARACTER_ADVANCEMENT_PENDING_BUILD_UPDATED")
 end
 
+-- A new level brings points and unlocks talents: redraw the window. UnitLevel may still be the old one at
+-- PLAYER_LEVEL_UP; UNIT_LEVEL follows once it is the new one.
+local levelWatcher = CreateFrame("Frame")
+levelWatcher:RegisterEvent("PLAYER_LEVEL_UP")
+levelWatcher:RegisterEvent("UNIT_LEVEL")
+levelWatcher:SetScript("OnEvent", function(_, event, unit)
+    if event == "PLAYER_LEVEL_UP" or unit == "player" then
+        FirePendingUpdated()
+    end
+end)
+
 -- Points spent, as the server counts them: AE for class-tree entries, TE for spec entries, per rank,
 -- each rank spell counted once.
 local function Spent(rankOf)
@@ -301,6 +312,45 @@ local function MeetsConnections(entry, rankOf)
     return not linked
 end
 
+-- Entries of one group are the halves of a choice: only one can be learned.
+local function OtherHalves(entry)
+    local others = {}
+    if (entry.Group or 0) ~= 0 then
+        for _, other in ipairs(ClassEntries()) do
+            if other.ID ~= entry.ID and other.Group == entry.Group then
+                others[#others + 1] = other
+            end
+        end
+    end
+    return others
+end
+
+-- The first of the entry's other halves with a rank.
+local function LearnedHalf(entry, rankOf)
+    for _, other in ipairs(OtherHalves(entry)) do
+        if rankOf(other.ID) > 0 then
+            return other
+        end
+    end
+end
+
+-- Learning one half of a choice replaces the other. Whether the talents that need the other half can do without it.
+local function CanReplaceHalf(entry, half, after)
+    if HasFlag(half, FLAG_CANNOT_BE_UNLEARNED) and KnownRank(half.ID) > 0 then
+        return false
+    end
+    for _, other in ipairs(ClassEntries()) do
+        if other.ID ~= entry.ID and after(other.ID) > 0 then
+            if (MeetsRequirements(other, PendingRank) and not MeetsRequirements(other, after))
+                    or (MeetsConnections(other, PendingRank) and not MeetsConnections(other, after))
+                    or (IsPaid(other) and MeetsInvestment(other, PendingRank) and not MeetsInvestment(other, after)) then
+                return false
+            end
+        end
+    end
+    return true
+end
+
 local function CanAdd(id, numRanks)
     numRanks = numRanks or 1
     local entry = Entry(id)
@@ -320,18 +370,29 @@ local function CanAdd(id, numRanks)
     if (entry.SpecID or 0) ~= 0 and entry.SpecID ~= ActiveChrSpec() then
         return false, "CA_LEARN_WRONG_SPEC"
     end
-    if not MeetsRequirements(entry, PendingRank) then
+    local half = LearnedHalf(entry, PendingRank)
+    local current = PendingRank
+    if half then
+        current = function(otherID)
+            local other = Entry(otherID)
+            if otherID ~= id and other and other.Group == entry.Group and other.ClassID == entry.ClassID then
+                return 0
+            end
+            return PendingRank(otherID)
+        end
+    end
+    if not MeetsRequirements(entry, current) then
         return false, "CA_LEARN_MISSING_REQUIREMENT"
     end
-    if not MeetsConnections(entry, PendingRank) then
+    if not MeetsConnections(entry, current) then
         return false, "CA_LEARN_MISSING_CONNECTED_ENTRIES"
     end
-    if not MeetsInvestment(entry, PendingRank) then
+    if not MeetsInvestment(entry, current) then
         return false, (entry.SpecID or 0) == 0 and "CA_LEARN_NOT_ENOUGH_INVESTED_AE" or "CA_LEARN_NOT_ENOUGH_INVESTED_TE"
     end
     if IsPaid(entry) then
         local budgetAE, budgetTE = Budget(PlayerLevel())
-        local spentAE, spentTE = Spent(PendingRank)
+        local spentAE, spentTE = Spent(current)
         if (entry.SpecID or 0) ~= 0 then
             if spentTE + (entry.TECost or 0) * numRanks > budgetTE then
                 return false, "CA_LEARN_MISSING_TE"
@@ -339,6 +400,11 @@ local function CanAdd(id, numRanks)
         elseif spentAE + (entry.AECost or 0) * numRanks > budgetAE then
             return false, "CA_LEARN_MISSING_AE"
         end
+    end
+    if half and not CanReplaceHalf(entry, half, function(otherID)
+        return otherID == id and rank + numRanks or current(otherID)
+    end) then
+        return false, "CA_LEARN_GROUP"
     end
     return true
 end
@@ -476,6 +542,9 @@ local function CheckBuild(rankOf)
             return false, "CA_UPDATE_ENTRIES_NOT_TRAVERSIBLE", "CA_LEARN_MISSING_CONNECTED_ENTRIES", entry.ID, rank
         end
         if rank > KnownRank(entry.ID) then
+            if LearnedHalf(entry, rankOf) then
+                return false, "CA_UPDATE_ENTRIES_NOT_TRAVERSIBLE", "CA_LEARN_GROUP", entry.ID, rank
+            end
             if PlayerLevel() < (entry.RequiredLevel or 0) then
                 return false, "CA_UPDATE_ENTRIES_NOT_TRAVERSIBLE", "CA_LEARN_LOW_LEVEL", entry.ID, rank
             end
@@ -836,13 +905,8 @@ function CA.AddByEntryID(id, numRanks)
     if not ok then
         return false
     end
-    local entry = Entry(id)
-    if IsSelectableFree(entry) then
-        for _, other in ipairs(ClassEntries()) do
-            if other.ID ~= id and other.Group == entry.Group and IsSelectableFree(other) then
-                SetPending(other.ID, 0)
-            end
-        end
+    for _, other in ipairs(OtherHalves(Entry(id))) do
+        SetPending(other.ID, 0)
     end
     SetPending(id, PendingRank(id) + (numRanks or 1))
     FirePendingUpdated()

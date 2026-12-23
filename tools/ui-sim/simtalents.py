@@ -198,6 +198,11 @@ class Session:
             for token, name in localized.items():
                 t.set(token, name)
         g["FillLocalizedClassList"] = fill
+        def level_up(level):  # as the client does: the event with the new level, then the unit's own field
+            ui.fire("PLAYER_LEVEL_UP", level)
+            self.args.level = int(level)
+            ui.fire("UNIT_LEVEL", "player")
+        g["SimLevelUp"] = level_up
         g["SimPrint"] = lambda *v: print("print:", *(ui.lua.tostring(x) for x in v))
 
         def portrait(texture=None, file=None, *_):

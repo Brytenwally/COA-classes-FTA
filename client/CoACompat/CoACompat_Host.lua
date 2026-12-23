@@ -51,6 +51,9 @@ host:SetScript("OnShow", function(self)
         end
         panel:Show()
     end
+    if TalentMicroButton and SetButtonPulse then
+        SetButtonPulse(TalentMicroButton, 0, 1) -- stops the blinking that a new level starts
+    end
     PlaySound("igCharacterInfoOpen")
     if UpdateMicroButtons then
         UpdateMicroButtons()
@@ -91,6 +94,19 @@ function ToggleTalentFrame(...)
     if stockToggleTalentFrame then
         return stockToggleTalentFrame(...)
     end
+end
+
+-- The micro button's XML holds the stock function itself, taken before the replacement above: point it here.
+if TalentMicroButton then
+    TalentMicroButton:SetScript("OnClick", function()
+        ToggleTalentFrame()
+    end)
+    -- Pressed while the window is open, as with the stock one.
+    hooksecurefunc("UpdateMicroButtons", function()
+        if host:IsShown() then
+            TalentMicroButton:SetButtonState("PUSHED", 1)
+        end
+    end)
 end
 
 SLASH_COATALENTS1 = "/coatalents"
