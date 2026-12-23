@@ -290,6 +290,15 @@ The patch-O of `_merged9` (installed 2026-12-23) is confirmed in game: links, to
 missing class scripts; class description strings; the Headhunter Spear texture; Naga (race 13) has no class
 left on the creation screen; SquidBots in game (built on FTA, not yet tried); NPCbots rotations for playerbots.
 
+Class resource displays (Insanity, Heat and Embers, Solar Power orb, Advantage bar, ...) are not ported yet. They are
+Lua/XML in CoA's `patch-B.MPQ`, `Interface\FrameXML\Ascension_CoAResources\`: `ClassResources.lua` (one branch per
+class: minimum level, when to show), `Ascension_CoAResources.lua` (`CoAResourceOrb`) and a file per class, such as
+`Ascension_SunClericResource.lua`. They read the stacks of an aura on the player, which our server already sets
+(`src/shared/AscensionCustomResourceData.h`), and some hide until a spell is known (Solar Power: Dawn 804584;
+Advantage: Skullpiercer rank 1, 802036, which must stay known to the client after rank 2). To port them: a second
+closure in `uideps.py`/`uipatch.py`, their textures, and the spell ids in the Lua mapped with `spell-id-remap.tsv`
+(Insanity 500706 -> 692094, Solar Power 500149 -> 691626).
+
 SquidBots uses this module's `AscensionCoATalentData.h`, `AscensionCoATalentState.h`, `AscensionSpecialization.h`,
 `AscensionSpellProgressionData.h`, `AscensionCustomClassData.h`, `AscensionTaughtAbilityData.h` and
 `AscensionStarterData.h`: keep their names and functions when changing them. The spell remap does not touch creature
