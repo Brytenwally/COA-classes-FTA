@@ -272,11 +272,13 @@ Talent facts worth knowing (more in `docs/talent-port.md`):
   so use `SetScript` on the frame (this was why the talent micro button opened the stock window).
 - The window redraws on `CHARACTER_ADVANCEMENT_PENDING_BUILD_UPDATED` only; the layer fires it on `UNIT_LEVEL` too.
 - `CancelPendingBuild` drops unsaved picks; `ClearPendingBuild` empties the trees.
+- CoA classes have no glyphs: `CoACompat_Host.lua` never loads Blizzard_TalentUI or Blizzard_GlyphUI for them and
+  silences FTA's ExtraGlyphSlots addon. Stock classes keep all of it. "Glyph" spells of the Runemaster are plain spells.
 - The top of 19 spec trees is a free entry the server grants by itself; count those as learned.
 - Unlearning costs money above level 10 (`UnlearnPriceAt`), also when changing the specialization; signature talents
   and entries with flag 0x2000 are free. The window computes the same price and asks first.
 
-The patch-O of `_merged9` (installed 2026-12-23) is confirmed in game: links, tooltips, reset, price. Open: in-game confirmation of the one in `_merged10` (installed 2026-12-23: micro button, choices, points after a level-up); `worldimport.py` again for the
+The patch-O of `_merged9` (installed 2026-12-23) is confirmed in game: links, tooltips, reset, price. The one in `_merged10` (micro button, choices, points after a level-up) is confirmed too. Open: installing and testing the one in `_merged11` (no glyph window); `worldimport.py` again for the
 `spell_ascension_specialization_slot` rows (a database write: ask); patch-O in the repack installer; about 20
 missing class scripts; class description strings; the Headhunter Spear texture; Naga (race 13) has no class
 left on the creation screen; SquidBots (mod-playerbots-COAFTA); NPCbots rotations for playerbots.
