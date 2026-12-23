@@ -225,7 +225,7 @@ Work folder subfolders:
   DB user; it selects no database, so name it: `acore_world.table`, `acore_characters.table`).
   `_claude_tools\work\`: scratch scripts and logs.
 - `_merged7\`: the current merge (DBCs with grouped skill rows). Its patch-J was installed on
-  2026-12-22, its patch-O replaced the same day by the one in `_merged8\client\`; the server's DBCs differ from it only in row order. `_merged6\client\` has the previous patch-J and
+  2026-12-22, its patch-O was replaced by the ones in `_merged8\client\` and then `_merged9\client\`; the server's DBCs differ from it only in row order. `_merged6\client\` has the previous patch-J and
   patch-O. `_merged5\`: the world SQL that was imported and its backup in `world\`, patch-K/L/N, and the replaced
   files in `backup_install\`. Older `_merged*` folders are history.
 
@@ -270,7 +270,7 @@ Talent facts worth knowing (more in `docs/talent-port.md`):
 - Unlearning costs money above level 10 (`UnlearnPriceAt`), also when changing the specialization; signature talents
   and entries with flag 0x2000 are free. The window computes the same price and asks first.
 
-Open: installing the patch-O of `_merged9` (adds the talent links) and testing it in game; `worldimport.py` again for the
+Open: in-game confirmation of the patch-O of `_merged9` (installed 2026-12-23, adds the talent links); `worldimport.py` again for the
 `spell_ascension_specialization_slot` rows (a database write: ask); patch-O in the repack installer; about 20
 missing class scripts; class description strings; the Headhunter Spear texture; Naga (race 13) has no class
 left on the creation screen; SquidBots (mod-playerbots-COAFTA); NPCbots rotations for playerbots.
