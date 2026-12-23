@@ -57,7 +57,7 @@ Commands on the PC, from the work folder (`$C` = `FTA Client/From_The_Ashes_Clie
 | Talent data | `python _claude_tools/v2/talentdata.py "COA Client" _claude_tools/work/talentdata` |
 | Build patch-O | in `_claude_tools/work`: `python ../v2/uipatch.py <COA Client> <FTA client> talentdata uipatch/patch-O-test.mpq uipatch/report` (full paths) |
 | All 21 classes in the simulator | in `_claude_tools/work`: `python uisim_all2.py uipatch/patch-O-test.mpq` (must say `distinct errors 0`; clicks every talent) |
-| One class | `simtalents.py` with `--script uisim_choose.lua` (choose a spec), `uisim_use.lua` (click everything), `uisim_tips.lua` (tooltips, reset, price), `uisim_links.lua` (links; all classes: `python uisim_alllinks.py <mpq> 0`, then `1`, `2`, about 3 minutes each), `uisim_sig.lua` (every spec's signature talent) |
+| One class | `simtalents.py` with `--script uisim_choose.lua` (choose a spec), `uisim_use.lua` (click everything), `uisim_tips.lua` (tooltips, reset, price), `uisim_three.lua` (micro button, level-up, choices; all classes: `uisim_allthree.py`, same use), `uisim_links.lua` (links; all classes: `python uisim_alllinks.py <mpq> 0`, then `1`, `2`, about 3 minutes each), `uisim_sig.lua` (every spec's signature talent) |
 | Read an interface file | in `_claude_tools/work`: `python uisim_show.py 'fta:FrameXML\UIParent.lua' 1 80`; `uisim_grep.py`, `uisim_find.py` search |
 | Query the database | `& '<work folder>\_claude_tools\installer\db-query.ps1' -Sql "..."` (read-only) |
 
@@ -250,7 +250,7 @@ addon whispers with the prefix `COA1`, see `docs/talent-port.md`); `tools/ui-por
 from the merged DBCs; `client/CoACompat/` is the window's compatibility layer (CoA's client built-ins in
 Lua); `tools/ui-port/uipatch.py` packs CoA's window, the layer and the data into `patch-O.mpq` (built on the
 PC from the CoA client). In game (2026-12-22) a spec can be chosen and both trees show. Fixed after that test and installed
-the same day (`_merged8\client\patch-O.mpq`), the last three not yet confirmed: empty tooltips of unlearned talents, resetting the trees, the unlearn price. CoA's interface strings are in its `GlobalStrings.dbc`
+the same day (`_merged8\client\patch-O.mpq`), since confirmed in game: empty tooltips of unlearned talents, resetting the trees, the unlearn price. CoA's interface strings are in its `GlobalStrings.dbc`
 (loaded by its DLL), not in Lua.
 
 Before installing patch-O, run `tools/ui-sim/simtalents.py` (the interface in a simulator; see the doc).
@@ -266,11 +266,17 @@ Talent facts worth knowing (more in `docs/talent-port.md`):
 - Links (the arrows): `ConnectedNodes` lists the entries *above* an entry. One learned is enough, since many entries
   link to both halves of a choice; CoA calls a refusal "Missing node connection". Only the window checks this: neither
   CoA's server source nor ours does. That any rank of the upper talent is enough is an assumption.
+- Entries sharing a `Group` are the two halves of a choice (289 pairs, same cost and links). Learning one replaces the
+  other. For paid entries only the window checks this; the server checks just the free ones.
+- XML `<OnClick function="Name"/>` keeps the function it finds at load: replacing the global later does not reach it,
+  so use `SetScript` on the frame (this was why the talent micro button opened the stock window).
+- The window redraws on `CHARACTER_ADVANCEMENT_PENDING_BUILD_UPDATED` only; the layer fires it on `UNIT_LEVEL` too.
+- `CancelPendingBuild` drops unsaved picks; `ClearPendingBuild` empties the trees.
 - The top of 19 spec trees is a free entry the server grants by itself; count those as learned.
 - Unlearning costs money above level 10 (`UnlearnPriceAt`), also when changing the specialization; signature talents
   and entries with flag 0x2000 are free. The window computes the same price and asks first.
 
-Open: in-game confirmation of the patch-O of `_merged9` (installed 2026-12-23, adds the talent links); `worldimport.py` again for the
+The patch-O of `_merged9` (installed 2026-12-23) is confirmed in game: links, tooltips, reset, price. Open: installing and testing the one in `_merged10` (micro button, choices, points after a level-up); `worldimport.py` again for the
 `spell_ascension_specialization_slot` rows (a database write: ask); patch-O in the repack installer; about 20
 missing class scripts; class description strings; the Headhunter Spear texture; Naga (race 13) has no class
 left on the creation screen; SquidBots (mod-playerbots-COAFTA); NPCbots rotations for playerbots.
