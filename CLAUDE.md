@@ -194,6 +194,8 @@ Learned the hard way:
   `Wow-CoA.exe` from the user's own `Wow.exe`, moves the Cache into the backup. Revert undoes all of it.
 - Tested on the PC in a sandbox: install + revert left every file byte-identical and restored the table.
 - Releases exist since `build-20261221-22`; `make-package.bat` downloads the latest.
+- `build-20261223-29` is the first Windows release with SquidBots (~3 h 20 min build). It compiles and links; not tried in game yet.
+  MSVC needs `target_link_libraries(modules PRIVATE mysql)` in SquidBots' cmake, or `mysql.h` is not found.
 
 ## CI (FTA-Build)
 
