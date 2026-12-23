@@ -203,6 +203,7 @@ class Session:
             self.args.level = int(level)
             ui.fire("UNIT_LEVEL", "player")
         g["SimLevelUp"] = level_up
+        g["SimFire"] = lambda event, *args: ui.fire(event, *args)
         g["SimPrint"] = lambda *v: print("print:", *(ui.lua.tostring(x) for x in v))
 
         def portrait(texture=None, file=None, *_):
