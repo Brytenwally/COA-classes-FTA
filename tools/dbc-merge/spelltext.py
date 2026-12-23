@@ -194,8 +194,9 @@ def convert(fta_file, merged_file, remap_file, out_file):
         return string(at, NAME), string(at, DESCRIPTION), points, per_level
 
     with open(remap_file, encoding="utf-8", errors="replace") as handle:
-        next(handle)
-        remap = {int(p[0]): int(p[1]) for p in (line.split("\t") for line in handle) if len(p) > 1}
+        # Some names have line breaks in them, so not every line starts a row.
+        parts = [line.split("\t") for line in handle]
+        remap = {int(p[0]): int(p[1]) for p in parts if len(p) > 2 and p[0].isdigit() and p[1].isdigit()}
     spells = Spells(row, remap)
 
     records, strings, offsets = bytearray(data[:start]), bytearray(data[start:]), {}
