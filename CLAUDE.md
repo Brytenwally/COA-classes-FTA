@@ -53,6 +53,7 @@ Commands on the PC, from the work folder (`$C` = `FTA Client/From_The_Ashes_Clie
 | Update the UI tools and the layer | `cd _claude_tools/v2 && python sync.py <commit>` (not the dbc-merge tools: `curl` those) |
 | Merge DBCs | `python _claude_tools/v2/dbcmerge.py dbc "COA Server/Data/dbc" _claude_tools/work/code_ids.txt _merged<n> _claude_tools/work/summon_seeds.txt` |
 | Check the merge | `python _claude_tools/v2/verifymerge.py dbc "COA Server/Data/dbc" _merged<n>` (must say `problems: 0`) |
+| Make CoA spell texts readable | copy `_merged<n>/dbc` to `_merged<m>/dbc`, then `python _claude_tools/v2/spelltext.py dbc _merged<n> _merged<m>/dbc/Spell.dbc` (always from the merge's own output, before patch-J) |
 | Build patch-J | `python _claude_tools/v2/buildpatch.py dbc _merged<n>/dbc _merged<n>/client/patch-J.mpq --client-patch "$C/Data/Patch-I.mpq"` |
 | Talent data | `python _claude_tools/v2/talentdata.py "COA Client" _claude_tools/work/talentdata` |
 | Build patch-O | in `_claude_tools/work`: `python ../v2/uipatch.py <COA Client> <FTA client> talentdata uipatch/patch-O-test.mpq uipatch/report` (full paths) |
@@ -62,7 +63,7 @@ Commands on the PC, from the work folder (`$C` = `FTA Client/From_The_Ashes_Clie
 | Query the database | `& '<work folder>\_claude_tools\installer\db-query.ps1' -Sql "..."` (read-only) |
 
 Tests in the repository: `lua5.1 client/CoACompat/tests/test_compat.lua`, `test_client.lua` (same folder),
-`python tools/ui-port/test_uipatch.py`, `test_talentdata.py`, `python tools/dbc-merge/test_dbcmerge.py`.
+`python tools/ui-port/test_uipatch.py`, `test_talentdata.py`, `python tools/dbc-merge/test_dbcmerge.py`, `test_spelltext.py`.
 
 Installing client patches: ask first, check that the game is closed (`tasklist`), keep a copy of the file being
 replaced in its own `_merged<n>\client`, copy, compare SHA-1. A changed client patch needs no server build, and
@@ -274,11 +275,16 @@ Talent facts worth knowing (more in `docs/talent-port.md`):
 - `CancelPendingBuild` drops unsaved picks; `ClearPendingBuild` empties the trees.
 - CoA classes have no glyphs: `CoACompat_Host.lua` never loads Blizzard_TalentUI or Blizzard_GlyphUI for them and
   silences FTA's ExtraGlyphSlots addon. Stock classes keep all of it. "Glyph" spells of the Runemaster are plain spells.
+- Tooltip values: one name the stock client doesn't know turns a whole `${...}` into `$`. CoA's client adds `ppl1`,
+  `w1`, `POWER1` and the `@s:`/`@ext:` markup; `spelltext.py` rewrites them, and the spell IDs inside texts that the
+  merge moved (dbcmerge doesn't). Stock `$m1` already includes the points per level, as `CalcValue` does. The stock
+  names are listed in `spelltext.py` (Wow.exe 0xACE8F8). Client only: the server doesn't read spell texts.
+  Maximum mana has no stock name: texts with `POWER1` (Starcaller) count only the mana from intellect.
 - The top of 19 spec trees is a free entry the server grants by itself; count those as learned.
 - Unlearning costs money above level 10 (`UnlearnPriceAt`), also when changing the specialization; signature talents
   and entries with flag 0x2000 are free. The window computes the same price and asks first.
 
-The patch-O of `_merged9` (installed 2026-12-23) is confirmed in game: links, tooltips, reset, price. The one in `_merged10` (micro button, choices, points after a level-up) is confirmed too. Open: installing and testing the one in `_merged11` (no glyph window); `worldimport.py` again for the
+The patch-O of `_merged9` (installed 2026-12-23) is confirmed in game: links, tooltips, reset, price. The one in `_merged10` (micro button, choices, points after a level-up) is confirmed too. Open: installing and testing the patch-O of `_merged11` (no glyph window) and the patch-J of `_merged12` (spell texts); `worldimport.py` again for the
 `spell_ascension_specialization_slot` rows (a database write: ask); patch-O in the repack installer; about 20
 missing class scripts; class description strings; the Headhunter Spear texture; Naga (race 13) has no class
 left on the creation screen; SquidBots (mod-playerbots-COAFTA); NPCbots rotations for playerbots.
