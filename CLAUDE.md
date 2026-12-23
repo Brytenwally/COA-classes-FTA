@@ -7,7 +7,7 @@ file is the toolbox for future sessions: the rules, the commands that work and w
 ## Rules
 
 - Always apply changes to the default branch of every repository: `main` here, in AzerothCore_FTA and in
-  FTA-Build; `master` in mod-playerbots-FTA. No feature branches, no pull requests.
+  FTA-Build; `master` in mod-playerbots-FTA; `coa` in mod-playerbots-COAFTA. No feature branches, no pull requests.
 - azerothcore-wotlk-coa is read-only: read it as the source of the CoA classes, never push to it.
 - Core changes go into AzerothCore_FTA; class code goes here.
 - Never commit client files (MPQ, DBC, BLP, M2, ...), database dumps or other game data. Only code, scripts
@@ -74,11 +74,11 @@ row order in a DBC does not matter to the server.
 | Repository | Role | Branch |
 |---|---|---|
 | [AzerothCore_FTA](https://github.com/Brytenwally/AzerothCore_FTA) | FTA core: AzerothCore + NPCbots + Eluna + AIO + custom modules | main |
-| [mod-playerbots-FTA](https://github.com/Brytenwally/mod-playerbots-FTA) | playerbots adapted to FTA (`modules/mod-playerbots`) | master |
+| [mod-playerbots-FTA](https://github.com/Brytenwally/mod-playerbots-FTA) | the first playerbots port (stock classes); no longer in the builds | master |
 | [COA-classes-FTA](https://github.com/Brytenwally/COA-classes-FTA) | this module (`modules/mod-coa-classes`) | main |
 | [FTA-Build](https://github.com/Brytenwally/FTA-Build) | CI: builds core + both modules for Linux and Windows, releases | main |
 | [azerothcore-wotlk-coa](https://github.com/Brytenwally/azerothcore-wotlk-coa) | CoA source, READ-ONLY; class code in `src/server/coa/` | - |
-| [mod-playerbots-COAFTA](https://github.com/Brytenwally/mod-playerbots-COAFTA) | "SquidBots": playerbots for the CoA classes, to be adapted later | - |
+| [mod-playerbots-COAFTA](https://github.com/Brytenwally/mod-playerbots-COAFTA) | "SquidBots": playerbots for the CoA classes, adapted to FTA (`modules/mod-playerbots`); its CLAUDE.md lists what differs | coa |
 
 FTA-Build and COA-classes-FTA are public. In a cloud session the module is checked out next to the core and
 symlinked as `<core>/modules/mod-coa-classes`; compile single objects with ninja to check changes.
@@ -113,7 +113,8 @@ Class folders in `src/classes/` use the titles.
   a module that sets `handled` replaces CharStartOutfit and `playercreateinfo_item`; returning false
   aborts character creation.
 
-mod-playerbots-FTA keeps random bots on the stock classes (1 to 11) for now.
+- Accessors for SquidBots: `WorldSession::IsBot`, `ObjectMgr::GetTrainers`, `Unit::SendPlaySpellVisual(guid, id)`,
+  `Player::BotCanUseItem`, `Item::CreateItem(..., temp)` (no item GUID used up).
 
 ## This module
 
@@ -287,10 +288,9 @@ Talent facts worth knowing (more in `docs/talent-port.md`):
 The patch-O of `_merged9` (installed 2026-12-23) is confirmed in game: links, tooltips, reset, price. The one in `_merged10` (micro button, choices, points after a level-up) is confirmed too. Open: in-game confirmation of the patch-O of `_merged11` (no glyph window) and the patch-J of `_merged12` (spell texts), both installed 2026-12-23; `worldimport.py` again for the
 `spell_ascension_specialization_slot` rows (a database write: ask); patch-O in the repack installer; about 20
 missing class scripts; class description strings; the Headhunter Spear texture; Naga (race 13) has no class
-left on the creation screen; SquidBots (mod-playerbots-COAFTA); NPCbots rotations for playerbots.
+left on the creation screen; SquidBots in game (built on FTA, not yet tried); NPCbots rotations for playerbots.
 
-SquidBots already plays all 21 classes (spec rotations, role spell classes, gear weights, talents), but it
-is built on the CoA core and calls CoA's core systems FTA lacks: `AscensionCoATalentState`,
-`AscensionCompatData::CoATalentEntries`, `AscensionSpecialization`, `AscensionWildcard`,
-`AscensionWarcraftReborn`, `AscensionRulesets`, `Ascension::CompanionLooting` and others. Porting CoA's
-talent/spec system first, with the same APIs, lets most of SquidBots build on FTA.
+SquidBots uses this module's `AscensionCoATalentData.h`, `AscensionCoATalentState.h`, `AscensionSpecialization.h`,
+`AscensionSpellProgressionData.h`, `AscensionCustomClassData.h`, `AscensionTaughtAbilityData.h` and
+`AscensionStarterData.h`: keep their names and functions when changing them. The spell remap does not touch creature
+entries, item ids or talent entry ids, so a number in a bot rule must be identified before it is mapped.
