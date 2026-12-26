@@ -87,8 +87,9 @@ row order in a DBC does not matter to the server.
   Pyromancer's Burning Crescendo (-2 sec interval) had its mask emptied, as in CoA's source: Eruption (0.5 sec) ticked at
   -1.5 sec for ever and froze the world (2026-12-26). `AuraEffect::CalculatePeriodic` now refuses an interval <= 0.
 - "Broken spell #N learning not allowed": the spell crafts an item missing from `item_template`. Each try also deletes the
-  spell from every character in the database, so check `CanLearn` (CoAClassService) before teaching. Still to import: items of
-  Witch Doctor, Stormbringer, Ranger and Necromancer crafts.
+  spell from every character in the database, so check `CanLearn` (CoAClassService) before teaching. The class crafts
+  (Ranger, Necromancer, Witch Doctor, Stormbringer) are not ported as items, the user's choice: `freecrafts.py` makes each
+  spell do what its item did, free. **Run it on the server's and the client's Spell.dbc after every merge.**
 - FTA names are one word, 12 letters (CoA: two words, 25). SquidBots' `AiPlayerbot.CoaBotSurname` must be 0 in builds
   before mod-playerbots-COAFTA e36e01e (later ones force it): "Velanrous Bot" gave SQL error 1406, a character missing from
   the database, and a crash in `LogoutPlayer` at its login (guarded since AzerothCore_FTA d20953e).
@@ -224,7 +225,7 @@ Class folders in `src/classes/` use the titles.
 Order: `dbcmerge.py` -> `verifymerge.py` -> `buildpatch.py` (patch-J, DBCs) -> `artpatch.py` (patch-K: icons,
 spell effects, sounds, pet/form/summon models only, no other creature models) -> `gluepatch.py` (patch-L,
 character creation screen) -> `itempatch.py` (patch-N, starter gear looks, plus the server Item tables) ->
-`worldimport.py` (world SQL) -> `worldapply.py` (backs up, then applies in one transaction).
+`freecrafts.py` (server and client Spell.dbc) -> `worldimport.py` (world SQL) -> `worldapply.py` (backs up, then applies in one transaction).
 `exepatch.py` makes `Wow-CoA.exe`.
 
 Learned the hard way:

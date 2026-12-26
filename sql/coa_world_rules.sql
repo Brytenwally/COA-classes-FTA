@@ -1,8 +1,11 @@
--- Which class buffs stack with each other, for the world database. Safe to run again.
+-- Which class buffs stack with each other, and which trainer spells are gone, for the world database. Safe to run again.
 -- Brings the groups imported by tools/dbc-merge/worldimport.py up to CoA's rules of December 2026.
 -- Stack rule 5 (a weaker buff is refused, only effects of the same kind are compared) needs a worldserver that knows it;
 -- an older one reports those rows in the log and ignores them.
 START TRANSACTION;
+
+-- The Ranger's Cure Leather recipes: they made reagents for crafts that are free now (tools/dbc-merge/freecrafts.py).
+DELETE FROM `trainer_spell` WHERE `SpellId` IN (804790, 804791, 804792, 804793, 804794, 804795, 804796);
 
 DELETE FROM `spell_group` WHERE `id` IN (
     2110001, 2110002, 2110003, 2110004, 2110005, 2110006, 2110012, 2113001, 2113002, 2113003, 2113004, 2113005, 2113006,
