@@ -231,9 +231,10 @@ Work folder subfolders:
 - `_merged7\`: the current merge (DBCs with grouped skill rows). Its patch-J was installed on
   2026-12-22, its patch-O was replaced by the ones in `_merged8\client\` and then `_merged9\client\`; the server's DBCs differ from it only in row order. `_merged6\client\` has the previous patch-J and
   patch-O. `_merged5\`: the world SQL that was imported and its backup in `world\`, patch-K/L/N, and the replaced
-  files in `backup_install\`. `_merged12\`: the DBCs with readable texts and the installed patch-J; `_merged11\client\` the
-  installed patch-O (2026-12-26), `_merged13\client\` its successor. Older `_merged*` folders are history.
-- `_claude_tools\release-20261223\`: the unpacked server release with SquidBots; `staged\` holds its configs, ready to copy
+  files in `backup_install\`. `_merged12\`: the DBCs with readable texts and the installed patch-J; `_merged13\client\` the
+  installed patch-O (2026-12-26); `_merged13\backup_install\` the files that install replaced (client and server). Older `_merged*` folders are history.
+- `_claude_tools\release-20261223\`: the unpacked server release with SquidBots; `staged\` holds its configs. Installed 2026-12-26;
+  the bots' SQL is still to be applied
   (the server's own playerbots database line, 50 bots, SQL updates left to the `.bat`).
 
 Working on the PC: Windows PowerShell 5.1 (no `&&`) and Git Bash. PowerShell commands that contain `(` or
@@ -296,7 +297,7 @@ missing class scripts; class description strings; the Headhunter Spear texture; 
 left on the creation screen; SquidBots in game (built on FTA, not yet tried); NPCbots rotations for playerbots.
 
 Class resource displays (Insanity, Heat and Embers, Solar Power, the Necromancer's minion bar, ...) are in patch-O since
-`_merged13` (built and tested in the simulator 2026-12-26, not yet seen in game). How they work:
+`_merged13` (tested in the simulator and installed 2026-12-26, not yet seen in game). How they work:
 
 - They are CoA's files (`Interface\FrameXML\Ascension_CoAResources\`, 16 classes; the one branch per class is in
   `ClassResources.lua`). They read the stacks of auras the server puts on the player
