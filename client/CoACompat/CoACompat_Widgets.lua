@@ -105,6 +105,19 @@ function REGION:GetDebugName()
     return self:GetName() or tostring(self)
 end
 
+function REGION:FrameFadeIn(duration)
+    self:Show()
+    UIFrameFade(self, { mode = "IN", timeToFade = duration or 0.5, startAlpha = 0, endAlpha = 1 })
+end
+
+function REGION:FrameFadeOut(duration)
+    self:Show()
+    UIFrameFade(self, {
+        mode = "OUT", timeToFade = duration or 0.5, startAlpha = 1, endAlpha = 0,
+        finishedFunc = function() self:Hide() end,
+    })
+end
+
 function REGION:IsRectValid()
     return self:GetLeft() ~= nil
 end
