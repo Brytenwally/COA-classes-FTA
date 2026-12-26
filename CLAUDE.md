@@ -83,10 +83,11 @@ row order in a DBC does not matter to the server.
 - Syntax-check a changed server file here before a 3 hour build: `clang++ -std=c++20 -fsyntax-only -w` with `-I` for every
   folder under the core's `src/common`, `src/server/{game,database,shared}`, `deps/fmt/include` and the module's `src`. ~1 min.
 
-- Client crash 0x728179 reading 0x24 (Cultist's Rift, any race; also at login while the aura is on): suspect is a
+- Client crash 0x728179 reading 0x24 (Cultist's Rift, any race; also at login while the aura is on): first suspect was a
   SpellVisualKitModelAttach row with effect 0. Before building patch-J run `python _claude_tools/v2/attachfix.py dbc
   _merged<n>/dbc _merged<m>/dbc/SpellVisualKitModelAttach.dbc`. The patch-J of `_merged14` has it (installed 2026-12-26,
-  previous one in `_merged12\client`); not confirmed in game yet. Next suspect: kit 26224's right-weapon effect 951.
+  previous one in `_merged12\client`), but it did NOT stop the crash: kit 26224 has no such row, 882 or other, any more.
+  Its weapon slot use matches stock kits (8075). Next: tell the visual (spell 807627 has the same one) from aura 354 (spell 281050).
 
 ## Repositories
 
