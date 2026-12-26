@@ -69,6 +69,15 @@ Installing client patches: ask first, check that the game is closed (`tasklist`)
 replaced in its own `_merged<n>\client`, copy, compare SHA-1. A changed client patch needs no server build, and
 row order in a DBC does not matter to the server.
 
+- Worldserver crash report (`Crashes\*_worldserver.exe_[...].txt`) to function names: take the `0001:<offset>` values of the
+  first call stack, address = 0x140001000 + offset (minus 1 for every line but the first). Download that build's
+  `FTA-server-windows-x64.zip` and `-pdb.zip` from the FTA-Build release, unzip both in one folder and run
+  `llvm-symbolizer --obj=worldserver.exe -f -C -i < addresses`. Takes a second and nothing on the PC.
+- `Server.log` and `Errors.log` are overwritten at each start: copy them before restarting after a crash.
+- FTA names are one word, 12 letters (CoA: two words, 25). SquidBots' `AiPlayerbot.CoaBotSurname` must be 0 in builds
+  before mod-playerbots-COAFTA e36e01e (later ones force it): "Velanrous Bot" gave SQL error 1406, a character missing from
+  the database, and a crash in `LogoutPlayer` at its login (guarded since AzerothCore_FTA d20953e).
+
 ## Repositories
 
 | Repository | Role | Branch |
