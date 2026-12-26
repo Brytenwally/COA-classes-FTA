@@ -105,6 +105,12 @@ row order in a DBC does not matter to the server.
   translate those for moved IDs; `FixMovedAscensionSpellReferences` in `SpellInfoCorrections.cpp` does it at start.
 - Tools: `tools/core-audit/` (`miss.py` lists, `show.py` prints, `pick.py` applies, `ctx.py` finds misplaced merges, then
   compile). `ctx.py` is not optional: patch once put a rule between an `if` and its block, and it compiled.
+- A second pass over changes that name a CoA class or a power found more: Rangers never regenerated Focus, periodic gains of a
+  second power (Primalist Rage) were refused, the Shadowhound and Tinker pets never got their scripts, Tinker heals did not
+  work on machines, casting dismounted the Mechsuit. Filter `miss.hunks()` by keyword to repeat it.
+- `pick.py` translates every number found in the moved-ID table, creature entries too (500481 is a creature): read its `id` lines.
+- `ChrClasses.dbc` is not the whole truth for powers: `GetDefaultPowerForClass` in `Player.cpp` gives Starcallers mana.
+- Effect 184 (random trigger, 6 class spells) has no handler in CoA either.
 - Left out on purpose: combat log, level scaling, Reborn/Twin, battleground tuning, raid group rules.
 - Open: about 39 CoA ranged spells have cast times 0.5 s too long (CoA's client drops the stock +500 ms, ours does not);
   fix with cast-time rows in the DBC patch, client and server together. Two-handers by right click into the off hand
