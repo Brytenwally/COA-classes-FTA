@@ -12,6 +12,7 @@ function hooksecurefunc(name, hook)
     local old = _G[name]
     _G[name] = function(...) old(...) hook(...) end
 end
+function securecall(f, ...) return f(...) end
 function UnitName() return "Tester" end
 function GetRealmName() return "Realm" end
 function IsSpellKnown(id) return native[id] end

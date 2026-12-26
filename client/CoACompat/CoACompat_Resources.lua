@@ -61,7 +61,7 @@ end)
 
 local DISPLAYS = { "CoAResourceSegmentBar", "CoAResourceBar", "CoAResourceOrb", "CoAMultiCastActionBarFrame" }
 
-function Compat.RestoreResourceSettings()
+local function PutSettingsBack()
     restoring = true
     for _, setting in pairs(settingOf) do
         local value = SettingsTable(setting[2])[setting[1]]
@@ -70,6 +70,11 @@ function Compat.RestoreResourceSettings()
         end
     end
     restoring = false
+end
+
+function Compat.RestoreResourceSettings()
+    -- Apart from the rest: values from a saved file must not make the minion bar's buttons insecure.
+    securecall(PutSettingsBack)
     for _, name in ipairs(DISPLAYS) do
         local display = _G[name]
         if display and display.LoadCVars and display.cvarLocked then
