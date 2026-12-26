@@ -514,7 +514,8 @@ public:
             progress = false;
             for (Trainer::Spell const& spell : own->GetSpells())
             {
-                if (tried.contains(spell.SpellId) || !own->CanTeachSpell(player, &spell) || !allowed(spell.SpellId))
+                if (tried.contains(spell.SpellId) || !CanLearn(spell.SpellId) || !own->CanTeachSpell(player, &spell) ||
+                    !allowed(spell.SpellId))
                     continue;
 
                 tried.insert(spell.SpellId);
@@ -539,6 +540,14 @@ public:
         if (CoAClassesConfig::AutoProgressionStockClasses() && !IsAscensionCustomClass(player))
             LearnFromClassTrainer(player, [](uint32) { return true; });
     }
+
+  // The core refuses a spell that crafts an item missing from item_template, and deletes it from every character on
+  // each try: asking again at every talent only fills the log and the database queue.
+  static bool CanLearn(uint32 spellId)
+  {
+    SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+    return info && SpellMgr::IsSpellValid(info);
+  }
 
   uint32 SynchronizeProgression(Player *player, bool explicitRequest = false) {
     if (!IsAscensionCustomClass(player))
@@ -655,7 +664,7 @@ public:
         explicitRequest || CoAClassesConfig::AutoProgression() ||
         botCannotBuyBooksOfAscension;
     for (uint32 spellId : racialSpells)
-      if (!player->HasSpell(spellId) && sSpellMgr->GetSpellInfo(spellId))
+      if (!player->HasSpell(spellId) && CanLearn(spellId))
       {
         player->learnSpell(spellId, false);
         ++learned;
@@ -663,7 +672,7 @@ public:
     for (AscensionLiveBaseline::Spell const* entry : cls->baselineSpells)
       if ((!entry->RaceId || entry->RaceId == player->getRace()) &&
           CanGrantAscensionRacialSpell(player, entry->SpellId) &&
-          !player->HasSpell(entry->SpellId) && sSpellMgr->GetSpellInfo(entry->SpellId))
+          !player->HasSpell(entry->SpellId) && CanLearn(entry->SpellId))
       {
         player->learnSpell(entry->SpellId, false);
         ++learned;
@@ -683,6 +692,8 @@ public:
                   progressionSpell->SpellId, player->GetName());
         continue;
       }
+      if (!CanLearn(progressionSpell->SpellId))
+        continue;
 
       player->learnSpell(progressionSpell->SpellId, false);
       ++learned;
@@ -691,7 +702,7 @@ public:
       for (FelswornRiftGrant const& rift : FelswornHordeCapitalRifts)
         if (automaticProgression && rift.RequiredLevel <= player->GetLevel() &&
             CanGrantAscensionRacialSpell(player, rift.SpellId) &&
-            !player->HasSpell(rift.SpellId) && sSpellMgr->GetSpellInfo(rift.SpellId))
+            !player->HasSpell(rift.SpellId) && CanLearn(rift.SpellId))
         {
           player->learnSpell(rift.SpellId, false);
           ++learned;
@@ -709,7 +720,7 @@ public:
           (rank->FirstSpellId == 800792 && player->HasAura(520937)))
         continue;
 
-      if (sSpellMgr->GetSpellInfo(rank->SpellId))
+      if (CanLearn(rank->SpellId))
       {
         player->learnSpell(rank->SpellId, false);
         ++learned;
@@ -731,7 +742,8 @@ public:
       learned += LearnFromClassTrainer(player,
           [player, &managed, &currentGrantAllows](uint32 spellId)
           {
-            return CanGrantAscensionRacialSpell(player, spellId) &&
+            // trainers still sell the aura removed above
+            return spellId != ResilientConstitution::LegacyAura && CanGrantAscensionRacialSpell(player, spellId) &&
                    !GetProgressionTables().proficiencySpells.contains(spellId) &&
                    (sSpellMgr->GetFirstSpellInChain(spellId) != 800792 || !player->HasAura(520937)) &&
                    (!managed.contains(spellId) || currentGrantAllows(spellId));
@@ -3185,7 +3197,7 @@ private:
             return 0;
 
         uint32 const spellId = entry.SpellIds[entry.SpellCount - 1];
-        return spellId && !player->HasSpell(spellId) && sSpellMgr->GetSpellInfo(spellId) ? spellId : 0;
+        return spellId && !player->HasSpell(spellId) && CanLearn(spellId) ? spellId : 0;
     }
 
     static uint32 SynchronizeAutomaticTalents(Player* player, uint32 specializationId)

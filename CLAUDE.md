@@ -78,6 +78,17 @@ row order in a DBC does not matter to the server.
   `FTA-server-windows-x64.zip` and `-pdb.zip` from the FTA-Build release, unzip both in one folder and run
   `llvm-symbolizer --obj=worldserver.exe -f -C -i < addresses`. Takes a second and nothing on the PC.
 - `Server.log` and `Errors.log` are overwritten at each start: copy them before restarting after a crash.
+- Worldserver frozen, not crashed ("stuck", no crash report): compare the size of `Server.log` and `MAX(logout_time)` in
+  `characters` over a minute (saves run every 90 s). If both stand still and one thread uses CPU, it is an endless loop:
+  `python _claude_tools\work\stacksample.py <pid> <thread id> 25` on the PC prints its call stacks as `worldserver+<rva>`;
+  `llvm-symbolizer --obj=worldserver.exe --relative-address 0x<rva>` with the release's PDB names them. The last log line
+  is misleading; the stack is not. `initialtick.py` / `heatsrc.py` / `mods19.py` there search Spell.dbc for the culprit.
+- **An empty `SpellClassMask` on a spell modifier means every spell of the family, not none** (`SpellInfo::IsAffected`).
+  Pyromancer's Burning Crescendo (-2 sec interval) had its mask emptied, as in CoA's source: Eruption (0.5 sec) ticked at
+  -1.5 sec for ever and froze the world (2026-12-26). `AuraEffect::CalculatePeriodic` now refuses an interval <= 0.
+- "Broken spell #N learning not allowed": the spell crafts an item missing from `item_template`. Each try also deletes the
+  spell from every character in the database, so check `CanLearn` (CoAClassService) before teaching. Still to import: items of
+  Witch Doctor, Stormbringer, Ranger and Necromancer crafts.
 - FTA names are one word, 12 letters (CoA: two words, 25). SquidBots' `AiPlayerbot.CoaBotSurname` must be 0 in builds
   before mod-playerbots-COAFTA e36e01e (later ones force it): "Velanrous Bot" gave SQL error 1406, a character missing from
   the database, and a crash in `LogoutPlayer` at its login (guarded since AzerothCore_FTA d20953e).
@@ -279,6 +290,10 @@ Learned the hard way:
 - Releases exist since `build-20261221-22`; `make-package.bat` downloads the latest.
 - `build-20261223-29` is the first Windows release with SquidBots (~3 h 20 min build). It compiles and links; not tried in game yet.
   MSVC needs `target_link_libraries(modules PRIVATE mysql)` in SquidBots' cmake, or `mysql.h` is not found.
+
+Updating the shareable package after a build (`<work folder>\Installer\FTA-CoA-Classes-<date>`): replace the changed client
+patch, `server\worldserver.exe`, `server\authserver.exe`, the two `.conf.dist` files and the SQL, then the checksums in
+`package.json` (the exes are not listed there on purpose). `pkgupd.py` and `pkgconf.py` in `_claude_tools\work` do it.
 
 ## CI (FTA-Build)
 

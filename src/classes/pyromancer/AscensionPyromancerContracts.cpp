@@ -93,8 +93,8 @@ void ApplyContracts(SpellInfo* info)
         info->MaxAffectedTargets = info->Effects[EFFECT_0].ChainTarget;
         info->Effects[EFFECT_0].ChainTarget = 0;
     }
-    if (id == 805378)
-        info->Effects[EFFECT_0].SpellClassMask = flag96();
+    // Burning Crescendo (805378) keeps its own mask, Phoenix Egg's. CoA empties it, and an empty mask takes in every
+    // spell of the class: its -2 sec brought Eruption's 0.5 sec interval to -1.5 sec, an endless tick loop.
     if (id == 680962 || id == 807403 || id == 520826)
         for (uint8 slot = 1; slot < MAX_SPELL_EFFECTS; ++slot)
         {
