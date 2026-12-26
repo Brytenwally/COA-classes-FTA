@@ -169,6 +169,11 @@ try {
     foreach ($p in $PatchNames) { Copy-Item -LiteralPath (Join-Path $patchDir "$p.mpq") (Join-Path $clientData "$p.mpq") }
     Copy-Item -LiteralPath (Join-Path $Tools 'install.bat') $pkg
     Copy-Item -LiteralPath (Join-Path $Tools 'README.txt') $pkg
+    # GitHub serves text files with Unix line ends, which cmd.exe can misread.
+    foreach ($f in @(Get-ChildItem -LiteralPath $pkg -File) + @(Get-ChildItem -LiteralPath $server -Filter *.bat)) {
+        $text = [IO.File]::ReadAllText($f.FullName)
+        [IO.File]::WriteAllText($f.FullName, ($text -replace "`r?`n", "`r`n"), (New-Object Text.UTF8Encoding $false))
+    }
 
     $files = foreach ($f in Get-ChildItem -LiteralPath $pkg -Recurse -File) {
         $rel = $f.FullName.Substring($pkg.Length + 1)
