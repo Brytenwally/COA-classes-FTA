@@ -111,8 +111,15 @@ row order in a DBC does not matter to the server.
 - `pick.py` translates every number found in the moved-ID table, creature entries too (500481 is a creature): read its `id` lines.
 - `ChrClasses.dbc` is not the whole truth for powers: `GetDefaultPowerForClass` in `Player.cpp` gives Starcallers mana.
 - Effect 184 (random trigger, 6 class spells) has no handler in CoA either.
-- Left out on purpose: combat log, level scaling, Reborn/Twin, battleground tuning, raid group rules.
-- Open: about 39 CoA ranged spells have cast times 0.5 s too long (CoA's client drops the stock +500 ms, ours does not);
+- Left out on purpose: combat log, Reborn/Twin, battleground tuning. Level scaling will be its own mod much later, not part of
+  this one (owner's decision, 2026-12-26).
+- Class balance: spells 887000-887090 (damage to monsters, damage taken, healing) and +100 (players), one per class and one per
+  specialization, kept on by `AscensionClassTuning::Synchronize` (`CoAClasses.ClassBalance`, default 1). The engine reads auras
+  341 and 322 of exactly these spells in `Unit::GetAscensionNormalTuningDamageMultiplier` and its PvP twin.
+- Buff stacking: groups 2000180-2000184 count only the strongest raid aura, also across aura types (`GetTotalAuraModifier` with
+  two types). Stack rule 5 refuses a weaker class buff. The data is `sql/coa_world_rules.sql`; it must run AFTER
+  `coa_world_import.sql`, which restores older rules, and together with a worldserver that knows rule 5.
+- Not planned (owner, 2026-12-26): about 39 CoA ranged spells have cast times 0.5 s too long (CoA's client drops the stock +500 ms, ours does not);
   fix with cast-time rows in the DBC patch, client and server together. Two-handers by right click into the off hand
   (Felsworn, Sun Cleric) go to the main hand; dragging works.
 

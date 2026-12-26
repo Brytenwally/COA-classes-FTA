@@ -18,7 +18,8 @@ exit /b %RC%
 #                   DLLs, *.conf.dist, and the two playerbots database scripts
 #   dbc\            the merged DBCs (dbcmerge.py) and the starter gear's Item
 #                   tables (itempatch.py)
-#   sql\world\      coa_world_import.sql (worldimport.py)
+#   sql\world\      coa_world_import.sql (worldimport.py), then coa_world_rules.sql
+#                   (which buffs stack, from the module repository)
 #   sql\playerbots\ data\sql of the playerbots module
 #   client\Data\    patch-J (DBCs), patch-K (class art), patch-L (character
 #                   creation screen), patch-N (starter gear), patch-O
@@ -164,6 +165,8 @@ try {
     $sql = Join-Path $pkg 'sql\world'
     New-Item -ItemType Directory -Force $sql | Out-Null
     Copy-Item -LiteralPath $worldSql (Join-Path $sql 'coa_world_import.sql')
+    # Runs after the import (the installer goes by name) and replaces its older buff rules.
+    Invoke-WebRequest "$Raw/COA-classes-FTA/main/sql/coa_world_rules.sql" -OutFile (Join-Path $sql 'coa_world_rules.sql') -UseBasicParsing -Headers $Agent
     $clientData = Join-Path $pkg 'client\Data'
     New-Item -ItemType Directory -Force $clientData | Out-Null
     foreach ($p in $PatchNames) { Copy-Item -LiteralPath (Join-Path $patchDir "$p.mpq") (Join-Path $clientData "$p.mpq") }

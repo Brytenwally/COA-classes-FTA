@@ -898,10 +898,9 @@ int32 RangerSearingQuiverBasePoints(Player const* player, Unit const* target,
     int32 const share = CalculatePct(damage, pct);
     SpellInfo const* fireArrows =
         sSpellMgr->GetSpellInfo(SPELL_RANGER_SEARING_QUIVER_DAMAGE);
-    // FTA has no CoA difficulty tuning, so the damage is not rescaled.
-    (void)player;
-    (void)target;
-    float const tuning = fireArrows ? 1.0f : 1.0f;
+    float const tuning = fireArrows ?
+        player->GetAscensionNormalTuningDamageMultiplier(target,
+            fireArrows->GetSchoolMask()) : 1.0f;
     if (tuning <= 0.0f)
         return share;
     return int32(std::min<double>(std::ceil(double(share) / double(tuning)),

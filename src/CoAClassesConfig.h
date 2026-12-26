@@ -11,6 +11,8 @@ namespace CoAClassesConfig
     bool AutoProgression();
     // CoAClasses.AutoProgression 2: so do the stock classes (1 to 11).
     bool AutoProgressionStockClasses();
+    // CoAClasses.ClassBalance: the hidden damage and healing adjustments of each class and specialization.
+    bool ClassBalance();
     void Load();
 }
 

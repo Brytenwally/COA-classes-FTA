@@ -10,6 +10,7 @@
 #include "AscensionClassMechanics.h"
 #include "AscensionClassMechanics19To25.h"
 #include "AscensionClassMechanics26To32.h"
+#include "AscensionClassTuning.h"
 #include "AscensionPrimalistEarthquake.h"
 #include "AscensionPrimalistEarthshaping.h"
 #include "AscensionPrimalistSpiritBeast.h"
@@ -86,6 +87,7 @@ public:
         ApplyAscensionReaperDeathwindContracts(spellInfo);
         ApplyAscensionReaperScytheRushContracts(spellInfo);
         ApplyAscensionBloodmageHemoglobeContract(spellInfo);
+        AscensionClassTuning::DisablePvpHealingTuning(spellInfo);
     }
 };
 

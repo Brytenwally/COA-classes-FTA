@@ -35,4 +35,14 @@ CoAClasses.DisableStockClasses = 1
 
 CoAClasses.AutoProgression = 1
 
+#
+#    CoAClasses.ClassBalance
+#        Description: CoA's balance numbers: every class and specialization has hidden adjustments to its
+#                     damage against monsters, its damage against and from players, and its healing.
+#                     Can be changed while the server runs (.reload config).
+#        Default:     1 - as on Conquest of Azeroth
+#                     0 - the plain numbers of the spells
+
+CoAClasses.ClassBalance = 1
+
 ###################################################################################################

@@ -141,6 +141,7 @@ families go past 255. FTA's core reads it as 16 bits from the commit that came w
 
 ```bash
 python worldapply.py "FTA/configs/worldserver.conf" merged/world/coa_world_import.sql
+python worldapply.py "FTA/configs/worldserver.conf" ../../sql/coa_world_rules.sql
 ```
 
 It writes `backup_world_<time>.sql` (the whole of every table the import touches) next to the SQL

@@ -6,6 +6,7 @@
  * CoA's custom packets go over addon messages instead.
  */
 
+#include "AscensionClassTuning.h"
 #include "AscensionCoATalentData.h"
 #include "AscensionFelsworn.h"
 #include "AscensionPooledVitality.h"
@@ -552,6 +553,7 @@ public:
     StorePurchasedRanks(player);
 
     uint32 const activeSpec = GetActiveSpecialization(player);
+    AscensionClassTuning::Synchronize(player, activeSpec, CoAClassesConfig::ClassBalance(), true);
     auto const racialSpells = GetAscensionRacialSpells(player);
 
     std::unordered_set<uint32> allowedBaselineSpells;
@@ -2939,6 +2941,7 @@ public:
         return true;
     }
 
+    // Keeps the balance spells on through deaths, zone changes and specialization changes.
     void UpdateClassTuning(Player* player, uint32 diff)
     {
         if (!IsAscensionCustomClass(player))
@@ -2955,6 +2958,8 @@ public:
 
             remaining = 1000;
         }
+        AscensionClassTuning::Synchronize(player, GetActiveSpecialization(player),
+            CoAClassesConfig::ClassBalance(), false);
     }
 
   void OnPlayerLogout(Player *player) {
@@ -3938,13 +3943,16 @@ public:
     // CoA sends the talent state when the client takes control of its
     // character (CMSG_SET_ACTIVE_MOVER); here it goes on the first update in
     // the world, and again whenever the talent window asks.
-    void OnPlayerUpdate(Player* player, uint32 /*diff*/) override
+    void OnPlayerUpdate(Player* player, uint32 diff) override
     {
         if (!CoAClassesConfig::Enabled())
             return;
         auto& service = AscensionClassService::Instance();
         if (player->IsInWorld())
+        {
             service.OnPlayerActiveMover(player);
+            service.UpdateClassTuning(player, diff);
+        }
         service.ProcessTalentRequests(player);
     }
 
