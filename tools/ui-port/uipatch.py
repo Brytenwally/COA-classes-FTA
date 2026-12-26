@@ -78,6 +78,7 @@ EXCLUDE = [
 RESOURCE_EDITS = [
     # The client forgets a spell's first rank when it learns the next: ask for any rank.
     (re.compile(r"\bIsSpell(?:ID)?Known\("), "CoACompat.IsSpellLineKnown("),
+    (re.compile(r'\bAuraUtil\.Get(?:Buff|Debuff)\("player",'), 'CoACompat.GetPlayerAura("player",'),
     # A debug message left in CoA's file.
     (re.compile(r'^[ \t]*print\("CoAResourceOrbMixinPrimalist:SetShowText"\)[^\n]*\n', re.M), ""),
     # It calls OnEnter instead of naming it: endless once SetHyperlink returns something.

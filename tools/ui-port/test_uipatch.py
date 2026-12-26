@@ -187,11 +187,14 @@ class Resources(unittest.TestCase):
         text = ('local buff = 500706\nif IsSpellIDKnown(804584) or IsSpellKnown(92112) then\n'
                 '\tprint("CoAResourceOrbMixinPrimalist:SetShowText")\n'
                 'C_CharacterAdvancement.IsKnownID(31183) x = 1500706 y = 0.500706\n'
+                'x = AuraUtil.GetDebuff("player", 500706, true) y = AuraUtil.GetDebuff("target", 1)\n'
                 'self.UpdateTooltip = CoAMultiCastFlyoutButtonMixin.OnEnter(self)\n')
         out = uipatch.edit_resource(text, {500706: 692094, 31183: 1})
         self.assertEqual(out, 'local buff = 692094\nif CoACompat.IsSpellLineKnown(804584) or '
                          'CoACompat.IsSpellLineKnown(92112) then\n'
-                         'C_CharacterAdvancement.IsKnownID(31183) x = 1500706 y = 0.500706\nself.UpdateTooltip = nil\n')
+                         'C_CharacterAdvancement.IsKnownID(31183) x = 1500706 y = 0.500706\n'
+                         'x = CoACompat.GetPlayerAura("player", 692094, true) y = AuraUtil.GetDebuff("target", 1)\n'
+                         'self.UpdateTooltip = nil\n')
 
     def test_spell_stacks(self):
         def row(**columns):

@@ -164,7 +164,21 @@ if GetSpellMaxStack == nil then
                 stacks = stacks + row[index + 1]
             end
         end
-        return stacks
+        return math.max(stacks, 1)
+    end
+end
+
+-- An aura of the player by spell id, as UnitAura returns it. The server decides whether an aura counts as buff or
+-- debuff, so both lists are searched.
+function Compat.GetPlayerAura(unit, spellID)
+    for _, list in ipairs({ UnitBuff, UnitDebuff }) do
+        local index = 1
+        while list(unit, index) do
+            if select(11, list(unit, index)) == spellID then
+                return list(unit, index)
+            end
+            index = index + 1
+        end
     end
 end
 

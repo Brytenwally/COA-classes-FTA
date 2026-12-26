@@ -22,7 +22,7 @@ function CreateFrame()
     return { RegisterEvent = function() end, SetScript = function(_, _, f) handler = f end }
 end
 C_Hook = { SendEvent = function(_, event) assert(event == "ASCENSION_SPELLS_UPDATED") sent = sent + 1 end }
-CoACompat = { Data = { Entries = { [7] = { ID = 7, Spells = { 3, 4 } } } }, SpellStacks = { [802985] = { 4, 3, 2, 4, 4, 92123, 1 } } }
+CoACompat = { Data = { Entries = { [7] = { ID = 7, Spells = { 3, 4 } } } }, SpellStacks = { [5] = { 10, 92123, -10 }, [802985] = { 4, 3, 2, 4, 4, 92123, 1 } } }
 C_CharacterAdvancement = {
     GetInternalID = function(spell) return (spell == 3 or spell == 4) and 7 or nil end,
     GetTalentRankByID = function(id) return ranks[id] or 0, 2 end,
@@ -45,6 +45,7 @@ check("rank 2", GetSpellMaxStack(802985), 8)
 native[92123] = 1
 handler(nil, "SPELLS_CHANGED")
 check("rank 2 and spec passive", GetSpellMaxStack(802985), 9)
+check("never below one", GetSpellMaxStack(5), 1)
 check("unknown aura", GetSpellMaxStack(1), 1)
 check("displays told", sent, 2)
 
@@ -56,6 +57,21 @@ check("known by a later rank", CoACompat.IsSpellLineKnown(802036), true)
 check("talent known", CoACompat.IsSpellLineKnown(3), true)
 check("rank 1 replaced", CoACompat.IsSpellRankKnown(3), false)
 check("nil", CoACompat.IsSpellLineKnown(nil), false)
+
+-- Auras: buff or debuff.
+local function List(...)
+    local ids = { ... }
+    return function(unit, index)
+        local id = unit == "player" and ids[index]
+        if id then
+            return "Aura " .. id, "", "icon", id * 2, nil, 0, 0, "player", nil, nil, id
+        end
+    end
+end
+UnitBuff, UnitDebuff = List(1, 2), List(3)
+check("buff", (select(4, CoACompat.GetPlayerAura("player", 2, true))), 4)
+check("debuff", (select(4, CoACompat.GetPlayerAura("player", 3, true))), 6)
+check("no aura", CoACompat.GetPlayerAura("player", 4, true), nil)
 
 -- Settings: kept per account or per character, and put back into the client and the displays.
 SetCVar("coaResourceBarLocked", 0)

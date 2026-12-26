@@ -2,13 +2,14 @@
 
     python simtalents.py <FTA client folder> <patch.mpq or unpacked folder> <cache folder>
                          [--class NECROMANCER] [--level 60] [--known id:rank,...] [--spells <folder with Spell.dbc>]
-                         [--script file.lua] [--dump out.txt] [--child-first]
+                         [--learned id,...] [--script file.lua] [--dump out.txt] [--child-first]
 
 It reads the client's own interface files (copied once into <cache folder>, which stays on this computer), lays
 the patch over them, loads FrameXML.toc in order, logs in a character of the class, plays the server's side of
 the talent messages, presses the talent key and reports: every Lua error with its traceback, the load messages
 (as in the client's FrameXML.log), C functions the simulator does not know, textures no archive has, and
-what the window draws. Exit code 1 when there were errors.
+what the window draws. Scripts can also call SimAura(spell, stacks), SimLearn(spell, ...), SimLevelUp(level),
+SimFire(event, ...) and SimPrint(...). With --art the class resource displays are checked too. Exit code 1 when there were errors.
 """
 
 import argparse
@@ -238,8 +239,31 @@ class Session:
         g["GetSpellInfo"] = spell_info
         g["GetSpellLink"] = lambda i=None, *_: f"|cff71d5ff|Hspell:{i}|h[{(spell_info(i) or ['?'])[0]}]|h|r"
         g["GetSpellTexture"] = lambda i=None, *_: (spell_info(i) or [None] * 3)[2]
-        g["IsSpellKnown"] = lambda i=None, *_: False
-        g["GetSpellName"] = lambda *_: None
+        learned = [int(x) for x in a.learned.split(",") if x]
+        g["IsSpellKnown"] = lambda i=None, *_: i in learned
+        g["GetSpellName"] = lambda i=1, *_: spell_info(learned[int(i) - 1])[:2] if 1 <= i <= len(learned) else None
+        g["SimLearn"] = lambda *ids: (learned.__setitem__(slice(None), [int(x) for x in ids]), ui.fire("SPELLS_CHANGED"))[2:]
+        auras = {}  # spell id -> stacks; Spell.dbc says which are debuffs and which the client hides
+
+        def unit_aura(harmful):
+            def get(unit=None, index=1, *_):
+                rows = [i for i in auras if unit == "player" and not self.spells.field(i, 4) & 0x80
+                        and bool(self.spells.field(i, 4) & 0x4000000) == harmful]
+                if not 1 <= index <= len(rows):
+                    return None
+                i = rows[int(index) - 1]
+                name, rank, icon = spell_info(i)[:3]
+                return [name, rank, icon, auras[i], None, 30, ui.now + 20, "player", None, None, i]
+            return get
+        g["UnitBuff"], g["UnitDebuff"] = unit_aura(False), unit_aura(True)
+        g["UnitAura"] = lambda u=None, i=1, f="HELPFUL", *_: unit_aura("HARMFUL" in str(f).upper())(u, i)
+
+        def set_aura(spell, stacks=0):
+            auras.pop(int(spell), None)
+            if stacks:
+                auras[int(spell)] = int(stacks)
+            ui.fire("UNIT_AURA", "player")
+        g["SimAura"] = set_aura
 
         def link_lines(kind, ident):
             if kind == "spell" and self.spells:
@@ -370,6 +394,7 @@ def main():
     p.add_argument("--class", dest="klass", default="NECROMANCER")
     p.add_argument("--level", type=int, default=60)
     p.add_argument("--known", default="")
+    p.add_argument("--learned", default="", help="spell ids in the spell book")
     p.add_argument("--spells")
     p.add_argument("--script", action="append", default=[])
     p.add_argument("--dump")
@@ -432,7 +457,9 @@ def main():
 
 
 def check_art(s, frame):
-    used, todo = set(), [frame.w]
+    frames = [frame] + [s.g.get(n) for n in ("CoAResourceSegmentBar", "CoAResourceBar", "CoAResourceOrb", "CoAMultiCastActionBarFrame",
+                                             "SpellActivationOverlayFrameOld")]
+    used, todo = set(), [f.w for f in frames if isinstance(f, Table)]
     while todo:
         w = todo.pop()
         todo.extend(w.children)
