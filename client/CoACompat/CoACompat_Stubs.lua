@@ -289,8 +289,8 @@ Namespace("C_Logger", {
         if select("#", ...) > 0 then
             message = string.format(message, ...)
         end
-        -- CoA's event hook catches its callbacks' errors and reports them here only.
-        if Compat.LogError then
+        -- CoA's event hook catches its callbacks' errors and reports them here only. (Notices have no line number.)
+        if Compat.LogError and tostring(message):find("%.lua:%d+:") then
             Compat.LogError(message)
         end
         if Compat.debug and DEFAULT_CHAT_FRAME then

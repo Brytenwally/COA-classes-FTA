@@ -89,7 +89,10 @@ class Table:
 
     def next(self, k):
         d = self.d
-        if k is None:
+        if k is None and self.order is not None:
+            i = 0   # nothing added since the last walk: keep its order, as a walk that is still running may
+                    # stand on a key that was removed meanwhile (Lua allows that)
+        elif k is None:
             n = self.length()
             order = list(range(1, n + 1))
             order.extend(x for x in d if not (type(x) is int and 1 <= x <= n) and
