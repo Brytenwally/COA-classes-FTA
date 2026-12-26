@@ -13,6 +13,12 @@
 * the art: textures the window's files name, and the textures of the atlases they use, where FTA's client
   lacks them. AtlasInfo.lua keeps only those atlases.
 
+It also holds CoA's class resource displays (Interface\\FrameXML\\Ascension_CoAResources: Insanity, Heat and
+Embers, Solar Power, the Necromancer's minion bar, ...). Their spell ids are mapped to the merged ones
+(docs/spell-id-remap.tsv; a flat copy of the tools keeps the file next to this script) and
+Compat\\SpellStacks.lua gives each resource's highest stack count, read from the Spell.dbc of FTA's client
+(patch-J must be installed or built into the client folder first).
+
 Left out: CoA's GlobalOverwrites.lua (it replaces stock functions; the layer has the few the window needs)
 and the Collections addon (the layer has a stand-in host frame).
 
@@ -52,6 +58,12 @@ FRAMEXML_TOC = "Interface\\FrameXML\\FrameXML.toc"
 GLOBAL_STRINGS_DBC = "DBFilesClient\\GlobalStrings.dbc"
 ATLAS_INFO = "INTERFACE\\SHAREDXML\\ATLASINFO.LUA"
 
+BINDINGS = "Interface\\FrameXML\\Bindings.xml"
+SPELL_DBC = "DBFilesClient\\Spell.dbc"
+RESOURCES = "INTERFACE\\FRAMEXML\\ASCENSION_COARESOURCES\\"
+REMAP = next((p for p in (os.path.normpath(os.path.join(HERE, "..", "..", "docs", "spell-id-remap.tsv")),
+                          os.path.join(HERE, "spell-id-remap.tsv")) if os.path.isfile(p)), None)
+
 FOLLOW = [f for f in uideps.FOLLOW if "DESCENSION_COLLECTIONS" not in f]
 EXCLUDE = [
     "INTERFACE\\FRAMEXML\\UTIL\\GLOBALOVERWRITES.LUA",
@@ -60,6 +72,16 @@ EXCLUDE = [
     # (CoACompat_Client.lua) has what the window needs of them.
     "INTERFACE\\SHAREDXML\\UTIL\\SHAREDOVERWRITES.LUA",
     "INTERFACE\\SHAREDXML\\ERRORHANDLER\\",
+    RESOURCES + "ASCENSION_TEMPLARRESOURCE.LUA",  # CoA's client does not load it either
+]
+# Edits of the resource displays (after the spell ids are mapped).
+RESOURCE_EDITS = [
+    # The client forgets a spell's first rank when it learns the next: ask for any rank.
+    (re.compile(r"\bIsSpell(?:ID)?Known\("), "CoACompat.IsSpellLineKnown("),
+    # A debug message left in CoA's file.
+    (re.compile(r'^[ \t]*print\("CoAResourceOrbMixinPrimalist:SetShowText"\)[^\n]*\n', re.M), ""),
+    # It calls OnEnter instead of naming it: endless once SetHyperlink returns something.
+    (re.compile(r"self\.UpdateTooltip = CoAMultiCastFlyoutButtonMixin\.OnEnter\(self\)"), "self.UpdateTooltip = nil"),
 ]
 # Single functions, constants, fonts and templates the window uses from CoA files that stay out (CoA's
 # changed copies of stock files). They are copied one by one at build time, when FTA lacks them.
@@ -70,6 +92,7 @@ PRESET_CHANGE_SPELLS PRESET_SAVE_SPELLS MAX_MYSTIC_ENCHANT_PRESETS ILVL_INVALID_
 PVE_POWER_CAP PVP_POWER_CAP RULESETS StaticPopup_UpdateText MARKUP_AE_ICON MARKUP_TE_ICON MagicButton_OnLoad
 SimpleRankMixin AnimatedFontChildMixin GetCreatureIDFromGUID SystemFont16_Shadow_ThickOutline
 SimpleRankFrameTemplate SystemFont22_Shadow_ThickOutline SystemFont_Shadow_Huge2 GameFontNormalHuge2
+NECROMANCER_SUMMON_SPELLS
 """.split()
 # CoA's scroll lists have bars of their own kind (buttons with a GetThumbTexture method) that FTA's
 # HybridScrollFrame_* functions cannot drive: CoA's files keep CoA's functions, under another name.
@@ -362,8 +385,11 @@ def extract(coa, names, fta_defined):
 def layer_names(layer):
     """Globals the layer defines, directly or through its Define/Namespace/S helpers."""
     names = set()
-    for _, body in layer:
+    for name, body in layer:
         text = body.decode("latin-1")
+        if name.lower().endswith(".xml"):
+            names |= uideps.xml_names(text)[0]
+            continue
         names |= uideps.lua_names(text)[0]
         names.update(re.findall(r'\b(?:Define|Namespace|S)\("([A-Za-z_][\w.]*)"', text))
         names.update(re.findall(r'"(C_[A-Za-z]\w*)"', text))  # namespaces made in a loop
@@ -382,6 +408,88 @@ def compat_files():
             if line and not line.startswith("#"):
                 order.append(line)
     return [(name, open(os.path.join(COMPAT_DIR, name), "rb").read()) for name in order]
+
+
+def spell_remap():
+    if REMAP is None:
+        raise SystemExit("spell-id-remap.tsv not found: it is in docs/ of the repository; "
+                         "a flat copy of the tools needs it next to uipatch.py")
+    with open(REMAP, encoding="utf-8") as fh:
+        rows = (line.split("\t") for line in fh if line[:1].isdigit())
+        return {int(r[0]): int(r[1]) for r in rows}
+
+
+SPELL_NUMBER = re.compile(r"(?<![\w.])\d{6}(?![\w.])")
+
+
+def map_spells(text, remap):
+    """CoA's six-digit numbers (spell ids; talent entries have fewer digits) as the merge numbered them."""
+    return SPELL_NUMBER.sub(lambda m: str(remap.get(int(m.group(0)), int(m.group(0)))), text)
+
+
+def edit_resource(text, remap):
+    text = map_spells(text, remap)
+    for old, new in RESOURCE_EDITS:
+        text = old.sub(new, text)
+    return text
+
+
+# Spell.dbc columns: StackAmount, DieSides, BasePoints, ApplyAuraName, MiscValue, SpellClassMask, family.
+STACKS, DIE, BASE, AURA, MISC, MASK, FAMILY, FAMILY_FLAGS = 49, 74, 80, 95, 110, 122, 208, 209
+FLAT_MODIFIER, MAX_STACKS_OP = 107, 31  # SPELLMOD_MAX_AURA_STACKS, see the core's SpellDefines.h
+
+
+def spell_stacks(body, wanted):
+    """({aura: [stacks, spell, extra stacks, ...]}, wanted ids the table lacks) from Spell.dbc."""
+    count, _, size, _ = struct.unpack_from("<4I", body, 4)
+    row_of = {}
+    modifiers = []
+    for i in range(count):
+        at = 20 + i * size
+        spell = struct.unpack_from("<I", body, at)[0]
+        if spell in wanted:
+            row_of[spell] = at
+        auras = struct.unpack_from("<3I", body, at + AURA * 4)
+        if FLAT_MODIFIER in auras:
+            for e in range(3):
+                if auras[e] == FLAT_MODIFIER and struct.unpack_from("<i", body, at + (MISC + e) * 4)[0] == MAX_STACKS_OP:
+                    value = (struct.unpack_from("<i", body, at + (BASE + e) * 4)[0]
+                             + struct.unpack_from("<i", body, at + (DIE + e) * 4)[0])
+                    if value:
+                        modifiers.append((spell, struct.unpack_from("<I", body, at + FAMILY * 4)[0],
+                                          struct.unpack_from("<3I", body, at + (MASK + 3 * e) * 4), value))
+    stacks = {}
+    for spell, at in sorted(row_of.items()):
+        amount = struct.unpack_from("<I", body, at + STACKS * 4)[0]
+        if not amount:
+            continue
+        family = struct.unpack_from("<I", body, at + FAMILY * 4)[0]
+        flags = struct.unpack_from("<3I", body, at + FAMILY_FLAGS * 4)
+        stacks[spell] = [amount]
+        for modifier, its_family, mask, value in modifiers:
+            if family and its_family == family and any(a & b for a, b in zip(mask, flags)):
+                stacks[spell] += [modifier, value]
+    return stacks, sorted(set(wanted) - set(row_of))
+
+
+def stacks_lua(stacks):
+    return ("CoACompat.SpellStacks = {\n"
+            + "".join("    [%d] = { %s },\n" % (s, ", ".join(map(str, row))) for s, row in sorted(stacks.items())) + "}\n")
+
+
+def with_bindings(text):
+    """FTA's Bindings.xml with keys for the six buttons of the Necromancer's minion bar."""
+    rows = []
+    for i in range(1, 7):
+        rows.append('  <Binding name="COA_MULTICAST%d" runOnUp="true"%s>\n'
+                    '    if ( keystate == "down" ) then\n'
+                    "      CoAMultiCastActionBarFrame:ActionButtonDown(%d);\n"
+                    "    else\n"
+                    "      CoAMultiCastActionBarFrame:ActionButtonUp(%d);\n"
+                    "    end\n"
+                    "  </Binding>\n" % (i, ' header="COA_MULTICAST"' if i == 1 else "", i, i))
+    at = text.rindex("</Bindings>")
+    return text[:at] + "".join(rows) + text[at:]
 
 
 def talent_data_files(folder):
@@ -481,13 +589,14 @@ def main():
     known = fta_defined | uideps.exe_api(fta_dir) | PROVIDED
     layer = compat_files()
     data = talent_data_files(data_dir)
-    for _, body in layer + data:
+    for _, body in data:
         known |= uideps.lua_names(body.decode("latin-1"))[0]
+    known |= layer_names(layer)
     known |= {"C_CharacterAdvancement", "C_ClassInfo"}
 
     info, definer = uideps.file_info(coa)
-    need, missing, external = uideps.walk(info, definer, known, uideps.DEFAULT_ROOTS + EXTRA_ROOTS,
-                                         FOLLOW + EXTRA_ROOTS, EXCLUDE)
+    need, missing, external = uideps.walk(info, definer, known, uideps.DEFAULT_ROOTS + EXTRA_ROOTS + [RESOURCES],
+                                         FOLLOW + EXTRA_ROOTS + [RESOURCES], EXCLUDE)
     need_upper = set(need)
     order = load_order(coa, need)
     included_by = set()
@@ -524,7 +633,7 @@ def main():
     loader.append('  <Script file="CoA\\Compat\\CoAStrings.lua"/>')
     for name, body in layer:
         files.append((TARGET + "Compat\\" + name, body, "compatibility layer"))
-        loader.append('  <Script file="CoA\\Compat\\%s"/>' % name)
+        loader.append('  <%s file="CoA\\Compat\\%s"/>' % ("Include" if name.lower().endswith(".xml") else "Script", name))
 
     # Art: names in the window's files, and the atlases they use.
     where = {}
@@ -604,7 +713,9 @@ def main():
     else:
         atlas_text = None
 
+    remap = spell_remap()
     extra_lua, extra_xml, lost = extract(coa, EXTRACT, fta_defined)
+    extra_lua = map_spells(extra_lua, remap)
     for ref in TEXTURE_REF.findall(extra_lua + extra_xml) + re.findall(r"\|T(Interface[^:|\"]+):", extra_lua):
         texture_refs.setdefault(norm(ref.replace("\\\\", "\\")), "Extracted")
     art = []
@@ -656,6 +767,7 @@ def main():
     if lost:
         print("not found in CoA's client: " + ", ".join(lost))
 
+    resource_spells = set()
     for index, upper in enumerate(order):
         path = coa[upper][0]
         body = coa[upper][1].read(path) or b""
@@ -667,6 +779,9 @@ def main():
             text = body.decode("latin-1")
             for old, new in OWN_NAMES:
                 text = old.sub(new, text)
+            if upper.startswith(RESOURCES):
+                text = edit_resource(text, remap)
+                resource_spells.update(int(n) for n in SPELL_NUMBER.findall(text))
             body = text.encode("latin-1")
         if upper.endswith(".XML"):
             body = edit_xml(body.decode("latin-1"), path, need_upper).encode("latin-1")
@@ -676,6 +791,13 @@ def main():
             loader.append('  <%s file="%s"/>' % ("Include" if upper.endswith(".XML") else "Script", rel))
         if index == last_shared:
             loader.append('  <Script file="CoA\\Compat\\ExtractedLate.lua"/>')
+    client_archives = open_archives(os.path.join(fta_dir, "Data"))
+    stacks, unknown_spells = spell_stacks(last_copy(client_archives, SPELL_DBC), resource_spells)
+    files.append((TARGET + "Compat\\SpellStacks.lua", stacks_lua(stacks).encode("latin-1"),
+                  "highest stacks of %d resource auras" % len(stacks)))
+    loader.append('  <Script file="CoA\\Compat\\SpellStacks.lua"/>')
+    if unknown_spells:
+        print("resource spells not in FTA's Spell.dbc: " + ", ".join(map(str, unknown_spells)))
     loader.append('  <Script file="CoA\\Compat\\Restore.lua"/>')
     loader.append("</Ui>")
     files.append((LOADER, ("\r\n".join(loader) + "\r\n").encode("latin-1"), "loads the window"))
@@ -688,6 +810,10 @@ def main():
         return 1
     toc_text = toc_with_window(toc.decode("latin-1"))
     files.append((FRAMEXML_TOC, toc_text.encode("latin-1"), "FTA's FrameXML.toc + CoATalents.xml"))
+    bindings = last_copy(fta_archives, BINDINGS)
+    if bindings:
+        files.append((BINDINGS, with_bindings(bindings.decode("latin-1")).encode("latin-1"),
+                      "FTA's Bindings.xml + the minion bar's keys"))
     files.extend(art)
 
     writer = MpqWriter(out)

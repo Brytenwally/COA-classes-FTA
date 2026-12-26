@@ -1,0 +1,33 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <!-- The button of the Necromancer's minion bar: see ExtraActionButtonMixin in CoACompat_Resources.lua. -->
+    <CheckButton name="ExtraActionButtonTemplate" hidden="true" virtual="true">
+        <Size x="30" y="30"/>
+        <Anchors>
+            <Anchor point="CENTER"/>
+        </Anchors>
+        <Layers>
+            <Layer level="BORDER">
+                <Texture name="$parentIcon" parentKey="Icon"/>
+            </Layer>
+            <Layer level="OVERLAY">
+                <Texture name="$parentArt" parentKey="Art" hidden="true"/>
+            </Layer>
+        </Layers>
+        <Frames>
+            <Cooldown name="$parentCooldown" parentKey="Cooldown" inherits="CooldownFrameTemplate" hidden="true">
+                <Layers>
+                    <Layer level="OVERLAY">
+                        <FontString name="$parentText" parentKey="Text" inherits="GameFontNormal">
+                            <Anchors>
+                                <Anchor point="CENTER"/>
+                            </Anchors>
+                        </FontString>
+                    </Layer>
+                </Layers>
+            </Cooldown>
+        </Frames>
+        <NormalTexture name="$parentNormalTexture" file="Interface\Buttons\UI-Quickslot2"/>
+        <PushedTexture file="Interface\Buttons\UI-Quickslot-Depress"/>
+        <HighlightTexture alphaMode="ADD" file="Interface\Buttons\ButtonHilight-Square"/>
+    </CheckButton>
+</Ui>

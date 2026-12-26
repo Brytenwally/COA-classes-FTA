@@ -3,6 +3,7 @@
     python test_uipatch.py
 """
 import os
+import struct
 import sys
 import unittest
 
@@ -179,6 +180,41 @@ class Paths(unittest.TestCase):
     def test_relocate(self):
         self.assertEqual(uipatch.relocate("Interface\\AddOns\\Descension_CoATalents\\CoATalentFrame.xml"),
                          "Interface\\FrameXML\\CoA\\AddOns\\Descension_CoATalents\\CoATalentFrame.xml")
+
+
+class Resources(unittest.TestCase):
+    def test_edits(self):
+        text = ('local buff = 500706\nif IsSpellIDKnown(804584) or IsSpellKnown(92112) then\n'
+                '\tprint("CoAResourceOrbMixinPrimalist:SetShowText")\n'
+                'C_CharacterAdvancement.IsKnownID(31183) x = 1500706 y = 0.500706\n'
+                'self.UpdateTooltip = CoAMultiCastFlyoutButtonMixin.OnEnter(self)\n')
+        out = uipatch.edit_resource(text, {500706: 692094, 31183: 1})
+        self.assertEqual(out, 'local buff = 692094\nif CoACompat.IsSpellLineKnown(804584) or '
+                         'CoACompat.IsSpellLineKnown(92112) then\n'
+                         'C_CharacterAdvancement.IsKnownID(31183) x = 1500706 y = 0.500706\nself.UpdateTooltip = nil\n')
+
+    def test_spell_stacks(self):
+        def row(**columns):
+            values = [0] * 234
+            for name, value in columns.items():
+                values[int(name[1:])] = value & 0xFFFFFFFF
+            return struct.pack("<234I", *values)
+        rows = [row(c0=10, c49=4, c208=32, c210=1),                                             # the resource
+                row(c0=11, c96=107, c111=31, c126=1, c75=1, c81=1, c208=32),                     # +2, effect 2
+                row(c0=12, c95=107, c110=31, c122=1, c74=1, c80=0, c208=32),                     # another aura's
+                row(c0=13, c95=107, c110=31, c123=1, c74=1, c80=0, c208=33),                     # another family
+                row(c0=14)]
+        body = struct.pack("<4s4I", b"WDBC", len(rows), 234, 936, 1) + b"".join(rows) + b"\0"
+        stacks, unknown = uipatch.spell_stacks(body, {10, 14, 99})
+        self.assertEqual((stacks, unknown), ({10: [4, 11, 2]}, [99]))
+        self.assertIn("[10] = { 4, 11, 2 },", uipatch.stacks_lua(stacks))
+
+    def test_bindings(self):
+        out = uipatch.with_bindings('<Bindings>\n<Binding name="JUMP">\n</Binding>\n</Bindings>\n')
+        self.assertEqual(out.count("</Bindings>"), 1)
+        self.assertEqual(out.count('header="COA_MULTICAST"'), 1)
+        self.assertIn("ActionButtonUp(6);", out)
+        self.assertTrue(out.endswith("</Bindings>\n"))
 
 
 if __name__ == "__main__":
