@@ -17,11 +17,17 @@ exit /b %RC%
 #  Install:
 #   - world database: the classes' rows (character creation, trainers,
 #     spells, pets, starter items). The tables it changes are dumped first.
+#   - playerbots: its database is made if missing and filled, and its world
+#     and character tables are added (sql\playerbots, applied by the
+#     bundled server\apply-playerbots-sql.bat).
 #   - server folder: worldserver.exe, authserver.exe and their DLLs, the
 #     *.conf.dist files, and the merged DBCs (into DataDir\dbc).
 #   - configs: no *.conf file is replaced. Options the new server knows and
 #     a .conf lacks are added at its end, between BEGIN/END marker lines.
 #     A module .conf that does not exist yet is made from its .conf.dist.
+#     A few options are then set in place (see $ConfValues): NPCBots off,
+#     because playerbots take their role, and playerbots' own SQL updater
+#     off, because this installer applies that SQL.
 #   - client folder: the client patches (Data\patch-*.mpq), Wow-CoA.exe
 #     (a copy of Wow.exe that can show more than 10 classes; Wow.exe itself
 #     is never changed), and the old Cache folder is moved to the backup.
@@ -29,7 +35,8 @@ exit /b %RC%
 #  Every file it replaces is copied to <server>\CoA-classes-backup\<time>
 #  first, with a list of what it did (manifest.json). Revert reads that list,
 #  puts every file back, deletes the files it added, removes the config
-#  blocks and restores the database tables from the dump.
+#  blocks, puts the options back and restores the world tables from the dump.
+#  The playerbots database stays: a server without playerbots ignores it.
 #
 #  The database password is read from worldserver.conf and only written to a
 #  temporary option file for mysql, which is deleted at once.
@@ -48,6 +55,14 @@ $WowEdits = @(
     @{ Va = 0x4E0FA0; Old = '8b4485d8'; New = '8b448584' },
     @{ Va = 0x4E0FC0; Old = '8b4485d8'; New = '8b448584' }
 )
+
+# Options set in place, after the missing ones were added.
+$ConfValues = @(
+    @{ File = 'configs\worldserver.conf'; Key = 'NpcBot.Enable'; Value = '0' },
+    @{ File = 'configs\modules\playerbots.conf'; Key = 'Playerbots.Updates.EnableDatabases'; Value = '0' }
+)
+# Config files are read and written byte for byte, whatever their encoding.
+$Bytes = [Text.Encoding]::GetEncoding(28591)
 
 function Say($text, $color = 'Gray') { Write-Host $text -ForegroundColor $color }
 function Fail($text) { throw $text }
@@ -115,6 +130,7 @@ function Add-MissingOptions($conf, $dist, $stamp) {
                '# Options the new server knows that this file did not have, with their defaults.',
                '# Revert (install.bat) removes everything up to the END line.') + $out + @("# END CoA classes installer $stamp")
     $text = ($block -join $nl) + $nl
+    # A last line without an end would swallow the block's first one. Revert then leaves that line end.
     if (-not $confText.EndsWith("`n")) { $text = $nl + $text }
     [IO.File]::AppendAllText($conf, $text, $Utf8)
     return $added
@@ -122,11 +138,35 @@ function Add-MissingOptions($conf, $dist, $stamp) {
 
 function Remove-OptionBlock($conf, $stamp) {
     if (-not (Test-Path -LiteralPath $conf)) { return $false }
-    $text = [IO.File]::ReadAllText($conf)
+    $text = [IO.File]::ReadAllText($conf, $Bytes)
     $pattern = '(\r?\n)?# BEGIN CoA classes installer ' + [regex]::Escape($stamp) + '[\s\S]*?# END CoA classes installer ' + [regex]::Escape($stamp) + '\r?\n?'
     $new = [regex]::Replace($text, $pattern, '')
     if ($new -eq $text) { return $false }
-    [IO.File]::WriteAllText($conf, $new, $Utf8)
+    [IO.File]::WriteAllText($conf, $new, $Bytes)
+    return $true
+}
+
+# Sets an option where it stands (its last line counts, as in the server). Returns the old line, or $null
+# when the option is not there or has the value already.
+function Set-ConfValue($conf, $key, $value) {
+    $text = [IO.File]::ReadAllText($conf, $Bytes)
+    $found = [regex]::Matches($text, '(?m)^[ \t]*' + [regex]::Escape($key) + '[ \t]*=[ \t]*([^\r\n]*?)[ \t]*(?=\r?$)')
+    if (-not $found.Count) { return $null }
+    $last = $found[$found.Count - 1]
+    if ($last.Groups[1].Value.Trim('"') -eq $value.Trim('"')) { return $null }
+    $line = "$key = $value"
+    [IO.File]::WriteAllText($conf, $text.Substring(0, $last.Index) + $line + $text.Substring($last.Index + $last.Length), $Bytes)
+    return $last.Value
+}
+
+# Puts back a line that Set-ConfValue changed, if it is still as the installer left it.
+function Restore-ConfValue($conf, $line, $old) {
+    if (-not (Test-Path -LiteralPath $conf)) { return $false }
+    $text = [IO.File]::ReadAllText($conf, $Bytes)
+    $found = [regex]::Matches($text, '(?m)^' + [regex]::Escape($line) + '(?=\r?$)')
+    if (-not $found.Count) { return $false }
+    $last = $found[$found.Count - 1]
+    [IO.File]::WriteAllText($conf, $text.Substring(0, $last.Index) + $old + $text.Substring($last.Index + $last.Length), $Bytes)
     return $true
 }
 
@@ -136,6 +176,14 @@ function Get-Db($serverDir) {
     $info = Get-ConfValue $conf 'WorldDatabaseInfo'
     if (-not $info) { Fail "No WorldDatabaseInfo in $conf" }
     $p = $info.Split(';')
+    $charInfo = Get-ConfValue $conf 'CharacterDatabaseInfo'
+    $chars = if ($charInfo) { $charInfo.Split(';')[4] } else { 'acore_characters' }
+    $bots = 'acore_playerbots'
+    $botConf = Join-Path $serverDir 'configs\modules\playerbots.conf'
+    if (Test-Path -LiteralPath $botConf) {
+        $botInfo = Get-ConfValue $botConf 'PlayerbotsDatabaseInfo'
+        if ($botInfo) { $bots = $botInfo.Split(';')[4] }
+    }
     $bin = Join-Path $serverDir 'mysql\bin'
     $mysql = Join-Path $bin 'mysql.exe'
     $dump = Join-Path $bin 'mysqldump.exe'
@@ -144,14 +192,15 @@ function Get-Db($serverDir) {
         $dump = (Get-Command mysqldump.exe -ErrorAction SilentlyContinue).Source
     }
     if (-not $mysql -or -not $dump) { Fail 'mysql.exe / mysqldump.exe not found (neither in <server>\mysql\bin nor on PATH).' }
-    return @{ Host = $p[0]; Port = $p[1]; User = $p[2]; Pass = $p[3]; Name = $p[4]; Mysql = $mysql; Dump = $dump }
+    return @{ Host = $p[0]; Port = $p[1]; User = $p[2]; Pass = $p[3]; Name = $p[4]; Chars = $chars; Bots = $bots; Mysql = $mysql; Dump = $dump }
 }
 
 function Invoke-Db($db, $exe, [string[]]$arguments, $stdin, $stdout) {
     $cnf = [IO.Path]::GetTempFileName()
     $err = [IO.Path]::GetTempFileName()
     try {
-        [IO.File]::WriteAllText($cnf, "[client]`r`nhost=$($db.Host)`r`nport=$($db.Port)`r`nuser=$($db.User)`r`npassword=$($db.Pass)`r`n", $Utf8)
+        $pass = $db.Pass -replace '\\', '\\' -replace '"', '\"'
+        [IO.File]::WriteAllText($cnf, "[client]`nhost=$($db.Host)`nport=$($db.Port)`nuser=$($db.User)`npassword=`"$pass`"`n", $Utf8)
         $all = @("--defaults-extra-file=`"$cnf`"") + $arguments
         $sp = @{ FilePath = $exe; ArgumentList = $all; NoNewWindow = $true; Wait = $true; PassThru = $true; RedirectStandardError = $err }
         if ($stdin) { $sp.RedirectStandardInput = $stdin }
@@ -160,6 +209,70 @@ function Invoke-Db($db, $exe, [string[]]$arguments, $stdin, $stdout) {
         if ($proc.ExitCode -ne 0) { Fail ("MySQL error: " + [IO.File]::ReadAllText($err).Trim()) }
     } finally {
         Remove-Item -LiteralPath $cnf, $err -Force -ErrorAction SilentlyContinue
+    }
+}
+
+# The lines a query returns.
+function Get-DbLines($db, [string]$query) {
+    $in = [IO.Path]::GetTempFileName()
+    $out = [IO.Path]::GetTempFileName()
+    try {
+        [IO.File]::WriteAllText($in, $query, $Utf8)
+        Invoke-Db $db $db.Mysql @('-N', '--batch', '--default-character-set=utf8mb4') $in $out
+        return @([IO.File]::ReadAllLines($out) | Where-Object { $_ })
+    } finally { Remove-Item -LiteralPath $in, $out -Force -ErrorAction SilentlyContinue }
+}
+
+function Get-DbTables($db, $name) {
+    return @(Get-DbLines $db "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = '$name'")
+}
+
+# The names in the updates table (what the server's updater and the playerbots script recorded).
+function Get-DbUpdates($db, $name) {
+    if ((Get-DbTables $db $name) -notcontains 'updates') { return @() }
+    return @(Get-DbLines $db "SELECT ``name`` FROM ``$name``.``updates``")
+}
+
+# Runs one of the package's database scripts with this server's settings, in its own PowerShell.
+function Invoke-DbScript($db, $serverDir, $script) {
+    $set = @{ FTA_DB_HOST = $db.Host; FTA_DB_PORT = $db.Port; FTA_DB_USER = $db.User; FTA_DB_PASSWORD = $db.Pass
+              FTA_DB_WORLD = $db.Name; FTA_DB_CHARACTERS = $db.Chars; FTA_DB_PLAYERBOTS = $db.Bots
+              FTA_MYSQL_EXE = $db.Mysql; FTA_MYSQL_DIR = (Join-Path $serverDir 'mysql')
+              FTA_SQL_DIR = (Join-Path $Pkg 'sql\playerbots'); FTA_NONINTERACTIVE = '1'; COA_SCRIPT = $script }
+    try {
+        foreach ($k in $set.Keys) { [Environment]::SetEnvironmentVariable($k, [string]$set[$k]) }
+        $shell = (Get-Process -Id $PID).Path
+        & $shell -NoProfile -ExecutionPolicy Bypass -Command 'iex ([IO.File]::ReadAllText($env:COA_SCRIPT))' | Out-Host
+        return ($LASTEXITCODE -eq 0)
+    } finally {
+        foreach ($k in $set.Keys) { [Environment]::SetEnvironmentVariable($k, $null) }
+    }
+}
+
+# The server's MySQL user must be able to make and use the playerbots database. In the repack it may not:
+# then MySQL is started once by fix-playerbots-db-access.bat, which grants it without the root password.
+function Grant-BotsDb($db, $serverDir) {
+    while ($true) {
+        try {
+            Get-DbLines $db "CREATE DATABASE IF NOT EXISTS ``$($db.Bots)`` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci; USE ``$($db.Bots)``;" | Out-Null
+            return
+        } catch {
+            if ($_.Exception.Message -notmatch '1044|1142|1227') { throw }
+        }
+        Say ''
+        Say "MySQL user '$($db.User)' may not make the playerbots database ($($db.Bots)) yet." 'Yellow'
+        if (-not (Test-Path -LiteralPath (Join-Path $serverDir 'mysql\bin\mysqld.exe'))) {
+            Fail ("Run this as a MySQL admin, then install again: CREATE DATABASE ``$($db.Bots)`` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci; " +
+                  "GRANT ALL PRIVILEGES ON ``$($db.Bots)``.* TO '$($db.User)'@'localhost';")
+        }
+        Say 'This is fixed once, without a password: stop MySQL now (close its window or stop it in the launcher).' 'Yellow'
+        if ((Read-Host 'Press Enter when MySQL is stopped (q to quit)') -eq 'q') { Fail 'Stopped before anything was changed.' }
+        $ok = Invoke-DbScript $db $serverDir (Join-Path $Pkg 'server\fix-playerbots-db-access.bat')
+        if ($ok) { Say 'Now start MySQL again (MySQL.bat or the launcher).' 'Yellow' }
+        while ($true) {
+            if ((Read-Host 'Press Enter when MySQL is running (q to quit)') -eq 'q') { Fail 'Stopped before anything was changed.' }
+            try { Get-DbLines $db 'SELECT 1' | Out-Null; break } catch { Say ('  ' + $_.Exception.Message) 'Yellow' }
+        }
     }
 }
 
@@ -252,6 +365,11 @@ function Install {
         if (-not (Test-Path -LiteralPath $p) -or (Get-Sha1 $p) -ne $f.sha1) { $bad += $f.path }
     }
     if ($bad) { Fail ("The package is incomplete or damaged: " + ($bad[0..([Math]::Min(9, $bad.Count - 1))] -join ', ')) }
+    foreach ($exe in 'worldserver.exe', 'authserver.exe') {
+        if (-not (Test-Path -LiteralPath (Join-Path $Pkg "server\$exe"))) {
+            Fail "The package has no server\$exe yet. Copy it there from $($info.build) (made by GitHub) and start again."
+        }
+    }
 
     $server = Read-Folder 'Server folder (the one with worldserver.exe)' @('worldserver.exe', 'configs\worldserver.conf')
     $client = Read-Folder 'Client folder (the one with Wow.exe)' @('Wow.exe', 'Data')
@@ -278,6 +396,8 @@ function Install {
 
     Say 'Checking the database connection...'
     Invoke-Db $db $db.Mysql @('-e', '"DO 1"', $db.Name) $null $null
+    Invoke-Db $db $db.Mysql @('-e', '"DO 1"', $db.Chars) $null $null
+    Grant-BotsDb $db $server
 
     $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
     $script:BackupDir = Join-Path $server "$BackupDirName\$stamp"
@@ -288,20 +408,46 @@ function Install {
     Save-Manifest
     Say "Backup folder: $script:BackupDir" 'Cyan'
 
-    # 1. Database: dump every table the SQL changes, then apply it.
+    # 1. Databases: dump every world table the SQL changes, then apply it.
     $sqlFiles = @(Get-ChildItem -LiteralPath (Join-Path $Pkg 'sql\world') -Filter *.sql | Sort-Object Name)
+    $botsSql = Join-Path $Pkg 'sql\playerbots'
+    $botsWorld = @(Get-ChildItem -LiteralPath (Join-Path $botsSql 'world') -Filter *.sql -Recurse)
     $tables = @{}
-    foreach ($f in $sqlFiles) {
-        foreach ($m in [regex]::Matches([IO.File]::ReadAllText($f.FullName), '(?m)^(?:DELETE FROM|ALTER TABLE|INSERT INTO) `(\w+)`')) { $tables[$m.Groups[1].Value] = $true }
+    foreach ($f in $sqlFiles + $botsWorld) {
+        foreach ($m in [regex]::Matches([IO.File]::ReadAllText($f.FullName),
+                '(?mi)^(?:DELETE FROM|ALTER TABLE|(?:INSERT|REPLACE)(?: IGNORE)? INTO|CREATE TABLE(?: IF NOT EXISTS)?) `?(\w+)`?')) { $tables[$m.Groups[1].Value] = $true }
     }
+    $worldBefore = Get-DbTables $db $db.Name
+    $charsBefore = Get-DbTables $db $db.Chars
+    $updatesBefore = @{ $db.Name = @(Get-DbUpdates $db $db.Name); $db.Chars = @(Get-DbUpdates $db $db.Chars) }
+    $dumped = @($tables.Keys | Where-Object { $worldBefore -contains $_ } | Sort-Object)
     $dumpFile = Join-Path $script:BackupDir 'world_tables.sql'
-    Say "Backing up $($tables.Count) world tables..."
-    Invoke-Db $db $db.Dump (@('--single-transaction', '--default-character-set=utf8mb4', $db.Name) + @($tables.Keys | Sort-Object)) $null $dumpFile
+    Say "Backing up $($dumped.Count) world tables..."
+    Invoke-Db $db $db.Dump (@('--single-transaction', '--default-character-set=utf8mb4', $db.Name) + $dumped) $null $dumpFile
     Add-Entry ([ordered]@{ kind = 'database'; database = $db.Name; dump = 'world_tables.sql' })
+    if (@(Get-DbTables $db $db.Bots).Count) {
+        Say "Backing up the playerbots database ($($db.Bots))..."
+        Invoke-Db $db $db.Dump @('--single-transaction', '--default-character-set=utf8mb4', $db.Bots) $null (Join-Path $script:BackupDir 'playerbots.sql')
+    }
     foreach ($f in $sqlFiles) {
         Say "Applying $($f.Name)..."
         Invoke-Db $db $db.Mysql @('--default-character-set=utf8mb4', $db.Name) $f.FullName $null
     }
+
+    # The playerbots SQL. What it adds is logged even when it stops halfway.
+    Say 'Applying the playerbots SQL (this takes a few minutes the first time)...'
+    $names = @(Get-ChildItem -LiteralPath $botsSql -Filter *.sql -Recurse | ForEach-Object { $_.Name })
+    try { $ok = Invoke-DbScript $db $server (Join-Path $Pkg 'server\apply-playerbots-sql.bat') }
+    finally {
+        foreach ($pair in @(@($db.Name, $worldBefore), @($db.Chars, $charsBefore))) {
+            $newTables = @(Get-DbTables $db $pair[0] | Where-Object { $pair[1] -notcontains $_ })
+            $newUpdates = @(Get-DbUpdates $db $pair[0] | Where-Object { $names -contains $_ -and $updatesBefore[$pair[0]] -notcontains $_ })
+            if ($newTables -or $newUpdates) {
+                Add-Entry ([ordered]@{ kind = 'tables'; database = $pair[0]; tables = $newTables; updates = $newUpdates })
+            }
+        }
+    }
+    if (-not $ok) { Fail 'The playerbots SQL was not applied (see above).' }
 
     # 2. Server files and DBCs.
     $serverPkg = Join-Path $Pkg 'server'
@@ -324,6 +470,9 @@ function Install {
         if (-not (Test-Path -LiteralPath (Join-Path $serverPkg ($rel + '.dist')))) { continue }  # not one of ours
         if (-not (Test-Path -LiteralPath $conf)) {
             Copy-Item -LiteralPath $dist.FullName $conf
+            if ($dist.Name -eq 'playerbots.conf.dist') {  # the same MySQL as the world database
+                Set-ConfValue $conf 'PlayerbotsDatabaseInfo' "`"$($db.Host);$($db.Port);$($db.User);$($db.Pass);$($db.Bots)`"" | Out-Null
+            }
             Add-Entry ([ordered]@{ kind = 'file'; action = 'created'; root = 'server'; path = $rel })
             Say "  made $rel from its .dist"
             continue
@@ -336,6 +485,15 @@ function Install {
             Add-Entry ([ordered]@{ kind = 'conf'; path = $rel; stamp = $stamp; added = $n })
             Say "  $rel`: $n options added"
         }
+    }
+
+    foreach ($o in $ConfValues) {
+        $conf = Join-Path $server $o.File
+        if (-not (Test-Path -LiteralPath $conf)) { continue }
+        $old = Set-ConfValue $conf $o.Key $o.Value
+        if ($null -eq $old) { continue }
+        Add-Entry ([ordered]@{ kind = 'value'; path = $o.File; line = "$($o.Key) = $($o.Value)"; old = $old })
+        Say "  $($o.File): $($o.Key) = $($o.Value)"
     }
 
     # 4. Client.
@@ -363,17 +521,8 @@ function Install {
     Say 'Installed.' 'Green'
     Say '- Start MySQL (if stopped), authserver and worldserver as usual.'
     Say '- Play with Wow-CoA.exe; the original Wow.exe cannot show the new classes.'
-    $pb = Get-ConfValue (Join-Path $server 'configs\modules\playerbots.conf') 'PlayerbotsDatabaseInfo'
-    if ($pb) {
-        $pbName = $pb.Split(';')[4]
-        $tmpOut = [IO.Path]::GetTempFileName()
-        try {
-            Invoke-Db $db $db.Mysql @('-N', '-e', "`"SHOW DATABASES LIKE '$pbName'`"") $null $tmpOut
-            if (-not ([IO.File]::ReadAllText($tmpOut).Trim())) {
-                Say "- The playerbots database ($pbName) does not exist yet: run apply-playerbots-sql.bat in the server folder." 'Yellow'
-            }
-        } finally { Remove-Item -LiteralPath $tmpOut -Force -ErrorAction SilentlyContinue }
-    }
+    Say '- NPCBots are off: playerbots take their role. To use NPCBots instead, set NpcBot.Enable = 1 in worldserver.conf.'
+    Say '- How many random bots play is set in configs\modules\playerbots.conf (AiPlayerbot.MinRandomBots, MaxRandomBots).'
     Say "- To undo everything: run install.bat again and choose Revert. Keep the folder $BackupDirName."
 }
 
@@ -409,6 +558,18 @@ function Revert {
                 if (-not (Remove-OptionBlock (Join-Path $m.server $e.path) $e.stamp)) {
                     Say "  $($e.path): its block was not found (left as it is)" 'Yellow'
                 }
+            }
+            'value' {
+                if (-not (Restore-ConfValue (Join-Path $m.server $e.path) $e.line $e.old)) {
+                    Say "  $($e.path): '$($e.line)' was changed since (left as it is)" 'Yellow'
+                }
+            }
+            'tables' {
+                $db = Get-Db $m.server
+                $q = "USE ``$($e.database)``;`n"
+                foreach ($t in @($e.tables)) { if ($t) { $q += "DROP TABLE IF EXISTS ``$t``;`n" } }
+                foreach ($u in @($e.updates)) { if ($u) { $q += "DELETE FROM ``updates`` WHERE ``name`` = '$u';`n" } }
+                Get-DbLines $db $q | Out-Null
             }
             'cache' {
                 $cache = Join-Path $client $e.path

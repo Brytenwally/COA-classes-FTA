@@ -207,15 +207,22 @@ Learned the hard way:
 
 ## Repack installer (`tools/installer/`)
 
-- `make-package.bat` (maintainer): server binaries from the latest FTA-Build release asset
-  `FTA-server-windows-x64.zip` (or a local zip), DBCs + `items_dbc` + world SQL + patch-J/K/L/N from a merge
-  folder, `install.bat`, `README.txt`, `package.json` (SHA-1 of every file); zips it (patch-K is ~600 MB,
-  under Compress-Archive's 2 GB limit).
+- `make-package.bat` (maintainer) makes the package: server build from the latest FTA-Build release, a zip or a folder
+  (or `later`: all but the two .exe files, which are copied into `server\` by hand; not zipped then), server DBCs +
+  Item tables, world SQL, patch-J/K/L/N/O, and from GitHub the playerbots SQL (`sql\playerbots`) and FTA-Build's two
+  database scripts. Answers can come from `COA_BUILD`, `COA_DBC`, `COA_ITEMS`, `COA_WORLD_SQL`, `COA_PATCHES`,
+  `COA_OUT`, `COA_VERSION`. It refuses the client's Spell.dbc (after `aurafix.py`) as server DBC.
+  Current inputs: `_merged7\dbc`, `_merged5\items_dbc`, `_merged5\world\coa_world_import.sql`, the FTA client's `Data`.
 - `install.bat` (end user, batch + PowerShell in one file): asks for server and client folders, backs up to
-  `<server>\CoA-classes-backup\<stamp>\manifest.json`, dumps the world tables the SQL touches, never replaces a
-  `.conf` (missing options are appended between `# BEGIN/END CoA classes installer <stamp>` lines), makes
-  `Wow-CoA.exe` from the user's own `Wow.exe`, moves the Cache into the backup. Revert undoes all of it.
-- Tested on the PC in a sandbox: install + revert left every file byte-identical and restored the table.
+  `<server>\CoA-classes-backup\<stamp>\` with `manifest.json`, dumps the world tables the SQL touches, applies the
+  world SQL, then runs `apply-playerbots-sql.bat` with the server's own settings (`FTA_DB_*`, `FTA_SQL_DIR`). If the
+  MySQL user may not create `acore_playerbots` it walks the user through `fix-playerbots-db-access.bat`. It never
+  replaces a `.conf`: missing options are appended between `# BEGIN/END CoA classes installer <stamp>` lines, then
+  `NpcBot.Enable = 0` and `Playerbots.Updates.EnableDatabases = 0` are set in place (`$ConfValues`); a new
+  `playerbots.conf` gets the server's MySQL login. Makes `Wow-CoA.exe` from the user's own `Wow.exe`, moves the
+  Cache into the backup. Revert undoes all of it except the playerbots database.
+- Testing it: PowerShell 7 and MariaDB in the container with a fake repack (install, install again, revert both: all
+  files, tables and `updates` rows as before).
 - Releases exist since `build-20261221-22`; `make-package.bat` downloads the latest.
 - `build-20261223-29` is the first Windows release with SquidBots (~3 h 20 min build). It compiles and links; not tried in game yet.
   MSVC needs `target_link_libraries(modules PRIVATE mysql)` in SquidBots' cmake, or `mysql.h` is not found.
@@ -314,7 +321,7 @@ Talent facts worth knowing (more in `docs/talent-port.md`):
   and entries with flag 0x2000 are free. The window computes the same price and asks first.
 
 The patch-O of `_merged9` (installed 2026-12-23) is confirmed in game: links, tooltips, reset, price. The one in `_merged10` (micro button, choices, points after a level-up) is confirmed too. Open: in-game confirmation of the patch-O of `_merged11` (no glyph window) and the patch-J of `_merged12` (spell texts), both installed 2026-12-23; `worldimport.py` again for the
-`spell_ascension_specialization_slot` rows (a database write: ask); patch-O in the repack installer; about 20
+`spell_ascension_specialization_slot` rows (a database write: ask); about 20
 missing class scripts; class description strings; the Headhunter Spear texture; Naga (race 13) has no class
 left on the creation screen; SquidBots in game (built on FTA, not yet tried); NPCbots rotations for playerbots.
 
