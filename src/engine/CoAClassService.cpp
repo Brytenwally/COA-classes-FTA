@@ -3075,6 +3075,8 @@ private:
 
     static ProgressionTables BuildProgressionTables()
     {
+        if (AscensionCompatData::CoATalentEntries.empty())
+            LOG_ERROR("coa", "The CoA class tables are built without talent data: talents will not work until a restart");
         ProgressionTables tables;
         for (AscensionCompatData::CoASelectableFreeEntry const& entry :
              AscensionCompatData::CoASelectableFreeEntries)
@@ -3765,9 +3767,11 @@ private:
 class CoAClassServiceWorldScript : public WorldScript
 {
 public:
-    CoAClassServiceWorldScript() : WorldScript("CoAClassServiceWorldScript", { WORLDHOOK_ON_STARTUP }) { }
+    CoAClassServiceWorldScript() : WorldScript("CoAClassServiceWorldScript", { WORLDHOOK_ON_LOAD_CUSTOM_DATABASE_TABLE }) { }
 
-    void OnStartup() override
+    // Before anything can create a character: SquidBots makes its first bots while the world still loads, and the
+    // spells those learn build the progression tables, once, from the talent data.
+    void OnLoadCustomDatabaseTable() override
     {
         if (!CoAClassesConfig::Enabled())
             return;

@@ -95,6 +95,12 @@ row order in a DBC does not matter to the server.
 - Reading a crash `.dmp` without disassembly: walk the MINIDUMP memory list for spell IDs and visual/icon IDs on the crashing
   thread's stack; a copied Spell.dbc row there names the spell the client was handling.
 
+- "Your build is not valid. Check [talent]" and `requires entry X in the uploaded build` in `Server.log` (2026-12-26): the server's
+  class tables were built empty. They are built once, on first use, and SquidBots creates its first characters while the world
+  still loads, before `OnStartup` read the talent data. Sign: every `Initialized Character Advancement` line says 0 known
+  entries. A restart without new bots cures it; since then the data loads in `OnLoadCustomDatabaseTable`. **Load data that a
+  player's creation can need there, not in `OnStartup`.**
+
 ### CoA spells and the engine (audit of 2026-12-26)
 
 - Report: Stormbringer's Shock and Charge gave no Static. Cause: they grant it with **spell effect 175**, one of CoA's own
