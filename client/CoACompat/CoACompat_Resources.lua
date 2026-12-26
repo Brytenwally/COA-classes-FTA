@@ -300,3 +300,45 @@ end
 -- Texts CoA's client has in its own tables.
 ALWAYS_SHOW_TEXT = ALWAYS_SHOW_TEXT or "Always show text"
 RESET_POSITION = RESET_POSITION or "Reset position"
+
+------------------------------------------------------------------------------------------------------
+-- The second resource, in the small bar under the player's mana (the one that shows a druid's mana in a form).
+-- FTA's file only ever shows mana there. CoA's AlternatePowerBar.lua takes the resource from a table by class,
+-- CLASS_ALTERNATE_POWERS; the Necromancer and the Venomancer are in it with mana, which FTA's bar does already.
+-- One addition: while the second resource is the main one (a form), the bar shows mana instead of nothing.
+------------------------------------------------------------------------------------------------------
+
+local SECOND_POWER = { WITCHHUNTER = "RAGE", STARCALLER = "ENERGY", WILDWALKER = "RAGE" } -- WILDWALKER: Primalist
+local POWER_INDEX = { MANA = 0, RAGE = 1, ENERGY = 3 }
+
+local function ShowPower(bar, name)
+    if bar.powerName ~= name then
+        bar.powerName = name
+        bar.powerIndex = POWER_INDEX[name]
+        local color = PowerBarColor[name]
+        bar:SetStatusBarColor(color.r, color.g, color.b)
+        AlternatePowerBar_UpdateMaxValues(bar)
+        AlternatePowerBar_UpdateValue(bar)
+    end
+end
+
+local secondPower = SECOND_POWER[select(2, UnitClass("player"))]
+if secondPower and PlayerFrameAlternateManaBar then
+    PlayerFrameAlternateManaBar:RegisterEvent("UNIT_MAX" .. secondPower)
+
+    -- FTA's function shows the bar, unless its resource is the main one or has no maximum.
+    local update = AlternatePowerBar_UpdatePowerType
+    function AlternatePowerBar_UpdatePowerType(bar)
+        local isMain = UnitPowerType(bar:GetParent().unit) == POWER_INDEX[secondPower]
+        ShowPower(bar, isMain and "MANA" or secondPower)
+        update(bar)
+    end
+
+    -- FTA's handler knows UNIT_MAXMANA only. (The value itself is read on every frame.)
+    hooksecurefunc("AlternatePowerBar_OnEvent", function(bar, event, unit)
+        if event == "UNIT_MAX" .. bar.powerName and unit == bar:GetParent().unit then
+            AlternatePowerBar_UpdateMaxValues(bar)
+            AlternatePowerBar_UpdatePowerType(bar)
+        end
+    end)
+end

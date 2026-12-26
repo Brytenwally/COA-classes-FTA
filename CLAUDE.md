@@ -406,6 +406,10 @@ Class resource displays (Insanity, Heat and Embers, Solar Power, the Necromancer
   a new patch-J must be installed there before patch-O is built. Maximums include talents (aura 107, modifier 31).
 - `client/CoACompat/CoACompat_Resources.lua`: settings (saved in `CoACompatSettings`), `GetSpellMaxStack`,
   "is any rank known" (the server replaces a rank by the next, so the client forgets rank 1), the minion buttons.
+- The second *power* (Witch Hunter and Primalist rage, Starcaller energy) is not one of these: it is Blizzard's small bar
+  under the player frame (`PlayerFrameAlternateManaBar`, `AlternatePowerBar.lua`), which FTA fixes to mana. CoA picks the
+  power by class (`CLASS_ALTERNATE_POWERS` in its `Constants.lua`); the end of `CoACompat_Resources.lua` does the same,
+  and shows mana while a form makes the second power the main one.
 - Right-click a display for its menu (lock, size, text, reset position).
 - CoA's event hook (`C_Hook`) swallows its callbacks' errors; the layer puts them into `CoACompatErrorLog`.
 - Test: in `_claude_tools/work`, `python uires_run.py <patch-O> 0 14`, then `14 26` (each class with auras; prints

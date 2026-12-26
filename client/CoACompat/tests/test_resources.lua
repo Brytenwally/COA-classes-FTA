@@ -29,7 +29,39 @@ C_CharacterAdvancement = {
     GetTalentRankByID = function(id) return ranks[id] or 0, 2 end,
 }
 
-dofile(root .. "/CoACompat_Resources.lua")
+-- FTA's second power bar (AlternatePowerBar.lua), as far as the layer uses it.
+local powers, main = { [0] = { 900, 1000 }, [1] = { 30, 100 }, [3] = { 80, 100 } }, 0
+PowerBarColor = { MANA = { r = 0, g = 0, b = 1 }, RAGE = { r = 1, g = 0, b = 0 }, ENERGY = { r = 1, g = 1, b = 0 } }
+function UnitPowerType() return main end
+function UnitPower(_, index) return powers[index][1] end
+function UnitPowerMax(_, index) return powers[index][2] end
+function AlternatePowerBar_UpdateMaxValues(bar) bar.max = UnitPowerMax("player", bar.powerIndex) end
+function AlternatePowerBar_UpdateValue(bar) bar.value = UnitPower("player", bar.powerIndex) end
+function AlternatePowerBar_UpdatePowerType(bar)
+    bar.shown = UnitPowerType("player") ~= bar.powerIndex and UnitPowerMax("player", bar.powerIndex) ~= 0
+end
+function AlternatePowerBar_OnEvent(bar, event)
+    if event == "PLAYER_ENTERING_WORLD" then
+        AlternatePowerBar_UpdateMaxValues(bar)
+        AlternatePowerBar_UpdateValue(bar)
+    end
+    if event == "UNIT_DISPLAYPOWER" or event == "PLAYER_ENTERING_WORLD" then AlternatePowerBar_UpdatePowerType(bar) end
+end
+local stock = { AlternatePowerBar_UpdatePowerType, AlternatePowerBar_OnEvent }
+local function LoadAs(class)
+    AlternatePowerBar_UpdatePowerType, AlternatePowerBar_OnEvent = stock[1], stock[2]
+    UnitClass = function() return class, class end
+    PlayerFrameAlternateManaBar = {
+        powerName = "MANA", powerIndex = 0, events = {},
+        GetParent = function() return { unit = "player" } end,
+        RegisterEvent = function(self, event) self.events[event] = true end,
+        SetStatusBarColor = function(self, r, g, b) self.color = r .. g .. b end,
+    }
+    dofile(root .. "/CoACompat_Resources.lua")
+    return PlayerFrameAlternateManaBar
+end
+
+LoadAs("CULTIST")
 
 local function check(what, got, want)
     if got ~= want then
@@ -87,4 +119,32 @@ CoAResourceSegmentBar = { cvarLocked = "x", LoadCVars = function() loaded = load
 handler(nil, "VARIABLES_LOADED")
 check("setting restored", GetCVar("coaResourceSize"), "5")
 check("display reloaded", loaded, 1)
+
+-- The second resource bar.
+local function Bar(bar) return (bar.shown and bar.powerName or "hidden") .. " " .. bar.value .. "/" .. bar.max .. " " .. bar.color end
+for class, want in pairs({ WITCHHUNTER = "RAGE 30/100 100", WILDWALKER = "RAGE 30/100 100", STARCALLER = "ENERGY 80/100 110" }) do
+    main = 0
+    local bar = LoadAs(class)
+    AlternatePowerBar_OnEvent(bar, "PLAYER_ENTERING_WORLD")
+    check(class, Bar(bar), want)
+end
+main = 0
+local bar = LoadAs("STARCALLER")
+AlternatePowerBar_OnEvent(bar, "PLAYER_ENTERING_WORLD")
+main = 3 -- a form that runs on energy
+AlternatePowerBar_OnEvent(bar, "UNIT_DISPLAYPOWER", "player")
+check("mana while energy is the main bar", Bar(bar), "MANA 900/1000 001")
+main = 0
+AlternatePowerBar_OnEvent(bar, "UNIT_DISPLAYPOWER", "player")
+check("energy again", Bar(bar), "ENERGY 80/100 110")
+powers[3][2] = 120
+AlternatePowerBar_OnEvent(bar, "UNIT_MAXENERGY", "party1")
+check("another unit's maximum", bar.max, 100)
+AlternatePowerBar_OnEvent(bar, "UNIT_MAXENERGY", "player")
+check("new maximum", bar.max, 120)
+check("listens", bar.events.UNIT_MAXENERGY, true)
+main = 6
+bar = LoadAs("NECROMANCER") -- FTA's bar as it is: mana next to runic power
+AlternatePowerBar_OnEvent(bar, "PLAYER_ENTERING_WORLD")
+check("other classes keep FTA's bar", bar.shown and bar.powerName, "MANA")
 print("CoACompat_Resources: all tests passed")
