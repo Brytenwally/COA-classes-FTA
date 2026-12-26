@@ -348,10 +348,10 @@ end
 
 -- CoA's reminder that a trainer has a new rank of a known spell, at each level-up. The server teaches the ranks by itself
 -- here (CoAClasses.AutoProgression), so there is never one waiting. CoA's C_Spell.lua keeps an existing C_Spell table.
--- Set through _G on purpose: with a plain "C_Spell =" uipatch.py takes the layer for C_Spell's home and leaves that file out.
+-- Set as a field of _G on purpose: written as a plain or quoted name, uipatch.py takes the layer for C_Spell's home and leaves that file out.
 do
-    local spells = _G["C_Spell"] or {}
-    _G["C_Spell"] = spells
+    local spells = _G.C_Spell or {}
+    _G.C_Spell = spells
     spells.GetMaxLearnableRank = spells.GetMaxLearnableRank or function()
         return nil
     end

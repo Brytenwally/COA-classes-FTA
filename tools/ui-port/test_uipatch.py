@@ -3,7 +3,6 @@
     python test_uipatch.py
 """
 import os
-import re
 import struct
 import sys
 import unittest
@@ -215,12 +214,12 @@ class Resources(unittest.TestCase):
 
     def test_layer_leaves_coa_files_in(self):
         # A name the layer defines keeps CoA's file with that name out of the patch: Spell.lua needs C_Spell.lua.
-        files = {}
-        for name in os.listdir(uipatch.COMPAT_DIR):
-            if name.endswith(".lua"):
-                with open(os.path.join(uipatch.COMPAT_DIR, name), encoding="utf-8") as fh:
-                    files[name] = fh.read()
-        self.assertFalse([n for n, t in files.items() if re.search(r"^\s*(function\s+)?C_Spell\b", t, re.M)])
+        layer = uipatch.compat_files()
+        names = set(uipatch.layer_names(layer))
+        for _, body in layer:
+            names |= uipatch.uideps.lua_names(body.decode("latin-1"))[0]
+        self.assertIn("ExtraActionButtonMixin", names)
+        self.assertNotIn("C_Spell", names)
 
     def test_bindings(self):
         out = uipatch.with_bindings('<Bindings>\n<Binding name="JUMP">\n</Binding>\n</Bindings>\n')

@@ -103,6 +103,10 @@ row order in a DBC does not matter to the server.
   It also made low-level bots refuse invitations: a bot below 15 invited by a player of 15 or more is rebuilt at the player's
   level (`AiPlayerbot.CoaLive.InviteFinderLevel`), and that failed without talent data. Since then no reason makes a bot refuse.
 
+- After building patch-O, compare its file list with the installed patch (`python cmpmpq.py` in `_claude_tools\work`): a stub in
+  `client/CoACompat` that names a CoA global (`C_Spell = ...` or `"C_Spell"`) makes `uipatch.py` leave CoA's own file out, and
+  the simulator does not notice. Write `_G.C_Spell` to add to a table CoA's file still provides.
+
 - Dungeon Finder roles: melee, ranged, caster and support specs are damage; Fleshweaver (25) and Grovekeeper (58) may queue as
   healer too. Two copies of the table: `src/shared/AscensionDungeonRoles.h` (server, via `OnPlayerSelectLfgRoles`; bots too) and
   `client/CoACompat/CoACompat_Roles.lua` (`GetAvailableRoles`; the 3.3.5 client only knows stock classes). Change both. Spec
