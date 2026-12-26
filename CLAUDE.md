@@ -54,6 +54,7 @@ Commands on the PC, from the work folder (`$C` = `FTA Client/From_The_Ashes_Clie
 | Merge DBCs | `python _claude_tools/v2/dbcmerge.py dbc "COA Server/Data/dbc" _claude_tools/work/code_ids.txt _merged<n> _claude_tools/work/summon_seeds.txt` |
 | Check the merge | `python _claude_tools/v2/verifymerge.py dbc "COA Server/Data/dbc" _merged<n>` (must say `problems: 0`) |
 | Make CoA spell texts readable | copy `_merged<n>/dbc` to `_merged<m>/dbc`, then `python _claude_tools/v2/spelltext.py dbc _merged<n> _merged<m>/dbc/Spell.dbc` (always from the merge's own output, before patch-J) |
+| Make CoA spells safe for the client | after the texts, before patch-J: `python _claude_tools/v2/aurafix.py dbc <in>/Spell.dbc <out>/Spell.dbc` and `python _claude_tools/v2/attachfix.py dbc <in dbc> <out dbc>/SpellVisualKitModelAttach.dbc` (client only, input and output in different folders) |
 | Build patch-J | `python _claude_tools/v2/buildpatch.py dbc _merged<n>/dbc _merged<n>/client/patch-J.mpq --client-patch "$C/Data/Patch-I.mpq"` |
 | Talent data | `python _claude_tools/v2/talentdata.py "COA Client" _claude_tools/work/talentdata` |
 | Build patch-O | in `_claude_tools/work`: `python ../v2/uipatch.py <COA Client> <FTA client> talentdata uipatch/patch-O-test.mpq uipatch/report` (full paths) |
@@ -83,11 +84,13 @@ row order in a DBC does not matter to the server.
 - Syntax-check a changed server file here before a 3 hour build: `clang++ -std=c++20 -fsyntax-only -w` with `-I` for every
   folder under the core's `src/common`, `src/server/{game,database,shared}`, `deps/fmt/include` and the module's `src`. ~1 min.
 
-- Client crash 0x728179 reading 0x24 (Cultist's Rift, any race; also at login while the aura is on): first suspect was a
-  SpellVisualKitModelAttach row with effect 0. Before building patch-J run `python _claude_tools/v2/attachfix.py dbc
-  _merged<n>/dbc _merged<m>/dbc/SpellVisualKitModelAttach.dbc`. The patch-J of `_merged14` has it (installed 2026-12-26,
-  previous one in `_merged12\client`), but it did NOT stop the crash: kit 26224 has no such row, 882 or other, any more.
-  Its weapon slot use matches stock kits (8075). Next: tell the visual (spell 807627 has the same one) from aura 354 (spell 281050).
+- Client crash 0x728179 reading 0x24 (solved, confirmed in game 2026-12-26): the Cultist's Rift (806250) has aura type 354,
+  and the 3.3.5a client only knows 0-316. It crashed on cast, and at login while the aura was on. `aurafix.py` turns such types
+  into dummies (4) in the client's Spell.dbc only: **the server must keep the real types, so never copy a client `dbc`
+  folder that went through it to the server**. Its visuals and empty SpellVisualKitModelAttach rows (`attachfix.py`, kept as
+  a harmless clean-up) were not the cause. Installed: patch-J of `_merged16` (`_merged15` was only a test).
+- Reading a crash `.dmp` without disassembly: walk the MINIDUMP memory list for spell IDs and visual/icon IDs on the crashing
+  thread's stack; a copied Spell.dbc row there names the spell the client was handling.
 
 ## Repositories
 
