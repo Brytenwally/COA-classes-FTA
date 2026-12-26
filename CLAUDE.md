@@ -8,6 +8,9 @@ file is the toolbox for future sessions: the rules, the commands that work and w
 
 - Always apply changes to the default branch of every repository: `main` here, in AzerothCore_FTA and in
   FTA-Build; `master` in mod-playerbots-FTA; `coa` in mod-playerbots-COAFTA. No feature branches, no pull requests.
+  One exception, approved by the owner: `fta-original` in AzerothCore_FTA holds only FTA's untouched source.
+- The big FTA update expected in January or February 2027: plan, state and commands are in `docs/fta-update.md`
+  (paused 2026-12-26; tools in `tools/fta-update/`).
 - azerothcore-wotlk-coa is read-only: read it as the source of the CoA classes, never push to it.
 - Core changes go into AzerothCore_FTA; class code goes here.
 - Never commit client files (MPQ, DBC, BLP, M2, ...), database dumps or other game data. Only code, scripts
