@@ -62,7 +62,7 @@ Commands on the PC, from the work folder (`$C` = `FTA Client/From_The_Ashes_Clie
 | Read an interface file | in `_claude_tools/work`: `python uisim_show.py 'fta:FrameXML\UIParent.lua' 1 80`; `uisim_grep.py`, `uisim_find.py` search |
 | Query the database | `& '<work folder>\_claude_tools\installer\db-query.ps1' -Sql "..."` (read-only) |
 
-Tests in the repository: `lua5.1 client/CoACompat/tests/test_compat.lua`, `test_client.lua` (same folder),
+Tests in the repository: `lua5.1 client/CoACompat/tests/test_compat.lua`, `test_client.lua`, `test_resources.lua` (same folder),
 `python tools/ui-port/test_uipatch.py`, `test_talentdata.py`, `python tools/dbc-merge/test_dbcmerge.py`, `test_spelltext.py`.
 
 Installing client patches: ask first, check that the game is closed (`tasklist`), keep a copy of the file being
@@ -231,7 +231,10 @@ Work folder subfolders:
 - `_merged7\`: the current merge (DBCs with grouped skill rows). Its patch-J was installed on
   2026-12-22, its patch-O was replaced by the ones in `_merged8\client\` and then `_merged9\client\`; the server's DBCs differ from it only in row order. `_merged6\client\` has the previous patch-J and
   patch-O. `_merged5\`: the world SQL that was imported and its backup in `world\`, patch-K/L/N, and the replaced
-  files in `backup_install\`. Older `_merged*` folders are history.
+  files in `backup_install\`. `_merged12\`: the DBCs with readable texts and the installed patch-J; `_merged11\client\` the
+  installed patch-O (2026-12-26), `_merged13\client\` its successor. Older `_merged*` folders are history.
+- `_claude_tools\release-20261223\`: the unpacked server release with SquidBots; `staged\` holds its configs, ready to copy
+  (the server's own playerbots database line, 50 bots, SQL updates left to the `.bat`).
 
 Working on the PC: Windows PowerShell 5.1 (no `&&`) and Git Bash. PowerShell commands that contain `(` or
 non-ASCII text may be refused by the remote checker: put them in a `.ps1` file and run it with `&`
@@ -292,14 +295,22 @@ The patch-O of `_merged9` (installed 2026-12-23) is confirmed in game: links, to
 missing class scripts; class description strings; the Headhunter Spear texture; Naga (race 13) has no class
 left on the creation screen; SquidBots in game (built on FTA, not yet tried); NPCbots rotations for playerbots.
 
-Class resource displays (Insanity, Heat and Embers, Solar Power orb, Advantage bar, ...) are not ported yet. They are
-Lua/XML in CoA's `patch-B.MPQ`, `Interface\FrameXML\Ascension_CoAResources\`: `ClassResources.lua` (one branch per
-class: minimum level, when to show), `Ascension_CoAResources.lua` (`CoAResourceOrb`) and a file per class, such as
-`Ascension_SunClericResource.lua`. They read the stacks of an aura on the player, which our server already sets
-(`src/shared/AscensionCustomResourceData.h`), and some hide until a spell is known (Solar Power: Dawn 804584;
-Advantage: Skullpiercer rank 1, 802036, which must stay known to the client after rank 2). To port them: a second
-closure in `uideps.py`/`uipatch.py`, their textures, and the spell ids in the Lua mapped with `spell-id-remap.tsv`
-(Insanity 500706 -> 692094, Solar Power 500149 -> 691626).
+Class resource displays (Insanity, Heat and Embers, Solar Power, the Necromancer's minion bar, ...) are in patch-O since
+`_merged13` (built and tested in the simulator 2026-12-26, not yet seen in game). How they work:
+
+- They are CoA's files (`Interface\FrameXML\Ascension_CoAResources\`, 16 classes; the one branch per class is in
+  `ClassResources.lua`). They read the stacks of auras the server puts on the player
+  (`src/shared/AscensionCustomResourceData.h`). Guardian, Witch Doctor, Witch Hunter, Templar and Chronomancer have none:
+  CoA leaves them off too, though it has unused files for the last two.
+- `uipatch.py` maps the spell ids in them with `docs/spell-id-remap.tsv`, edits them (`RESOURCE_EDITS`), adds key bindings
+  for the minion bar to `Bindings.xml` and writes `CoACompat.SpellStacks` from the Spell.dbc *in the FTA client folder*:
+  a new patch-J must be installed there before patch-O is built. Maximums include talents (aura 107, modifier 31).
+- `client/CoACompat/CoACompat_Resources.lua`: settings (saved in `CoACompatSettings`), `GetSpellMaxStack`,
+  "is any rank known" (the server replaces a rank by the next, so the client forgets rank 1), the minion buttons.
+- Right-click a display for its menu (lock, size, text, reset position).
+- CoA's event hook (`C_Hook`) swallows its callbacks' errors; the layer puts them into `CoACompatErrorLog`.
+- Test: in `_claude_tools/work`, `python uires_run.py <patch-O> 0 14`, then `14 26` (each class with auras; prints
+  value/maximum, `LOGGED` lines are errors). Simulator scripts can set auras and spells: `SimAura`, `SimLearn`.
 
 SquidBots uses this module's `AscensionCoATalentData.h`, `AscensionCoATalentState.h`, `AscensionSpecialization.h`,
 `AscensionSpellProgressionData.h`, `AscensionCustomClassData.h`, `AscensionTaughtAbilityData.h` and
