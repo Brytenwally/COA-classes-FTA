@@ -66,7 +66,7 @@ Commands on the PC, from the work folder (`$C` = `FTA Client/From_The_Ashes_Clie
 | Read an interface file | in `_claude_tools/work`: `python uisim_show.py 'fta:FrameXML\UIParent.lua' 1 80`; `uisim_grep.py`, `uisim_find.py` search |
 | Query the database | `& '<work folder>\_claude_tools\installer\db-query.ps1' -Sql "..."` (read-only) |
 
-Tests in the repository: `lua5.1 client/CoACompat/tests/test_compat.lua`, `test_client.lua`, `test_resources.lua` (same folder),
+Tests in the repository: `lua5.1 client/CoACompat/tests/test_compat.lua`, `test_client.lua`, `test_resources.lua`, `test_roles.lua` (same folder),
 `python tools/ui-port/test_uipatch.py`, `test_talentdata.py`, `python tools/dbc-merge/test_dbcmerge.py`, `test_spelltext.py`.
 
 Installing client patches: ask first, check that the game is closed (`tasklist`), keep a copy of the file being
@@ -100,6 +100,13 @@ row order in a DBC does not matter to the server.
   still loads, before `OnStartup` read the talent data. Sign: every `Initialized Character Advancement` line says 0 known
   entries. A restart without new bots cures it; since then the data loads in `OnLoadCustomDatabaseTable`. **Load data that a
   player's creation can need there, not in `OnStartup`.**
+  It also made low-level bots refuse invitations: a bot below 15 invited by a player of 15 or more is rebuilt at the player's
+  level (`AiPlayerbot.CoaLive.InviteFinderLevel`), and that failed without talent data. Since then no reason makes a bot refuse.
+
+- Dungeon Finder roles: melee, ranged, caster and support specs are damage; Fleshweaver (25) and Grovekeeper (58) may queue as
+  healer too. Two copies of the table: `src/shared/AscensionDungeonRoles.h` (server, via `OnPlayerSelectLfgRoles`; bots too) and
+  `client/CoACompat/CoACompat_Roles.lua` (`GetAvailableRoles`; the 3.3.5 client only knows stock classes). Change both. Spec
+  roles: `CoATalentData.lua`'s MeleeDPS/RangedDPS/CasterDPS/Tank/Healer/Support flags; its `Role` number is unreliable.
 
 ### CoA spells and the engine (audit of 2026-12-26)
 
@@ -172,6 +179,8 @@ Class folders in `src/classes/` use the titles.
 - The CoA class IDs, per-class formulas routed through a legacy-class fallback, the shared class layer
   (class hooks), the core APIs the CoA class code calls.
 - `ObjectMgr::GetTrainerFor` (CoA classes can train at any class trainer); creature family read as uint16.
+- `PlayerScript::OnPlayerSelectLfgRoles(Player*, uint8& roles)` (`PLAYERHOOK_ON_SELECT_LFG_ROLES`): the Dungeon Finder roles
+  a player queues or answers a role check with.
 - `PlayerScript::OnPlayerCreateInitialItems(Player*, bool& handled)` (`PLAYERHOOK_ON_CREATE_INITIAL_ITEMS`):
   a module that sets `handled` replaces CharStartOutfit and `playercreateinfo_item`; returning false
   aborts character creation.

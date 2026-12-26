@@ -8,4 +8,5 @@ CoACompat_Strings.lua
 CoACompat_Widgets.lua
 CoACompat_Host.lua
 CoACompat_Resources.lua
+CoACompat_Roles.lua
 CoACompat_Templates.xml

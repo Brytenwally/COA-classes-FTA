@@ -3,6 +3,8 @@
 // (azerothcore-wotlk-coa src/server/coa/AscensionCompat.cpp: the player,
 // AllSpell, Unit and changelog global scripts).
 
+#include "AscensionDungeonRoles.h"
+#include "AscensionSpecialization.h"
 #include "AscensionBarbarianScaling.h"
 #include "AscensionBloodmageDarkwing.h"
 #include "AscensionBloodmageHemoglobe.h"
@@ -96,7 +98,8 @@ class CoAClassPlayerScript : public PlayerScript
 public:
     CoAClassPlayerScript()
         : PlayerScript("CoAClassPlayerScript", { PLAYERHOOK_ON_LOGIN, PLAYERHOOK_ON_LOGOUT, PLAYERHOOK_ON_UPDATE,
-              PLAYERHOOK_ON_FORGOT_SPELL, PLAYERHOOK_ON_AFTER_SET_VISIBLE_ITEM_SLOT, PLAYERHOOK_ON_PLAYER_IS_CLASS }) { }
+              PLAYERHOOK_ON_FORGOT_SPELL, PLAYERHOOK_ON_AFTER_SET_VISIBLE_ITEM_SLOT, PLAYERHOOK_ON_PLAYER_IS_CLASS,
+              PLAYERHOOK_ON_SELECT_LFG_ROLES }) { }
 
     void OnPlayerLogin(Player* player) override
     {
@@ -128,6 +131,13 @@ public:
     {
         if (slot == EQUIPMENT_SLOT_MAINHAND && Enabled())
             ReconcileAscensionPrimalistWeapon(player);
+    }
+
+    // A CoA class queues for the roles of its specialization. No role at all is a declined role check.
+    void OnPlayerSelectLfgRoles(Player* player, uint8& roles) override
+    {
+        if (Enabled() && player && IsAscensionCustomClassId(player->getClass()) && (roles & AscensionDungeonRoles::Any))
+            roles = AscensionDungeonRoles::Allowed(GetAscensionActiveSpecialization(player), roles);
     }
 
     // A CoA class counts as its legacy class for stats, skills and the gear it
