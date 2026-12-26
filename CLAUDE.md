@@ -423,6 +423,9 @@ MariaDB in the container: old files, then new ones, then compare with a fresh da
 - The older version dropped `playerbots_speech` and `playerbots_speech_probability`, which SquidBots needs (a missing table
   stops the server). `apply-playerbots-sql.bat` adds missing tables since FTA-Build 1dcfc57; the one in that release does not.
 
+The bot pool (`AiPlayerbot.BotPool.*`, 2026-12-26): permanent offline bots, even over the levels, logged in for dungeon and
+battleground queues. How it works: CLAUDE.md of mod-playerbots-COAFTA. Not yet tried in game.
+
 SquidBots uses this module's `AscensionCoATalentData.h`, `AscensionCoATalentState.h`, `AscensionSpecialization.h`,
 `AscensionSpellProgressionData.h`, `AscensionCustomClassData.h`, `AscensionTaughtAbilityData.h` and
 `AscensionStarterData.h`: keep their names and functions when changing them. The spell remap does not touch creature
