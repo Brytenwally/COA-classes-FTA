@@ -3,6 +3,7 @@
     python test_uipatch.py
 """
 import os
+import re
 import struct
 import sys
 import unittest
@@ -211,6 +212,15 @@ class Resources(unittest.TestCase):
         stacks, unknown = uipatch.spell_stacks(body, {10, 14, 99})
         self.assertEqual((stacks, unknown), ({10: [4, 11, 2]}, [99]))
         self.assertIn("[10] = { 4, 11, 2 },", uipatch.stacks_lua(stacks))
+
+    def test_layer_leaves_coa_files_in(self):
+        # A name the layer defines keeps CoA's file with that name out of the patch: Spell.lua needs C_Spell.lua.
+        files = {}
+        for name in os.listdir(uipatch.COMPAT_DIR):
+            if name.endswith(".lua"):
+                with open(os.path.join(uipatch.COMPAT_DIR, name), encoding="utf-8") as fh:
+                    files[name] = fh.read()
+        self.assertFalse([n for n, t in files.items() if re.search(r"^\s*(function\s+)?C_Spell\b", t, re.M)])
 
     def test_bindings(self):
         out = uipatch.with_bindings('<Bindings>\n<Binding name="JUMP">\n</Binding>\n</Bindings>\n')
