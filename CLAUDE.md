@@ -92,6 +92,24 @@ row order in a DBC does not matter to the server.
 - Reading a crash `.dmp` without disassembly: walk the MINIDUMP memory list for spell IDs and visual/icon IDs on the crashing
   thread's stack; a copied Spell.dbc row there names the spell the client was handling.
 
+### CoA spells and the engine (audit of 2026-12-26)
+
+- Report: Stormbringer's Shock and Charge gave no Static. Cause: they grant it with **spell effect 175**, one of CoA's own
+  effects (165-198). FTA knew their numbers but the handler table held `EffectNULL`, so they did nothing, without any
+  error. About 2,000 class spells use one. Volt and Electrocute use a class script and worked.
+- The gap was wider: thousands of CoA engine lines (Unit, Spell, SpellInfo, auras, stats) had not been moved. Ported since:
+  all effects CoA handles, CoA's aura types, 64-bit form masks (Spell.dbc columns 13 and 15), cost, range, cast-while-moving, crit,
+  avoidance, modifier and pet rules, `SpellInfoCorrections`. **When a class spell silently does less than its tooltip,
+  look first at its effect and aura numbers and whether the core handles them.**
+- Spells also point at other spells through `MiscValue` (effects 165, 171, 173, 176, 177, 192, 195). The DBC merge did not
+  translate those for moved IDs; `FixMovedAscensionSpellReferences` in `SpellInfoCorrections.cpp` does it at start.
+- Tools: `tools/core-audit/` (`miss.py` lists, `show.py` prints, `pick.py` applies, `ctx.py` finds misplaced merges, then
+  compile). `ctx.py` is not optional: patch once put a rule between an `if` and its block, and it compiled.
+- Left out on purpose: combat log, level scaling, Reborn/Twin, battleground tuning, raid group rules.
+- Open: about 39 CoA ranged spells have cast times 0.5 s too long (CoA's client drops the stock +500 ms, ours does not);
+  fix with cast-time rows in the DBC patch, client and server together. Two-handers by right click into the off hand
+  (Felsworn, Sun Cleric) go to the main hand; dragging works.
+
 ## Repositories
 
 | Repository | Role | Branch |
