@@ -78,6 +78,11 @@ row order in a DBC does not matter to the server.
   before mod-playerbots-COAFTA e36e01e (later ones force it): "Velanrous Bot" gave SQL error 1406, a character missing from
   the database, and a crash in `LogoutPlayer` at its login (guarded since AzerothCore_FTA d20953e).
 
+- Level-up learning: `CoAClasses.AutoProgression` (0 off, 1 CoA classes, 2 stock classes too). `SynchronizeProgression` runs at
+  level up and login: built-in lists first, then `LearnFromClassTrainer`, everything the class trainer would sell.
+- Syntax-check a changed server file here before a 3 hour build: `clang++ -std=c++20 -fsyntax-only -w` with `-I` for every
+  folder under the core's `src/common`, `src/server/{game,database,shared}`, `deps/fmt/include` and the module's `src`. ~1 min.
+
 ## Repositories
 
 | Repository | Role | Branch |

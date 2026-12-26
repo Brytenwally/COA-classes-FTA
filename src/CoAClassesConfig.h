@@ -7,8 +7,10 @@ namespace CoAClassesConfig
     bool Enabled();
     // CoAClasses.DisableStockClasses: new characters can't pick classes 1 to 11.
     bool StockClassesDisabled();
-    // CoAClasses.AutoProgression: higher spell ranks are learned on level up.
+    // CoAClasses.AutoProgression 1 or 2: CoA classes learn their trainer's spells on level up.
     bool AutoProgression();
+    // CoAClasses.AutoProgression 2: so do the stock classes (1 to 11).
+    bool AutoProgressionStockClasses();
     void Load();
 }
 

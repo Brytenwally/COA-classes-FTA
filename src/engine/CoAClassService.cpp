@@ -25,6 +25,7 @@
 #include "DBCStores.h"
 #include "Log.h"
 #include "ObjectAccessor.h"
+#include "ObjectMgr.h"
 #include "Pet.h"
 #include "Player.h"
 #include "ScriptMgr.h"
@@ -33,11 +34,13 @@
 #include "Spell.h"
 #include "SpellMgr.h"
 #include "StringFormat.h"
+#include "Trainer.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
 #include <algorithm>
 #include <array>
 #include <deque>
+#include <functional>
 #include <map>
 #include <mutex>
 #include <optional>
@@ -488,6 +491,54 @@ public:
         return ActiveBatchFor(player) != nullptr;
     }
 
+    // Teaches, for free, every spell the player's class trainer would sell them now. The core's trainer rules decide
+    // (level, class and race, previous rank, required spells), then `allowed`.
+    static uint32 LearnFromClassTrainer(Player* player, std::function<bool(uint32)> const& allowed)
+    {
+        // the class's full list: its largest class trainer, as ObjectMgr::GetTrainerFor picks it
+        Trainer::Trainer const* own = nullptr;
+        for (auto const& [id, candidate] : sObjectMgr->GetTrainers())
+            if (candidate.GetTrainerType() == Trainer::Type::Class &&
+                candidate.GetTrainerRequirement() == player->getClass() &&
+                (!own || candidate.GetSpells().size() > own->GetSpells().size()))
+                own = &candidate;
+        if (!own)
+            return 0;
+
+        uint32 learned = 0;
+        std::unordered_set<uint32> tried;
+        // A learned rank makes the next one available: repeat until a pass teaches nothing.
+        for (bool progress = true; progress;)
+        {
+            progress = false;
+            for (Trainer::Spell const& spell : own->GetSpells())
+            {
+                if (tried.contains(spell.SpellId) || !own->CanTeachSpell(player, &spell) || !allowed(spell.SpellId))
+                    continue;
+
+                tried.insert(spell.SpellId);
+                if (spell.IsCastable())
+                    player->CastSpell(player, spell.SpellId, true);
+                else
+                    player->learnSpell(spell.SpellId, false);
+
+                // still for sale: the core refused it (a deprecated spell)
+                if (own->CanTeachSpell(player, &spell))
+                    continue;
+                ++learned;
+                progress = true;
+            }
+        }
+        return learned;
+    }
+
+    // CoAClasses.AutoProgression = 2. The CoA classes go through SynchronizeProgression.
+    static void LearnStockClassSpells(Player* player)
+    {
+        if (CoAClassesConfig::AutoProgressionStockClasses() && !IsAscensionCustomClass(player))
+            LearnFromClassTrainer(player, [](uint32) { return true; });
+    }
+
   uint32 SynchronizeProgression(Player *player, bool explicitRequest = false) {
     if (!IsAscensionCustomClass(player))
       return 0;
@@ -663,6 +714,28 @@ public:
       }
     }
 
+    // What the class trainer sells beyond the lists above. Spells another rule here grants and takes away (talents,
+    // taught abilities, proficiencies, superseded class spells) are left to that rule.
+    if (automaticProgression)
+    {
+      std::unordered_set<uint32> managed(cls->entrySpells);
+      for (AscensionCompatData::TaughtAbility const* entry : cls->taughtAbilities)
+        managed.insert(entry->SpellId);
+      for (AscensionCompatData::ClassSpell const* entry : cls->legacyClassSpells)
+        managed.insert(entry->SpellId);
+      for (AscensionCompatData::ClassSpell const* entry : cls->classSpells)
+        managed.insert(entry->SpellId);
+
+      learned += LearnFromClassTrainer(player,
+          [player, &managed, &currentGrantAllows](uint32 spellId)
+          {
+            return CanGrantAscensionRacialSpell(player, spellId) &&
+                   !GetProgressionTables().proficiencySpells.contains(spellId) &&
+                   (sSpellMgr->GetFirstSpellInChain(spellId) != 800792 || !player->HasAura(520937)) &&
+                   (!managed.contains(spellId) || currentGrantAllows(spellId));
+          });
+    }
+
     learned += RestorePurchasedRanks(player);
     learned += SynchronizeTaughtAbilities(player);
     if (ActiveBatch* active = ActiveBatchFor(player))
@@ -680,7 +753,7 @@ public:
     if (learned)
     {
       ChatHandler(player->GetSession())
-          .PSendSysMessage("Restored {} Ascension class abilities.", learned);
+          .PSendSysMessage("You have learned {} class abilities.", learned);
       LOG_INFO("coa",
                "Restored {} progression spells for {} (class {}, level {})",
                learned, player->GetName(), uint32(player->getClass()),
@@ -3718,7 +3791,10 @@ public:
     void OnPlayerLogin(Player* player) override
     {
         if (CoAClassesConfig::Enabled())
+        {
             AscensionClassService::Instance().OnPlayerLogin(player);
+            AscensionClassService::LearnStockClassSpells(player);
+        }
     }
 
     void OnPlayerSave(Player* player) override
@@ -3733,6 +3809,7 @@ public:
         if (!CoAClassesConfig::Enabled())
             return;
         AscensionClassService::Instance().SynchronizeProgression(player);
+        AscensionClassService::LearnStockClassSpells(player);
         AscensionClassService::Instance().SendCharacterAdvancementKnownEntries(player);
     }
 

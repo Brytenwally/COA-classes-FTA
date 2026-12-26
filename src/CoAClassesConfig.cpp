@@ -1,11 +1,12 @@
 #include "CoAClassesConfig.h"
 #include "Config.h"
+#include "Define.h"
 
 namespace
 {
     bool _enabled = true;
     bool _stockClassesDisabled = true;
-    bool _autoProgression = true;
+    uint32 _autoProgression = 1;
 }
 
 bool CoAClassesConfig::Enabled()
@@ -20,12 +21,17 @@ bool CoAClassesConfig::StockClassesDisabled()
 
 bool CoAClassesConfig::AutoProgression()
 {
-    return _autoProgression;
+    return _autoProgression != 0;
+}
+
+bool CoAClassesConfig::AutoProgressionStockClasses()
+{
+    return _autoProgression == 2;
 }
 
 void CoAClassesConfig::Load()
 {
     _enabled = sConfigMgr->GetOption<bool>("CoAClasses.Enable", true);
     _stockClassesDisabled = sConfigMgr->GetOption<bool>("CoAClasses.DisableStockClasses", true);
-    _autoProgression = sConfigMgr->GetOption<bool>("CoAClasses.AutoProgression", true);
+    _autoProgression = sConfigMgr->GetOption<uint32>("CoAClasses.AutoProgression", 1);
 }

@@ -24,10 +24,14 @@ CoAClasses.DisableStockClasses = 1
 
 #
 #    CoAClasses.AutoProgression
-#        Description: Higher ranks of class spells are learned when the character reaches their level.
-#                     CoA sells them as Books of Ascension instead; FTA has no such books.
-#        Default:     1 - ranks are learned on level up
-#                     0 - ranks must be learned another way
+#        Description: Class spells and their higher ranks are learned for free, without a trainer, when
+#                     the character reaches their level (also at login, for levels gained before).
+#                     Spells that follow a talent come once the talent is known. Riding, professions
+#                     and weapon skills are not included. Bots of CoA classes always learn theirs.
+#        Default:     1 - CoA classes learn on level up
+#                     2 - every class does, Warrior to Druid included
+#                     0 - spells must be bought from a class trainer (any class trainer serves the
+#                         CoA classes)
 
 CoAClasses.AutoProgression = 1
 
