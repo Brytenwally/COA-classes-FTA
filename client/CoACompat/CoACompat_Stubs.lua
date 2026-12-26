@@ -345,3 +345,10 @@ for _, name in ipairs({
 }) do
     Namespace(name)
 end
+
+-- CoA's reminder that a trainer has a new rank of a known spell, at each level-up. The server teaches the ranks by itself
+-- here (CoAClasses.AutoProgression), so there is never one waiting. CoA's C_Spell.lua keeps an existing C_Spell table.
+C_Spell = C_Spell or {}
+C_Spell.GetMaxLearnableRank = C_Spell.GetMaxLearnableRank or function()
+    return nil
+end
