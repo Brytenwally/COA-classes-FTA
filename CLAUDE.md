@@ -231,8 +231,8 @@ Work folder subfolders:
 - `_merged7\`: the current merge (DBCs with grouped skill rows). Its patch-J was installed on
   2026-12-22, its patch-O was replaced by the ones in `_merged8\client\` and then `_merged9\client\`; the server's DBCs differ from it only in row order. `_merged6\client\` has the previous patch-J and
   patch-O. `_merged5\`: the world SQL that was imported and its backup in `world\`, patch-K/L/N, and the replaced
-  files in `backup_install\`. `_merged12\`: the DBCs with readable texts and the installed patch-J; `_merged11\client\` the
-  installed patch-O (2026-12-26), `_merged13\client\` its successor. Older `_merged*` folders are history.
+  files in `backup_install\`. `_merged12\`: the DBCs with readable texts and the installed patch-J; `_merged13\client\` the
+  installed patch-O (2026-12-26); `_merged13\backup_install\` the client, server and database files from before. Older `_merged*` folders are history.
 - `_claude_tools\release-20261223\`: the unpacked server release with SquidBots; `staged\` holds its configs, ready to copy
   (the server's own playerbots database line, 50 bots, SQL updates left to the `.bat`).
 
@@ -296,7 +296,7 @@ missing class scripts; class description strings; the Headhunter Spear texture; 
 left on the creation screen; SquidBots in game (built on FTA, not yet tried); NPCbots rotations for playerbots.
 
 Class resource displays (Insanity, Heat and Embers, Solar Power, the Necromancer's minion bar, ...) are in patch-O since
-`_merged13` (built and tested in the simulator 2026-12-26, not installed yet). How they work:
+`_merged13` (tested in the simulator, installed 2026-12-26, not yet seen in game). How they work:
 
 - They are CoA's files (`Interface\FrameXML\Ascension_CoAResources\`, 16 classes; the one branch per class is in
   `ClassResources.lua`). They read the stacks of auras the server puts on the player
@@ -311,6 +311,14 @@ Class resource displays (Insanity, Heat and Embers, Solar Power, the Necromancer
 - CoA's event hook (`C_Hook`) swallows its callbacks' errors; the layer puts them into `CoACompatErrorLog`.
 - Test: in `_claude_tools/work`, `python uires_run.py <patch-O> 0 14`, then `14 26` (each class with auras; prints
   value/maximum, `LOGGED` lines are errors). Simulator scripts can set auras and spells: `SimAura`, `SimLearn`.
+
+Installing SquidBots over a repack that had the older playerbots (found 2026-12-26 by rehearsing the SQL in a throwaway
+MariaDB in the container: old files, then new ones, then compare with a fresh database; worth repeating):
+
+- `Playerbots.Updates.EnableDatabases` must be 0 for release 2026-12-23: with 1 (the `.dist` default) the server stops at
+  startup, as a repack has no `Data/modules/mod-playerbots`. Fixed in the `coa` branch for the next build.
+- The older version dropped `playerbots_speech` and `playerbots_speech_probability`, which SquidBots needs (a missing table
+  stops the server). `apply-playerbots-sql.bat` adds missing tables since FTA-Build 1dcfc57; the one in that release does not.
 
 SquidBots uses this module's `AscensionCoATalentData.h`, `AscensionCoATalentState.h`, `AscensionSpecialization.h`,
 `AscensionSpellProgressionData.h`, `AscensionCustomClassData.h`, `AscensionTaughtAbilityData.h` and
