@@ -38,10 +38,18 @@ What it changes
   "# END CoA classes installer" lines, with their default values. A module
   .conf that does not exist yet (mod_coa_classes.conf, playerbots.conf) is made
   from its .conf.dist.
-- Two options are changed in place: NpcBot.Enable = 0 in worldserver.conf
-  (NPCBots off, as playerbots take their role) and
-  Playerbots.Updates.EnableDatabases = 0 in playerbots.conf (the installer has
-  applied that SQL already).
+- Some options are changed in place, also when you had set them yourself:
+  - worldserver.conf: NpcBot.Enable = 0 (NPCBots off, as playerbots take their
+    role) and MaxPlayerLevel = 70 (FTA's highest level).
+  - individualProgression.conf: IndividualProgression.BotAccountsMaxLevel = 70.
+  - playerbots.conf: Playerbots.Updates.EnableDatabases = 0 (the installer has
+    applied that SQL already), 75 random bots at once, the bot pool with 2000
+    offline bots and 80 arena teams, and the bots' level, gear, battleground
+    and arena options for level 70.
+  The server makes the pool's bots after its first start: that start takes
+  longer, and all bots are ready after a little over an hour. For fewer bots
+  lower AiPlayerbot.BotPool.Size; 0 turns the pool off.
+  Revert puts your old values back.
 - Client folder: Data\patch-J.mpq, patch-K.mpq, patch-L.mpq, patch-N.mpq,
   patch-O.mpq, and Wow-CoA.exe (made from your own Wow.exe). The client's Cache
   folder is moved into the backup (the game makes a new one).

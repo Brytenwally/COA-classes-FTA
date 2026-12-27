@@ -26,8 +26,9 @@ exit /b %RC%
 #     a .conf lacks are added at its end, between BEGIN/END marker lines.
 #     A module .conf that does not exist yet is made from its .conf.dist.
 #     A few options are then set in place (see $ConfValues): NPCBots off,
-#     because playerbots take their role, and playerbots' own SQL updater
-#     off, because this installer applies that SQL.
+#     because playerbots take their role, playerbots' own SQL updater off,
+#     because this installer applies that SQL, the bot pool on (offline bots
+#     and arena teams) and level 70 as the highest level, as in FTA.
 #   - client folder: the client patches (Data\patch-*.mpq), Wow-CoA.exe
 #     (a copy of Wow.exe that can show more than 10 classes; Wow.exe itself
 #     is never changed), and the old Cache folder is moved to the backup.
@@ -59,8 +60,25 @@ $WowEdits = @(
 # Options set in place, after the missing ones were added.
 $ConfValues = @(
     @{ File = 'configs\worldserver.conf'; Key = 'NpcBot.Enable'; Value = '0' },
-    @{ File = 'configs\modules\playerbots.conf'; Key = 'Playerbots.Updates.EnableDatabases'; Value = '0' }
+    @{ File = 'configs\modules\playerbots.conf'; Key = 'Playerbots.Updates.EnableDatabases'; Value = '0' },
+    # FTA's highest level is 70.
+    @{ File = 'configs\worldserver.conf'; Key = 'MaxPlayerLevel'; Value = '70' },
+    @{ File = 'configs\modules\individualProgression.conf'; Key = 'IndividualProgression.BotAccountsMaxLevel'; Value = '70' }
 )
+# The random bots: how many play at once, the bot pool behind them, and the level 70 brackets.
+$ConfValues += @(
+    @('MinRandomBots', '75'), @('MaxRandomBots', '75'),
+    @('RandomBotMaxLevel', '70'), @('ResetBotLevel.MaxLevel', '70'), @('RandomGearScoreLimit', '125'),
+    @('BotPool.Size', '2000'), @('BotPool.MaxLevelPercent', '17'),
+    @('BotPool.TankPercent', '20'), @('BotPool.HealerPercent', '20'),
+    @('BotPool.KeepLevels', '1'), @('BotPool.BuildPerMinute', '30'),
+    @('BotPool.OnDemand', '1'), @('BotPool.OnDemand.ExtraBots', '0'), @('BotPool.OnDemand.FillBattlegrounds', '1'),
+    @('BotPool.ArenaTeams2v2', '30'), @('BotPool.ArenaTeams3v3', '30'), @('BotPool.ArenaTeams5v5', '20'),
+    @('RandomBotArenaTeamMinRating', '1000'), @('RandomBotArenaTeamMaxRating', '2200'),
+    @('RandomBotAutoJoinArenaBracket', '12'),
+    @('RandomBotAutoJoinWSBrackets', '6'), @('RandomBotAutoJoinABBrackets', '5'),
+    @('RandomBotAutoJoinAVBrackets', '1'), @('RandomBotAutoJoinEYBrackets', '1')
+) | ForEach-Object { @{ File = 'configs\modules\playerbots.conf'; Key = "AiPlayerbot.$($_[0])"; Value = $_[1] } }
 # Config files are read and written byte for byte, whatever their encoding.
 $Bytes = [Text.Encoding]::GetEncoding(28591)
 
@@ -522,7 +540,9 @@ function Install {
     Say '- Start MySQL (if stopped), authserver and worldserver as usual.'
     Say '- Play with Wow-CoA.exe; the original Wow.exe cannot show the new classes.'
     Say '- NPCBots are off: playerbots take their role. To use NPCBots instead, set NpcBot.Enable = 1 in worldserver.conf.'
-    Say '- How many random bots play is set in configs\modules\playerbots.conf (AiPlayerbot.MinRandomBots, MaxRandomBots).'
+    Say '- The highest level is 70, as in FTA (MaxPlayerLevel in worldserver.conf).'
+    Say '- 75 random bots play at once, from a pool of 2000 that is built in the first hour or so of play.'
+    Say '  Both are set in configs\modules\playerbots.conf: AiPlayerbot.MinRandomBots, MaxRandomBots and BotPool.Size.'
     Say "- To undo everything: run install.bat again and choose Revert. Keep the folder $BackupDirName."
 }
 

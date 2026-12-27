@@ -283,7 +283,8 @@ Learned the hard way:
   world SQL, then runs `apply-playerbots-sql.bat` with the server's own settings (`FTA_DB_*`, `FTA_SQL_DIR`). If the
   MySQL user may not create `acore_playerbots` it walks the user through `fix-playerbots-db-access.bat`. It never
   replaces a `.conf`: missing options are appended between `# BEGIN/END CoA classes installer <stamp>` lines, then
-  `NpcBot.Enable = 0` and `Playerbots.Updates.EnableDatabases = 0` are set in place (`$ConfValues`); a new
+  the options in `$ConfValues` are set in place (NPCbots off, playerbots' SQL updater off, max level 70, the bot pool
+  of 2000 with 75 online, the level 70 brackets; same values as the user's own server: keep both alike); a new
   `playerbots.conf` gets the server's MySQL login. Makes `Wow-CoA.exe` from the user's own `Wow.exe`, moves the
   Cache into the backup. Revert undoes all of it except the playerbots database.
 - Testing it: PowerShell 7 and MariaDB in the container with a fake repack (install, install again, revert both: all
