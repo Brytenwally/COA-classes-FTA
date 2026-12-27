@@ -44,7 +44,7 @@ What it changes
   - individualProgression.conf: IndividualProgression.BotAccountsMaxLevel = 70.
   - playerbots.conf: Playerbots.Updates.EnableDatabases = 0 (the installer has
     applied that SQL already), 75 random bots at once, the bot pool with 2000
-    offline bots and 80 arena teams, and the bots' level, gear, battleground
+    offline bots and about 280 arena teams, and the bots' level, gear, battleground
     and arena options for level 70.
   The server makes the pool's bots after its first start: that start takes
   longer, and all bots are ready after a little over an hour. For fewer bots

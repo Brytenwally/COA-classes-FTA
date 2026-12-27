@@ -75,8 +75,8 @@ $ConfValues += @(
     @('BotPool.TankPercent', '20'), @('BotPool.HealerPercent', '20'),
     @('BotPool.KeepLevels', '1'), @('BotPool.BuildPerMinute', '30'),
     @('BotPool.OnDemand', '1'), @('BotPool.OnDemand.ExtraBots', '0'), @('BotPool.OnDemand.FillBattlegrounds', '1'),
-    @('BotPool.ArenaTeams2v2', '30'), @('BotPool.ArenaTeams3v3', '30'), @('BotPool.ArenaTeams5v5', '20'),
-    @('RandomBotArenaTeamMinRating', '1000'), @('RandomBotArenaTeamMaxRating', '2200'),
+    @('BotPool.ArenaTeams', '1'),
+    @('RandomBotArenaTeamMinRating', '0'), @('RandomBotArenaTeamMaxRating', '2200'),
     @('RandomBotAutoJoinArenaBracket', '12'),
     @('RandomBotAutoJoinWSBrackets', '6'), @('RandomBotAutoJoinABBrackets', '5'),
     @('RandomBotAutoJoinAVBrackets', '1'), @('RandomBotAutoJoinEYBrackets', '1')
