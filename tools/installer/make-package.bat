@@ -24,7 +24,8 @@ exit /b %RC%
 #   client\Data\    patch-J (DBCs), patch-K (class art), patch-L (character
 #                   creation screen), patch-N (starter gear), patch-O
 #                   (interface: talents, resource bars)
-#   install.bat, README.txt, package.json (version and SHA-1 of each file)
+#   client\Interface\AddOns\SquidBotsLite\  the SquidBots addon
+#   install.bat, clean-client.bat, README.txt, package.json (version and SHA-1 of each file)
 #
 #  Without the two .exe files (answer "later") everything else is packed but not
 #  zipped: copy them into server\ yourself, then zip the folder.
@@ -33,7 +34,7 @@ exit /b %RC%
 #  tools/dbc-merge/README.md); they are never part of the repository.
 #
 #  Answers can be given beforehand in the environment: COA_BUILD, COA_DBC,
-#  COA_ITEMS, COA_WORLD_SQL, COA_PATCHES, COA_OUT, COA_VERSION.
+#  COA_ITEMS, COA_WORLD_SQL, COA_PATCHES, COA_ADDON, COA_OUT, COA_VERSION.
 # ---------------------------------------------------------------------------
 
 $ErrorActionPreference = 'Stop'
@@ -119,6 +120,11 @@ try {
     $patchDir = Read-Path 'COA_PATCHES' "Folder with $($PatchNames -join ', ') (such as the Data folder of the client you tested with)" {
         param($p) -not @($PatchNames | Where-Object { -not (Test-Path -LiteralPath (Join-Path $p "$_.mpq")) })
     } "It needs all of: $($PatchNames -join ', ') (.mpq)."
+    $addonOk = { param($p) (Test-Path -LiteralPath (Join-Path $p 'SquidBotsLite.toc')) -and (Test-Path -LiteralPath (Join-Path $p 'LICENSE')) }
+    $addonDir = Join-Path (Split-Path (Resolve-Path -LiteralPath $patchDir).ProviderPath) 'Interface\AddOns\SquidBotsLite'  # that client's
+    if ($env:COA_ADDON -or -not (& $addonOk $addonDir)) {
+        $addonDir = Read-Path 'COA_ADDON' 'Folder of the SquidBots addon (Interface\AddOns\SquidBotsLite)' $addonOk 'It needs SquidBotsLite.toc and LICENSE.'
+    }
     $outRoot = Read-Path 'COA_OUT' 'Output folder for the package' { param($p) Test-Path -LiteralPath $p -PathType Container } 'That folder does not exist.'
 
     # 3. Lay out the package.
@@ -170,7 +176,11 @@ try {
     $clientData = Join-Path $pkg 'client\Data'
     New-Item -ItemType Directory -Force $clientData | Out-Null
     foreach ($p in $PatchNames) { Copy-Item -LiteralPath (Join-Path $patchDir "$p.mpq") (Join-Path $clientData "$p.mpq") }
+    $addons = Join-Path $pkg 'client\Interface\AddOns'
+    New-Item -ItemType Directory -Force $addons | Out-Null
+    Copy-Item -LiteralPath $addonDir (Join-Path $addons 'SquidBotsLite') -Recurse
     Copy-Item -LiteralPath (Join-Path $Tools 'install.bat') $pkg
+    Copy-Item -LiteralPath (Join-Path $Tools 'clean-client.bat') $pkg
     Copy-Item -LiteralPath (Join-Path $Tools 'README.txt') $pkg
     # GitHub serves text files with Unix line ends, which cmd.exe can misread.
     foreach ($f in @(Get-ChildItem -LiteralPath $pkg -File) + @(Get-ChildItem -LiteralPath $server -Filter *.bat)) {
@@ -180,7 +190,7 @@ try {
 
     $files = foreach ($f in Get-ChildItem -LiteralPath $pkg -Recurse -File) {
         $rel = $f.FullName.Substring($pkg.Length + 1)
-        if ($rel -in 'install.bat', 'README.txt') { continue }
+        if ($rel -in 'install.bat', 'clean-client.bat', 'README.txt') { continue }
         [ordered]@{ path = $rel; sha1 = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA1).Hash.ToLower() }
     }
     [ordered]@{ name = 'FTA CoA classes'; version = $version; created = (Get-Date -Format 's'); build = $BinsAsset; files = @($files) } |

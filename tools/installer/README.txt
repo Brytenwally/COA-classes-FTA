@@ -53,6 +53,18 @@ What it changes
 - Client folder: Data\patch-J.mpq, patch-K.mpq, patch-L.mpq, patch-N.mpq,
   patch-O.mpq, and Wow-CoA.exe (made from your own Wow.exe). The client's Cache
   folder is moved into the backup (the game makes a new one).
+- The SquidBots addon (Interface\AddOns\SquidBotsLite), to give orders to your
+  bots in game. If the client has a newer version, that one stays. It is made by
+  the CoA Bots team and is free software (see the LICENSE file in its folder).
+
+One client for two servers
+--------------------------
+The client is large, so you may want to use one with both a server that has the
+CoA classes and one that has not:
+- clean-client.bat takes the patches, Wow-CoA.exe, the Cache folder and, if you
+  want, the SquidBots addon and its settings out of the client. It shows what it
+  will delete and asks first. The servers are not touched.
+- To play the CoA classes again, run install.bat again.
 
 Backup and revert
 -----------------

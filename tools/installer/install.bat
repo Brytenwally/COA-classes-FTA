@@ -31,7 +31,9 @@ exit /b %RC%
 #     and arena teams) and level 70 as the highest level, as in FTA.
 #   - client folder: the client patches (Data\patch-*.mpq), Wow-CoA.exe
 #     (a copy of Wow.exe that can show more than 10 classes; Wow.exe itself
-#     is never changed), and the old Cache folder is moved to the backup.
+#     is never changed), the SquidBots addon (Interface\AddOns\SquidBotsLite;
+#     a newer one is kept), and the old Cache folder is moved to the backup.
+#     clean-client.bat takes all of that out of a client again.
 #
 #  Every file it replaces is copied to <server>\CoA-classes-backup\<time>
 #  first, with a list of what it did (manifest.json). Revert reads that list,
@@ -353,6 +355,13 @@ function Install-File($src, $rootName, $root, $rel) {
     Copy-Item -LiteralPath $src $dst -Force
 }
 
+# The version in an addon's .toc; 0.0 when there is none.
+function Get-AddonVersion($dir) {
+    $toc = Join-Path $dir ((Split-Path $dir -Leaf) + '.toc')
+    if ((Test-Path -LiteralPath $toc) -and [IO.File]::ReadAllText($toc) -match '(?m)^##\s*Version:\s*(\d+(?:\.\d+){1,3})') { return [version]$Matches[1] }
+    return [version]'0.0'
+}
+
 function Test-Running($serverDir, $clientDir) {
     $busy = @(Get-Process -ErrorAction SilentlyContinue | Where-Object {
         $_.Path -and (($serverDir -and $_.Path.StartsWith($serverDir + '\', 'OrdinalIgnoreCase') -and $_.ProcessName -match '^(worldserver|authserver)$') -or
@@ -516,9 +525,20 @@ function Install {
 
     # 4. Client.
     $clientPkg = Join-Path $Pkg 'client'
+    $keep = @()  # addons of which the client has a newer version
+    foreach ($a in @(Get-ChildItem -LiteralPath (Join-Path $clientPkg 'Interface\AddOns') -Directory -ErrorAction SilentlyContinue)) {
+        $rel = "Interface\AddOns\$($a.Name)"
+        $have = Get-AddonVersion (Join-Path $client $rel)
+        $new = Get-AddonVersion $a.FullName
+        if ($have -gt $new) {
+            $keep += "$rel\"
+            Say "  client: $rel $have is newer than the package's $new and stays"
+        } else { Say "  client: $rel $new" }
+    }
     foreach ($f in @(Get-ChildItem -LiteralPath $clientPkg -Recurse -File)) {
         $rel = $f.FullName.Substring($clientPkg.Length + 1)
-        Say "  client: $rel"
+        if ($keep | Where-Object { $rel.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }) { continue }
+        if ($rel -notlike 'Interface\AddOns\*') { Say "  client: $rel" }
         Install-File $f.FullName 'client' $client $rel
     }
     if ($wowOk) {
@@ -539,10 +559,12 @@ function Install {
     Say 'Installed.' 'Green'
     Say '- Start MySQL (if stopped), authserver and worldserver as usual.'
     Say '- Play with Wow-CoA.exe; the original Wow.exe cannot show the new classes.'
+    Say '- The SquidBots addon gives orders to your bots; turn it on under AddOns on the character screen if it is off.'
     Say '- NPCBots are off: playerbots take their role. To use NPCBots instead, set NpcBot.Enable = 1 in worldserver.conf.'
     Say '- The highest level is 70, as in FTA (MaxPlayerLevel in worldserver.conf).'
     Say '- 75 random bots play at once, from a pool of 2000 that is built in the first hour or so of play.'
     Say '  Both are set in configs\modules\playerbots.conf: AiPlayerbot.MinRandomBots, MaxRandomBots and BotPool.Size.'
+    Say '- To clean only the client, for a server without the CoA classes: clean-client.bat.'
     Say "- To undo everything: run install.bat again and choose Revert. Keep the folder $BackupDirName."
 }
 
@@ -572,6 +594,8 @@ function Revert {
                     Copy-Item -LiteralPath (Join-Path $m.dir (Join-Path $e.root $e.path)) $dst -Force
                 } elseif (Test-Path -LiteralPath $dst) {
                     Remove-Item -LiteralPath $dst -Force
+                    $dir = Split-Path $dst  # an addon's folder goes with its last file
+                    if ($e.path -like 'Interface\AddOns\*' -and -not (Get-ChildItem -LiteralPath $dir -Force)) { Remove-Item -LiteralPath $dir }
                 }
             }
             'conf' {

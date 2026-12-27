@@ -287,6 +287,9 @@ Learned the hard way:
   of 2000 with 75 online, the level 70 brackets; same values as the user's own server: keep both alike); a new
   `playerbots.conf` gets the server's MySQL login. Makes `Wow-CoA.exe` from the user's own `Wow.exe`, moves the
   Cache into the backup. Revert undoes all of it except the playerbots database.
+- The package also carries the SquidBots addon (`client\Interface\AddOns\SquidBotsLite`, GPL, taken from the client;
+  not in this repository); `install.bat` keeps a newer one. `clean-client.bat` takes everything the installer added out
+  of a client only (for people with one client and two servers); it compares patches with `package.json` and asks about others.
 - Testing it: PowerShell 7 and MariaDB in the container with a fake repack (install, install again, revert both: all
   files, tables and `updates` rows as before).
 - Releases exist since `build-20261221-22`; `make-package.bat` downloads the latest.
