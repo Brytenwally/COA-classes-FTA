@@ -73,9 +73,12 @@ Everything it replaces is copied first to
 with manifest.json, the list of what was done. To undo, run install.bat again
 and choose 2 (Revert): files are put back, the files it added are deleted, the
 config blocks are removed and the database tables are restored from the dump.
-The playerbots database stays (a server without playerbots ignores it); if there
-was one before, playerbots.sql in the backup folder is a copy of it.
 If you installed more than once, revert the newest install first.
 
-Characters of the new classes made while the classes were installed stay in the
-characters database after a revert; delete them in game first if you want.
+Accounts and characters are backed up too, and Revert asks what to do with them:
+- y puts them back as they were before the install. Everything made or played
+  since then is gone, bots included. A copy of it is kept in the backup folder
+  (before-revert-<date_time>).
+- n leaves them as they are now. Characters of the new classes then stay in the
+  database, but they don't work without the CoA classes.
+Installs made before 27 December 2026 have no such backup, so Revert won't ask.

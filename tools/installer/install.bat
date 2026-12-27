@@ -39,7 +39,9 @@ exit /b %RC%
 #  first, with a list of what it did (manifest.json). Revert reads that list,
 #  puts every file back, deletes the files it added, removes the config
 #  blocks, puts the options back and restores the world tables from the dump.
-#  The playerbots database stays: a server without playerbots ignores it.
+#  The accounts and characters are copied first too. Revert asks whether to
+#  restore them, and the playerbots database with them; without that, all
+#  three stay as they are (a server without playerbots ignores the last).
 #
 #  The database password is read from worldserver.conf and only written to a
 #  temporary option file for mysql, which is deleted at once.
@@ -198,6 +200,13 @@ function Get-Db($serverDir) {
     $p = $info.Split(';')
     $charInfo = Get-ConfValue $conf 'CharacterDatabaseInfo'
     $chars = if ($charInfo) { $charInfo.Split(';')[4] } else { 'acore_characters' }
+    # Accounts on another MySQL server are left alone.
+    $auth = $null
+    $authInfo = Get-ConfValue $conf 'LoginDatabaseInfo'
+    if ($authInfo) {
+        $a = $authInfo.Split(';')
+        if ($a[0] -eq $p[0] -and $a[1] -eq $p[1]) { $auth = $a[4] }
+    }
     $bots = 'acore_playerbots'
     $botConf = Join-Path $serverDir 'configs\modules\playerbots.conf'
     if (Test-Path -LiteralPath $botConf) {
@@ -212,7 +221,7 @@ function Get-Db($serverDir) {
         $dump = (Get-Command mysqldump.exe -ErrorAction SilentlyContinue).Source
     }
     if (-not $mysql -or -not $dump) { Fail 'mysql.exe / mysqldump.exe not found (neither in <server>\mysql\bin nor on PATH).' }
-    return @{ Host = $p[0]; Port = $p[1]; User = $p[2]; Pass = $p[3]; Name = $p[4]; Chars = $chars; Bots = $bots; Mysql = $mysql; Dump = $dump }
+    return @{ Host = $p[0]; Port = $p[1]; User = $p[2]; Pass = $p[3]; Name = $p[4]; Auth = $auth; Chars = $chars; Bots = $bots; Mysql = $mysql; Dump = $dump }
 }
 
 function Invoke-Db($db, $exe, [string[]]$arguments, $stdin, $stdout) {
@@ -251,6 +260,52 @@ function Get-DbTables($db, $name) {
 function Get-DbUpdates($db, $name) {
     if ((Get-DbTables $db $name) -notcontains 'updates') { return @() }
     return @(Get-DbLines $db "SELECT ``name`` FROM ``$name``.``updates``")
+}
+
+# A whole database into a file.
+function Export-Database($db, $name, $file) {
+    Invoke-Db $db $db.Dump @('--single-transaction', '--no-tablespaces', '--hex-blob', '--default-character-set=utf8mb4', $name) $null $file
+}
+
+# A database as it is in a dump; without a dump, empty.
+function Restore-Database($db, $name, $file) {
+    $q = "USE ``$name``;`nSET FOREIGN_KEY_CHECKS = 0;`n"
+    foreach ($t in @(Get-DbLines $db "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = '$name' AND TABLE_TYPE = 'BASE TABLE'")) {
+        $q += "DROP TABLE IF EXISTS ``$t``;`n"
+    }
+    Get-DbLines $db $q | Out-Null
+    if ($file) { Invoke-Db $db $db.Mysql @('--default-character-set=utf8mb4', $name) $file $null }
+}
+
+# Accounts, characters and playerbots belong together: the bots' records name accounts and characters by number.
+# Copies those that have tables to $dir; returns what Restore-Players needs.
+function Backup-Players($db, $dir) {
+    $list = @()
+    foreach ($pair in @(@($db.Auth, 'accounts.sql'), @($db.Chars, 'characters.sql'), @($db.Bots, 'playerbots.sql'))) {
+        if (-not $pair[0]) { continue }
+        $dump = ''
+        if (@(Get-DbTables $db $pair[0]).Count) {
+            $dump = $pair[1]
+            Export-Database $db $pair[0] (Join-Path $dir $dump)
+        } elseif ($pair[0] -ne $db.Bots) { continue }
+        $list += , ([ordered]@{ database = $pair[0]; dump = $dump })
+    }
+    return $list
+}
+
+function Restore-Players($db, $databases, $dir) {
+    foreach ($d in $databases) {
+        if ($d.dump -and -not (Test-Path -LiteralPath (Join-Path $dir $d.dump))) { Fail "$($d.dump) is missing in $dir. Accounts and characters were not changed." }
+    }
+    $now = Join-Path $dir ('before-revert-' + (Get-Date -Format 'yyyyMMdd_HHmmss'))
+    New-Item -ItemType Directory -Force $now | Out-Null
+    Say "  copying today's accounts and characters to $now"
+    Backup-Players $db $now | Out-Null
+    foreach ($d in $databases) {
+        if (-not $d.dump -and -not @(Get-DbTables $db $d.database).Count) { continue }
+        Say $(if ($d.dump) { "  restoring $($d.database)" } else { "  emptying $($d.database)" })
+        Restore-Database $db $d.database $(if ($d.dump) { Join-Path $dir $d.dump } else { $null })
+    }
 }
 
 # Runs one of the package's database scripts with this server's settings, in its own PowerShell.
@@ -452,10 +507,8 @@ function Install {
     Say "Backing up $($dumped.Count) world tables..."
     Invoke-Db $db $db.Dump (@('--single-transaction', '--default-character-set=utf8mb4', $db.Name) + $dumped) $null $dumpFile
     Add-Entry ([ordered]@{ kind = 'database'; database = $db.Name; dump = 'world_tables.sql' })
-    if (@(Get-DbTables $db $db.Bots).Count) {
-        Say "Backing up the playerbots database ($($db.Bots))..."
-        Invoke-Db $db $db.Dump @('--single-transaction', '--default-character-set=utf8mb4', $db.Bots) $null (Join-Path $script:BackupDir 'playerbots.sql')
-    }
+    Say 'Backing up accounts, characters and bots...'
+    Add-Entry ([ordered]@{ kind = 'players'; databases = @(Backup-Players $db $script:BackupDir) })
     foreach ($f in $sqlFiles) {
         Say "Applying $($f.Name)..."
         Invoke-Db $db $db.Mysql @('--default-character-set=utf8mb4', $db.Name) $f.FullName $null
@@ -583,6 +636,15 @@ function Revert {
     while (Test-Running $server $client) { Read-Host 'Press Enter when they are closed' | Out-Null }
     if ((Read-Host "Revert the install of $($m.stamp)? (y/n)") -ne 'y') { return }
 
+    $restorePlayers = $false
+    if (@($m.entries | Where-Object { $_.kind -eq 'players' })) {
+        Say ''
+        Say "Accounts and characters can go back to how they were before this install ($($m.stamp))."
+        Say 'Everything made or played since then is lost: accounts, characters, levels, items, mail, bots.' 'Yellow'
+        Say "With n they stay as they are now. Characters of the new classes don't work without the CoA classes."
+        $restorePlayers = (Read-Host 'Restore accounts and characters too? (y/n)') -eq 'y'
+    }
+
     $roots = @{ server = $m.server; client = $m.client; datadir = $m.dataDir }
     $entries = @($m.entries)
     [array]::Reverse($entries)
@@ -614,6 +676,12 @@ function Revert {
                 foreach ($t in @($e.tables)) { if ($t) { $q += "DROP TABLE IF EXISTS ``$t``;`n" } }
                 foreach ($u in @($e.updates)) { if ($u) { $q += "DELETE FROM ``updates`` WHERE ``name`` = '$u';`n" } }
                 Get-DbLines $db $q | Out-Null
+            }
+            'players' {
+                if ($restorePlayers) {
+                    Say 'Restoring accounts and characters...'
+                    Restore-Players (Get-Db $m.server) @($e.databases) $m.dir
+                }
             }
             'cache' {
                 $cache = Join-Path $client $e.path

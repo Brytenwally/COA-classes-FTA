@@ -291,11 +291,15 @@ Learned the hard way:
   the options in `$ConfValues` are set in place (NPCbots off, playerbots' SQL updater off, max level 70, the bot pool
   of 2000 with 75 online, the level 70 brackets; same values as the user's own server: keep both alike); a new
   `playerbots.conf` gets the server's MySQL login. Makes `Wow-CoA.exe` from the user's own `Wow.exe`, moves the
-  Cache into the backup. Revert undoes all of it except the playerbots database.
+  Cache into the backup. Revert undoes all of it. Accounts, characters and the playerbots database are dumped before
+  the install (manifest entry `players`); Revert asks whether to put the three back (always together: the bots' records
+  name accounts and characters by number) and first copies today's state to `before-revert-<time>`. Installs before
+  2026-12-27 have no such entry. Comparing a reverted server with a fresh one (2026-12-27): files the same; in the world
+  database only FTA's own first start (random herb/ore spawns, update lists, version) differs.
 - The package also carries the SquidBots addon (`client\Interface\AddOns\SquidBotsLite`, GPL, taken from the client;
   not in this repository); `install.bat` keeps a newer one. `clean-client.bat` takes everything the installer added out
   of a client only (for people with one client and two servers); it compares patches with `package.json` and asks about others.
-- Testing it: PowerShell 7 and MariaDB in the container with a fake repack (install, install again, revert both: all
+- Testing it: PowerShell 7 and MySQL 8 (`secure-file-priv=NULL`) or MariaDB in the container with a fake repack (install, install again, revert both: all
   files, tables and `updates` rows as before).
 - Releases exist since `build-20261221-22`; `make-package.bat` downloads the latest.
 - `build-20261223-29` is the first Windows release with SquidBots (~3 h 20 min build). It compiles and links; not tried in game yet.
