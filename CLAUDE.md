@@ -126,6 +126,8 @@ row order in a DBC does not matter to the server.
 - The 3.3.5 client's own `SetLFGRoles` drops the roles it thinks a class can't play; for a CoA class that is arbitrary (seen
   in game: Felsworn only tank, Sun Cleric only damage). `CoACompat_Roles.lua` keeps the choice itself, gives the client any role
   it accepts, and sends the real one as `COA1 l`; the server's `Allowed()` turns a wrong role into the specialization's.
+  Bloodmage gets no role at all from the client, which then refuses to queue ("You must select at least one role"): `JoinLFG`
+  and `CompleteLFGRoleCheck` go to the server as `COA1 j` and `COA1 c` instead, which queues the client's own packets.
 
 ### CoA spells and the engine (audit of 2026-12-26)
 

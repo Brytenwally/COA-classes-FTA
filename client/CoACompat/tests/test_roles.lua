@@ -7,7 +7,6 @@ local spec, class, mode, handler, updated, sent, shown = nil, 28, nil, nil, 0, n
 -- The client: keeps only the roles it accepts for the class.
 local accepts = { true, true, true, true }
 local client = { true, true, true, true }
-local cvar
 CoACompat = { Send = function(message) sent = message end }
 C_CharacterAdvancement = { GetActiveChrSpec = function() return spec end }
 function UnitClass() return "x", "X", class end
@@ -20,7 +19,15 @@ function SetLFGRoles(...)
         client[index] = want[index] and accepts[index] or false
     end
 end
-function SetCVar(name, value) cvar = name .. "=" .. value end
+function hooksecurefunc(name, f)
+    local old = _G[name]
+    _G[name] = function(...) old(...) f(...) end
+end
+local joined, checked
+function ClearAllLFGDungeons() end
+function SetLFGDungeon() end
+function JoinLFG() joined = true end
+function CompleteLFGRoleCheck(accept) checked = accept return "stock" end
 function LFG_UpdateAvailableRoles() updated = updated + 1 end
 function LFG_UpdateRoleCheckboxes() shown = { GetLFGRoles() } end
 LFDParentFrame = { HookScript = function(self, name, f) self[name] = f end }
@@ -113,9 +120,50 @@ handler()
 Chosen("-H-")
 Client("--D")
 
--- A class the client gives no role at all.
-accepts, spec, cvar = { false, false, false, false }, 48, nil
+-- What the window does to queue (LFDQueueFrame_Join).
+local function Join(...)
+    joined, checked, sent = nil, nil, nil
+    ClearAllLFGDungeons()
+    for index = 1, select("#", ...) do
+        SetLFGDungeon((select(index, ...)))
+    end
+    JoinLFG()
+end
+Join(258)
+assert(joined and sent == nil) -- the client has a role: its own way
+assert(CompleteLFGRoleCheck(true) == "stock" and checked == true)
+
+-- A class the client gives no role at all: past the client.
+class, accepts, spec = 20, { false, false, false, false }, 25
 handler()
-Chosen("T--")
-assert(cvar == "lfgSelectedRoles=3")
+SetLFGRoles(1, nil, 1, 1)
+Chosen("-HD")
+Client("---")
+Join(258)
+assert(not joined and sent == "j\t13\t258")
+Join(1, 4, 6)
+assert(not joined and sent == "j\t13\t1,4,6")
+Join()
+assert(joined and sent == nil)
+assert(CompleteLFGRoleCheck(true) == true and checked == nil and sent == "c\t13")
+assert(CompleteLFGRoleCheck(false) == "stock" and checked == false)
+SetLFGRoles(1, nil, nil, nil) -- no role chosen: the client says so
+Join(258)
+assert(joined and sent == nil)
+local many = {}
+for index = 1, 60 do
+    many[index] = 200 + index
+end
+SetLFGRoles(1, nil, nil, 1)
+Join(unpack(many))
+assert(#sent < 240)
+accepts = { true, true, true, true } -- a Bloodmage always, even when the client reports a role
+SetLFGRoles(1, nil, 1, nil)
+Client("-H-")
+Join(258)
+assert(not joined and sent == "j\t5\t258")
+-- A stock class goes its own way whatever the client has.
+class = 1
+Join(258)
+assert(joined and sent == nil)
 print("CoACompat_Roles: all tests passed")

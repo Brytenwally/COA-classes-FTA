@@ -43,6 +43,8 @@ end
 -- class it doesn't know that is arbitrary (a Felsworn may only be a tank, a Sun Cleric only damage). So the choice is
 -- kept here, and the client gets any role it takes: it only has to queue with one. The server turns a role the
 -- specialization can't play into those it can, and knows the real choice from the message "l" (servers since 2026-12-27).
+-- Some classes get no role at all from the client (Bloodmage), and it refuses to queue ("You must select at least one
+-- role"): their requests go to the server as the messages "j" and "c", past the client's own functions.
 local chosen
 local LEADER_BIT, TANK_BIT, HEALER_BIT, DAMAGE_BIT = 1, 2, 4, 8
 local stockGetRoles, stockSetRoles = GetLFGRoles, SetLFGRoles
@@ -65,17 +67,18 @@ local function ClientHasRole()
     return tank or healer or damage
 end
 
+local function Bits(choice)
+    return (choice.leader and LEADER_BIT or 0) + (choice.tank and TANK_BIT or 0) + (choice.healer and HEALER_BIT or 0)
+        + (choice.damage and DAMAGE_BIT or 0)
+end
+
 local function Push()
     local leader = chosen.leader
-    local bits = (leader and LEADER_BIT or 0) + (chosen.tank and TANK_BIT or 0) + (chosen.healer and HEALER_BIT or 0)
-        + (chosen.damage and DAMAGE_BIT or 0)
+    local bits = Bits(chosen)
     stockSetRoles(leader, chosen.tank, chosen.healer, chosen.damage)
     if chosen.tank or chosen.healer or chosen.damage then
         if not ClientHasRole() then
             stockSetRoles(leader, true, true, true)
-        end
-        if not ClientHasRole() then
-            SetCVar("lfgSelectedRoles", tostring(bits))
         end
     end
     if chosen.sent ~= bits then
@@ -104,6 +107,51 @@ function SetLFGRoles(leader, tank, healer, damage, ...)
     chosen = { leader = leader, tank = tank and canTank, healer = healer and canHeal, damage = damage and canDamage,
         sent = chosen and chosen.sent }
     Push()
+end
+
+-- Seen refusing to queue in game: always past the client, whatever roles it reports.
+local REFUSED_CLASS = { [20] = true } -- Bloodmage
+
+-- The roles to send past the client: nil when it can do it itself, or when none is chosen (it says so).
+local function RolesPastClient()
+    if not IsCoAClass() then
+        return nil
+    end
+    local _, _, classID = UnitClass("player")
+    if ClientHasRole() and not REFUSED_CLASS[classID] then
+        return nil
+    end
+    local choice = Choice()
+    return (choice.tank or choice.healer or choice.damage) and Bits(choice) or nil
+end
+
+local MAX_DUNGEONS = 40 -- an addon message has 255 characters
+local dungeons = {}
+hooksecurefunc("ClearAllLFGDungeons", function()
+    dungeons = {}
+end)
+hooksecurefunc("SetLFGDungeon", function(dungeonID)
+    if tonumber(dungeonID) and #dungeons < MAX_DUNGEONS then
+        dungeons[#dungeons + 1] = tostring(dungeonID)
+    end
+end)
+
+local stockJoin, stockRoleCheck = JoinLFG, CompleteLFGRoleCheck
+function JoinLFG(...)
+    local roles = RolesPastClient()
+    if not roles or #dungeons == 0 then
+        return stockJoin(...)
+    end
+    Compat.Send("j\t" .. roles .. "\t" .. table.concat(dungeons, ","))
+end
+
+function CompleteLFGRoleCheck(accept, ...)
+    local roles = accept and RolesPastClient()
+    if not roles then
+        return stockRoleCheck(accept, ...)
+    end
+    Compat.Send("c\t" .. roles)
+    return true
 end
 
 -- After a change of specialization, and when the window opens: the role buttons, and the ticked roles. Those the

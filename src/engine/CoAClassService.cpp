@@ -37,6 +37,7 @@
 #include "SpellMgr.h"
 #include "StringFormat.h"
 #include "Trainer.h"
+#include "Tokenize.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
 #include <algorithm>
@@ -3691,7 +3692,9 @@ namespace
 // Client requests, sent by the talent window as addon whispers to the player
 // themselves: "COA1\t<op>[\t...]". Ops: q (send the state), r (unlearn the
 // talents), i\t<guid> (inspect), l\t<roles> (the chosen Dungeon Finder
-// roles, lfg::LfgRoles), u\t<part>\t<parts>\t<hex> (the known-entries
+// roles, lfg::LfgRoles), j\t<roles>\t<dungeon,dungeon,...> (join the Dungeon
+// Finder) and c\t<roles> (accept a role check), both only for a class the 3.3.5
+// client gives no role at all and so refuses to queue, u\t<part>\t<parts>\t<hex> (the known-entries
 // upload of CoA's CMSG_CHARACTER_ADVANCEMENT_KNOWN_ENTRIES).
 class CoATalentRequests
 {
@@ -3735,11 +3738,19 @@ public:
                 service.SendInspectResult(player, ObjectGuid(*raw));
         }
         else if (fields[0] == "l" && fields.size() == 2)
+            ChooseLfgRoles(player, fields[1]);
+        else if (fields[0] == "j" && fields.size() == 3)
         {
-            if (Optional<uint32> const roles = Acore::StringTo<uint32>(fields[1]); roles && *roles <= 0x0F)
+            if (uint8 const roles = ChooseLfgRoles(player, fields[1]); roles & AscensionDungeonRoles::Any)
+                JoinLfg(player, roles, fields[2]);
+        }
+        else if (fields[0] == "c" && fields.size() == 2)
+        {
+            if (uint8 const roles = ChooseLfgRoles(player, fields[1]); roles & AscensionDungeonRoles::Any)
             {
-                std::lock_guard<std::mutex> lock(_lock);
-                _lfgRoles[player->GetGUID().GetCounter()] = uint8(*roles);
+                WorldPacket* packet = new WorldPacket(CMSG_LFG_SET_ROLES, 1);
+                *packet << uint8(roles);
+                player->GetSession()->QueuePacket(packet);
             }
         }
         else if (fields[0] == "u" && fields.size() == 4)
@@ -3770,6 +3781,40 @@ private:
     };
 
     static constexpr uint32 MAX_PARTS = 64;
+    static constexpr std::size_t MAX_LFG_SLOTS = 50; // WorldPackets::LFG::LFGJoin
+
+    // The choice, 0 when it is none or not valid.
+    uint8 ChooseLfgRoles(Player* player, std::string_view text)
+    {
+        Optional<uint32> const roles = Acore::StringTo<uint32>(text);
+        if (!roles || *roles > 0x0F)
+            return 0;
+        std::lock_guard<std::mutex> lock(_lock);
+        _lfgRoles[player->GetGUID().GetCounter()] = uint8(*roles);
+        return uint8(*roles);
+    }
+
+    // As if the client had sent it, so that every check of the core applies.
+    void JoinLfg(Player* player, uint8 roles, std::string_view dungeonList)
+    {
+        std::vector<uint32> dungeons;
+        for (std::string_view const text : Acore::Tokenize(dungeonList, ',', false))
+        {
+            Optional<uint32> const dungeon = Acore::StringTo<uint32>(text);
+            if (!dungeon || dungeons.size() >= MAX_LFG_SLOTS)
+                return;
+            dungeons.push_back(*dungeon);
+        }
+        if (dungeons.empty())
+            return;
+
+        WorldPacket* packet = new WorldPacket(CMSG_LFG_JOIN, 4 + 2 + 1 + dungeons.size() * 4 + 4 + 1);
+        *packet << uint32(roles) << uint8(0) << uint8(0) << uint8(dungeons.size());
+        for (uint32 const dungeon : dungeons)
+            *packet << dungeon;
+        *packet << uint8(3) << uint8(0) << uint8(0) << uint8(0) << "";
+        player->GetSession()->QueuePacket(packet);
+    }
 
     void AddUploadPart(Player* player, std::string_view partText, std::string_view partsText, std::string_view hex)
     {
