@@ -3624,6 +3624,15 @@ bool SetAscensionTalentRank(Player* player, uint32 entryId, uint32 rank)
     return true;
 }
 
+void BatchAscensionTalents(Player* player, std::function<void()> const& changes)
+{
+    if (!player || !IsAscensionCustomClass(player))
+        return;
+    AscensionClassService::ProgressionBatchScope batch(AscensionClassService::Instance(), player, false);
+    changes();
+    batch.Flush();
+}
+
 void CommitAscensionTalents(Player* player)
 {
     if (!player || !IsAscensionCustomClass(player))

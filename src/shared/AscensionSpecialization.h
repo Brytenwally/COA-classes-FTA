@@ -32,6 +32,10 @@ void ClearAscensionSpecializationSlots(Player* player);
 
 uint32 ForgetAscensionClassTalents(Player* player);
 
+// Runs `changes` (any number of SetAscensionTalentRank calls) with one check of the whole progression after the last of
+// them, in place of one after each.
+void BatchAscensionTalents(Player* player, std::function<void()> const& changes);
+
 uint32 GetAscensionTalentRank(Player const* player, uint32 entryId);
 
 bool RestoreAscensionSpecializationSignature(Player* player);
