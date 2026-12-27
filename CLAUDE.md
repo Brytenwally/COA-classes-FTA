@@ -86,6 +86,11 @@ row order in a DBC does not matter to the server.
 - **An empty `SpellClassMask` on a spell modifier means every spell of the family, not none** (`SpellInfo::IsAffected`).
   Pyromancer's Burning Crescendo (-2 sec interval) had its mask emptied, as in CoA's source: Eruption (0.5 sec) ticked at
   -1.5 sec for ever and froze the world (2026-12-26). `AuraEffect::CalculatePeriodic` now refuses an interval <= 0.
+- "has spell (N) that teach skill (M) which is invalid": the core deletes that spell from the character at login
+  (`Player::CheckSkillLearnedBySpell`). It took four talents listed only under another class's skill line (Swarmer,
+  Fearmonger, Vanguard's Shield, Beetle Poison); since 2026-12-27 class skill lines pass for CoA classes. `skillloss.py` in
+  `_claude_tools\work` lists talents at risk. For 2764, 2567, 75 and languages it is only a bot's useless spell: harmless.
+- "Unknown Shapeshift Type: 36, 37, 56, 57, 74" (CoA's forms): log noise, the form works.
 - "Broken spell #N learning not allowed": the spell crafts an item missing from `item_template`. Each try also deletes the
   spell from every character in the database, so check `CanLearn` (CoAClassService) before teaching. The class crafts
   (Ranger, Necromancer, Witch Doctor, Stormbringer) are not ported as items, the user's choice: `freecrafts.py` makes each
