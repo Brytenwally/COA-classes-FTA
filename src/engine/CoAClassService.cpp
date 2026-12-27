@@ -3624,6 +3624,15 @@ bool SetAscensionTalentRank(Player* player, uint32 entryId, uint32 rank)
     return true;
 }
 
+void CommitAscensionTalents(Player* player)
+{
+    if (!player || !IsAscensionCustomClass(player))
+        return;
+    AscensionClassService& service = AscensionClassService::Instance();
+    service.SaveSlot(player);
+    service.SendCharacterAdvancementKnownEntries(player);
+}
+
 bool IsAscensionCustomClassId(uint8 classId)
 {
     return classId >= CLASS_BARBARIAN && classId <= CLASS_SPIRIT_MAGE;

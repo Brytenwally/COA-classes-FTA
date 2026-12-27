@@ -40,6 +40,9 @@ std::vector<AscensionCoATalentState::KnownEntry> GetAscensionKnownTalentEntries(
 
 bool SetAscensionTalentRank(Player* player, uint32 entryId, uint32 rank);
 
+// After SetAscensionTalentRank on a player's own character: stores the build, and shows it in the talent window.
+void CommitAscensionTalents(Player* player);
+
 uint32 SynchronizeAscensionTalentReplacements(Player* player);
 
 bool IsAscensionCustomClassId(uint8 classId);
