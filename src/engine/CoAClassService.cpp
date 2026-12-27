@@ -16,6 +16,7 @@
 #include "AscensionStarcaller.h"
 #include "AscensionCoATalentState.h"
 #include "AscensionCustomClassData.h"
+#include "AscensionDungeonRoles.h"
 #include "AscensionSpecialization.h"
 #include "AscensionSpellProgressionData.h"
 #include "AscensionStarterData.h"
@@ -3671,7 +3672,8 @@ namespace
 {
 // Client requests, sent by the talent window as addon whispers to the player
 // themselves: "COA1\t<op>[\t...]". Ops: q (send the state), r (unlearn the
-// talents), i\t<guid> (inspect), u\t<part>\t<parts>\t<hex> (the known-entries
+// talents), i\t<guid> (inspect), l\t<roles> (the chosen Dungeon Finder
+// roles, lfg::LfgRoles), u\t<part>\t<parts>\t<hex> (the known-entries
 // upload of CoA's CMSG_CHARACTER_ADVANCEMENT_KNOWN_ENTRIES).
 class CoATalentRequests
 {
@@ -3714,6 +3716,14 @@ public:
             if (Optional<uint64> const raw = Acore::StringTo<uint64>(fields[1], 16))
                 service.SendInspectResult(player, ObjectGuid(*raw));
         }
+        else if (fields[0] == "l" && fields.size() == 2)
+        {
+            if (Optional<uint32> const roles = Acore::StringTo<uint32>(fields[1]); roles && *roles <= 0x0F)
+            {
+                std::lock_guard<std::mutex> lock(_lock);
+                _lfgRoles[player->GetGUID().GetCounter()] = uint8(*roles);
+            }
+        }
         else if (fields[0] == "u" && fields.size() == 4)
             AddUploadPart(player, fields[1], fields[2], fields[3]);
         return true;
@@ -3723,6 +3733,14 @@ public:
     {
         std::lock_guard<std::mutex> lock(_lock);
         _uploads.erase(player->GetGUID().GetCounter());
+        _lfgRoles.erase(player->GetGUID().GetCounter());
+    }
+
+    uint8 LfgRoles(Player const* player)
+    {
+        std::lock_guard<std::mutex> lock(_lock);
+        auto const itr = _lfgRoles.find(player->GetGUID().GetCounter());
+        return itr != _lfgRoles.end() ? itr->second : 0;
     }
 
 private:
@@ -3774,6 +3792,7 @@ private:
 
     std::mutex _lock;
     std::unordered_map<uint32, Upload> _uploads;
+    std::unordered_map<uint32, uint8> _lfgRoles;
 };
 
 class CoAClassServiceWorldScript : public WorldScript
@@ -4027,6 +4046,11 @@ class spell_ascension_specialization_slot : public SpellScript
             SPELL_EFFECT_TALENT_SPEC_SELECT);
     }
 };
+}
+
+uint8 AscensionDungeonRoles::Chosen(Player const* player)
+{
+    return CoATalentRequests::Instance().LfgRoles(player);
 }
 
 void AddCoAClassService()

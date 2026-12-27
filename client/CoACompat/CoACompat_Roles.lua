@@ -39,34 +39,105 @@ function GetAvailableRoles(...)
     return stockAvailableRoles(...)
 end
 
--- After a change of specialization: the role buttons, and the ticked roles the new one can't play.
-local function Refresh()
-    local spec = CA.GetActiveChrSpec()
-    if not spec or not IsCoAClass() then
-        return
+-- The roles the player chose. The client keeps the choice itself, but drops what it thinks the class can't be; for a
+-- class it doesn't know that is arbitrary (a Felsworn may only be a tank, a Sun Cleric only damage). So the choice is
+-- kept here, and the client gets any role it takes: it only has to queue with one. The server turns a role the
+-- specialization can't play into those it can, and knows the real choice from the message "l" (servers since 2026-12-27).
+local chosen
+local LEADER_BIT, TANK_BIT, HEALER_BIT, DAMAGE_BIT = 1, 2, 4, 8
+local stockGetRoles, stockSetRoles = GetLFGRoles, SetLFGRoles
+
+local function Choice()
+    if chosen then
+        return chosen
     end
-    if LFG_UpdateAvailableRoles then
-        LFG_UpdateAvailableRoles()
+    local canTank, canHeal, canDamage = Compat.RolesOfSpec(CA.GetActiveChrSpec())
+    local leader, tank, healer, damage = stockGetRoles()
+    local choice = { leader = leader, tank = tank and canTank, healer = healer and canHeal, damage = damage and canDamage }
+    if not (choice.tank or choice.healer or choice.damage) then
+        choice.tank, choice.healer, choice.damage = canTank, canHeal, canDamage
     end
-    if not GetLFGMode or GetLFGMode() then
-        return -- queued or in a dungeon: the roles stay
+    return choice
+end
+
+local function ClientHasRole()
+    local _, tank, healer, damage = stockGetRoles()
+    return tank or healer or damage
+end
+
+local function Push()
+    local leader = chosen.leader
+    local bits = (leader and LEADER_BIT or 0) + (chosen.tank and TANK_BIT or 0) + (chosen.healer and HEALER_BIT or 0)
+        + (chosen.damage and DAMAGE_BIT or 0)
+    stockSetRoles(leader, chosen.tank, chosen.healer, chosen.damage)
+    if chosen.tank or chosen.healer or chosen.damage then
+        if not ClientHasRole() then
+            stockSetRoles(leader, true, true, true)
+        end
+        if not ClientHasRole() then
+            SetCVar("lfgSelectedRoles", tostring(bits))
+        end
     end
-    local canTank, canHeal, canDamage = Compat.RolesOfSpec(spec)
-    local leader, tank, healer, damage = GetLFGRoles()
-    local newTank, newHealer, newDamage = tank and canTank, healer and canHeal, damage and canDamage
-    if not (newTank or newHealer or newDamage) then
-        newTank, newHealer, newDamage = canTank, canHeal, canDamage
-    end
-    if (not newTank) ~= (not tank) or (not newHealer) ~= (not healer) or (not newDamage) ~= (not damage) then
-        SetLFGRoles(leader, newTank, newHealer, newDamage)
+    if chosen.sent ~= bits then
+        chosen.sent = bits
+        Compat.Send("l\t" .. bits)
     end
     if LFG_UpdateRoleCheckboxes then
         LFG_UpdateRoleCheckboxes()
     end
 end
+
+function GetLFGRoles(...)
+    if not IsCoAClass() then
+        return stockGetRoles(...)
+    end
+    local choice = Choice()
+    return choice.leader and true or false, choice.tank and true or false, choice.healer and true or false,
+        choice.damage and true or false
+end
+
+function SetLFGRoles(leader, tank, healer, damage, ...)
+    if not IsCoAClass() then
+        return stockSetRoles(leader, tank, healer, damage, ...)
+    end
+    local canTank, canHeal, canDamage = Compat.RolesOfSpec(CA.GetActiveChrSpec())
+    chosen = { leader = leader, tank = tank and canTank, healer = healer and canHeal, damage = damage and canDamage,
+        sent = chosen and chosen.sent }
+    Push()
+end
+
+-- After a change of specialization, and when the window opens: the role buttons, and the ticked roles. Those the
+-- specialization can't play go; with none left, all it can play are ticked.
+local function Refresh()
+    if not CA.GetActiveChrSpec() or not IsCoAClass() then
+        return
+    end
+    if GetLFGMode and GetLFGMode() then
+        if LFG_UpdateRolesChangeable then
+            LFG_UpdateRolesChangeable()
+        end
+        return -- queued or in a dungeon: the roles stay
+    end
+    if LFG_UpdateAvailableRoles then
+        LFG_UpdateAvailableRoles()
+    end
+    local canTank, canHeal, canDamage = Compat.RolesOfSpec(CA.GetActiveChrSpec())
+    local choice = Choice()
+    local tank, healer, damage = choice.tank and canTank, choice.healer and canHeal, choice.damage and canDamage
+    if not (tank or healer or damage) then
+        tank, healer, damage = canTank, canHeal, canDamage
+    end
+    SetLFGRoles(choice.leader, tank, healer, damage)
+end
 Compat.RefreshDungeonRoles = Refresh
 
 local watcher = CreateFrame("Frame")
+watcher:RegisterEvent("PLAYER_LOGIN")
 watcher:RegisterEvent("ASCENSION_KNOWN_ENTRIES_UPDATED")
 watcher:RegisterEvent("ASCENSION_CA_SPECIALIZATION_ACTIVE_ID_CHANGED")
-watcher:SetScript("OnEvent", Refresh)
+watcher:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_LOGIN" and LFDParentFrame then
+        LFDParentFrame:HookScript("OnShow", Refresh)
+    end
+    Refresh()
+end)

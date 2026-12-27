@@ -3,17 +3,27 @@
 
 local root = (arg and arg[0] or ""):match("^(.*)/tests/[^/]*$") or "client/CoACompat"
 
-local spec, class, mode, handler, updated = nil, 28, nil, nil, 0
-local roles = { true, true, true, true }
-CoACompat = {}
+local spec, class, mode, handler, updated, sent, shown = nil, 28, nil, nil, 0, nil, nil
+-- The client: keeps only the roles it accepts for the class.
+local accepts = { true, true, true, true }
+local client = { true, true, true, true }
+local cvar
+CoACompat = { Send = function(message) sent = message end }
 C_CharacterAdvancement = { GetActiveChrSpec = function() return spec end }
 function UnitClass() return "x", "X", class end
 function GetAvailableRoles() return "stock" end
 function GetLFGMode() return mode end
-function GetLFGRoles() return unpack(roles, 1, 4) end
-function SetLFGRoles(...) roles = { ... } end
+function GetLFGRoles() return unpack(client, 1, 4) end
+function SetLFGRoles(...)
+    local want = { ... }
+    for index = 1, 4 do
+        client[index] = want[index] and accepts[index] or false
+    end
+end
+function SetCVar(name, value) cvar = name .. "=" .. value end
 function LFG_UpdateAvailableRoles() updated = updated + 1 end
-function LFG_UpdateRoleCheckboxes() end
+function LFG_UpdateRoleCheckboxes() shown = { GetLFGRoles() } end
+LFDParentFrame = { HookScript = function(self, name, f) self[name] = f end }
 function CreateFrame()
     return { RegisterEvent = function() end, SetScript = function(_, _, f) handler = f end }
 end
@@ -27,13 +37,25 @@ local function Is(want, ...)
     end
     assert(got == want, got .. ", want " .. want)
 end
+local function Chosen(want)
+    Is(want, select(2, GetLFGRoles()))
+end
+local function Client(want)
+    Is(want, select(2, unpack(client, 1, 4)))
+end
 
 class = 1
 assert(GetAvailableRoles() == "stock")
+SetLFGRoles(nil, true, nil, nil)
+Chosen("T--")
+assert(sent == nil and not client[1]) -- a stock class goes past the layer
+client = { true, true, true, true }
+
 class = 28
 Is("--D", GetAvailableRoles()) -- no specialization yet
-handler()
-assert(updated == 0 and roles[2] and roles[3]) -- nothing touched before the server sent the talents
+handler(nil, "PLAYER_LOGIN")
+assert(updated == 0 and client[2] and client[3]) -- nothing touched before the server sent the talents
+assert(LFDParentFrame.OnShow)
 
 local expected = { [21] = "T--", [98] = "-H-", [25] = "-HD", [58] = "-HD", [3] = "--D", [13] = "--D", [20] = "--D",
     [29] = "--D", [33] = "--D", [2] = "--D" }
@@ -44,15 +66,56 @@ end
 
 spec = 20
 handler()
-Is("--D", select(2, unpack(roles, 1, 4)))
-assert(roles[1] and updated == 1)
+Chosen("--D")
+Client("--D")
+assert(GetLFGRoles() and updated == 1 and sent == "l\t9" and shown[4])
 spec = 98
 handler()
-Is("-H-", select(2, unpack(roles, 1, 4)))
+Chosen("-H-")
+Client("-H-")
 spec = 58 -- keeps the healer role it had
 handler()
-Is("-H-", select(2, unpack(roles, 1, 4)))
+Chosen("-H-")
 spec, mode = 21, "queued"
 handler()
-Is("-H-", select(2, unpack(roles, 1, 4)))
+Chosen("-H-")
+mode = nil
+
+-- A Felsworn: the client takes only the tank role. Slayer damage, then the tank specialization.
+class, accepts = 14, { false, true, false, false }
+spec = 7
+handler()
+Chosen("--D")
+Client("T--") -- something to queue with; the server makes it damage
+SetLFGRoles(1, nil, nil, nil) -- the player takes the tick away
+Chosen("---")
+Client("---")
+assert(sent == "l\t1" and not shown[4])
+sent = nil
+SetLFGRoles(1, nil, nil, 1) -- and clicks it again
+Chosen("--D")
+Client("T--")
+assert(sent == "l\t9" and shown[4] and GetLFGRoles() == true)
+sent = nil
+SetLFGRoles(1, nil, nil, 1)
+assert(sent == nil) -- the same choice is not sent twice
+SetLFGRoles(1, nil, nil, nil)
+LFDParentFrame.OnShow() -- opening the window ticks it again
+Chosen("--D")
+spec = 9
+handler()
+Chosen("T--")
+Client("T--")
+
+-- A Sun Cleric: only damage.
+class, accepts, spec = 27, { false, false, false, true }, 98
+handler()
+Chosen("-H-")
+Client("--D")
+
+-- A class the client gives no role at all.
+accepts, spec, cvar = { false, false, false, false }, 48, nil
+handler()
+Chosen("T--")
+assert(cvar == "lfgSelectedRoles=3")
 print("CoACompat_Roles: all tests passed")

@@ -3,6 +3,8 @@
 
 #include "Define.h"
 
+class Player;
+
 // The Dungeon Finder roles of each specialization, as on CoA. Melee, ranged, caster and support specializations
 // all queue as damage; two supports, Fleshweaver and Grovekeeper, may queue as healer too. The client has the
 // same table in client/CoACompat/CoACompat_Roles.lua.
@@ -56,6 +58,9 @@ namespace AscensionDungeonRoles
         uint8 const kept = chosen & allowed;
         return uint8((chosen & ~Any) | (kept ? kept : allowed));
     }
+
+    // The roles the player chose in the Dungeon Finder window, as its client reported them; 0 when it did not.
+    uint8 Chosen(Player const* player);
 
     static_assert(Allowed(20, Damage | Healer | Tank | 1) == (Damage | 1)); // a damage support
     static_assert(Allowed(25, Healer) == Healer && Allowed(58, Tank) == (Healer | Damage));

@@ -133,11 +133,16 @@ public:
             ReconcileAscensionPrimalistWeapon(player);
     }
 
-    // A CoA class queues for the roles of its specialization. No role at all is a declined role check.
+    // A CoA class queues for the roles of its specialization. No role at all is a declined role check. The client
+    // drops the roles it thinks a CoA class can't play, so the choice its interface reported counts instead.
     void OnPlayerSelectLfgRoles(Player* player, uint8& roles) override
     {
         if (Enabled() && player && IsAscensionCustomClassId(player->getClass()) && (roles & AscensionDungeonRoles::Any))
+        {
+            if (uint8 const chosen = AscensionDungeonRoles::Chosen(player); chosen & AscensionDungeonRoles::Any)
+                roles = chosen;
             roles = AscensionDungeonRoles::Allowed(GetAscensionActiveSpecialization(player), roles);
+        }
     }
 
     // A CoA class counts as its legacy class for stats, skills and the gear it

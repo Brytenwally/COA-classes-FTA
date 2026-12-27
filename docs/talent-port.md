@@ -96,6 +96,7 @@ tabs. The bodies are CoA's packet bodies, hex-encoded.
 | client to server | `COA1 q`: send the state again | (CMSG_SET_ACTIVE_MOVER on CoA) |
 | client to server | `COA1 u part parts hex`: known-entries upload, 200 hex digits a part, up to 64 parts | CMSG_CHARACTER_ADVANCEMENT_KNOWN_ENTRIES |
 | client to server | `COA1 r`: unlearn all talents | CMSG_UNLEARN_TALENTS |
+| client to server | `COA1 l roles`: the Dungeon Finder roles the player chose (1 leader, 2 tank, 4 healer, 8 damage) | (CMSG_LFG_JOIN) |
 | client to server | `COA1 i guidhex`: inspect | (CoA's inspect request) |
 
 The state is sent on the first update in the world after login, and whenever the client sends `q`.

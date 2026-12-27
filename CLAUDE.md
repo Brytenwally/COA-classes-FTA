@@ -123,6 +123,9 @@ row order in a DBC does not matter to the server.
   healer too. Two copies of the table: `src/shared/AscensionDungeonRoles.h` (server, via `OnPlayerSelectLfgRoles`; bots too) and
   `client/CoACompat/CoACompat_Roles.lua` (`GetAvailableRoles`; the 3.3.5 client only knows stock classes). Change both. Spec
   roles: `CoATalentData.lua`'s MeleeDPS/RangedDPS/CasterDPS/Tank/Healer/Support flags; its `Role` number is unreliable.
+- The 3.3.5 client's own `SetLFGRoles` drops the roles it thinks a class can't play; for a CoA class that is arbitrary (seen
+  in game: Felsworn only tank, Sun Cleric only damage). `CoACompat_Roles.lua` keeps the choice itself, gives the client any role
+  it accepts, and sends the real one as `COA1 l`; the server's `Allowed()` turns a wrong role into the specialization's.
 
 ### CoA spells and the engine (audit of 2026-12-26)
 
