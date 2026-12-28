@@ -26,7 +26,7 @@ file is the toolbox for future sessions: the rules, the commands that work and w
 - In AzerothCore_FTA, stage only the paths you changed: `modules/mod-pocket-pals/**/*.tga`,
   `modules/mod-timewalking/client/*.tga` and `tools/DinkleLauncher/assets/from-the-ashes.ico` always show as
   modified (line-ending noise) and must not be committed.
-- After starting a CI build, always keep checking it until it finishes, for up to 3 hours. If it fails, fix the
+- After starting a CI build, always keep checking it until it finishes, for up to 4 hours. If it fails, fix the
   errors, push the fixes and start a new build without asking first, unless the user says otherwise. Then report
   what happened: the result, the errors and the fixes.
 - Keep this file up to date as a toolbox: after each successful step (a fix that works, an install, a new tool, a
@@ -101,7 +101,7 @@ row order in a DBC does not matter to the server.
 
 - Level-up learning: `CoAClasses.AutoProgression` (0 off, 1 CoA classes, 2 stock classes too). `SynchronizeProgression` runs at
   level up and login: built-in lists first, then `LearnFromClassTrainer`, everything the class trainer would sell.
-- Syntax-check a changed server file here before a 3 hour build: `clang++ -std=c++20 -fsyntax-only -w` with `-I` for every
+- Syntax-check a changed server file here before a build of up to 3 h 30: `clang++ -std=c++20 -fsyntax-only -w` with `-I` for every
   folder under the core's `src/common`, `src/server/{game,database,shared}`, `deps/fmt/include` and the module's `src`. ~1 min.
 
 - Client crash 0x728179 reading 0x24 (solved, confirmed in game 2026-12-26): the Cultist's Rift (806250) has aura type 354,
@@ -172,7 +172,8 @@ row order in a DBC does not matter to the server.
 | [AzerothCore_FTA](https://github.com/Brytenwally/AzerothCore_FTA) | FTA core: AzerothCore + NPCbots + Eluna + AIO + custom modules | main |
 | [mod-playerbots-FTA](https://github.com/Brytenwally/mod-playerbots-FTA) | the first playerbots port (stock classes); no longer in the builds | master |
 | [COA-classes-FTA](https://github.com/Brytenwally/COA-classes-FTA) | this module (`modules/mod-coa-classes`) | main |
-| [FTA-Build](https://github.com/Brytenwally/FTA-Build) | CI: builds core + both modules for Linux and Windows, releases | main |
+| [FTA-Build](https://github.com/Brytenwally/FTA-Build) | CI: builds the core and its modules for Windows, releases | main |
+| [mod-10-man-world](https://github.com/Brytenwally/mod-10-man-world) | raids of 10 in dungeons and battlegrounds; runs on the CoA core and on FTA | master |
 | [azerothcore-wotlk-coa](https://github.com/Brytenwally/azerothcore-wotlk-coa) | CoA source, READ-ONLY; class code in `src/server/coa/` | - |
 | [mod-playerbots-COAFTA](https://github.com/Brytenwally/mod-playerbots-COAFTA) | "SquidBots": playerbots for the CoA classes, adapted to FTA (`modules/mod-playerbots`); its CLAUDE.md lists what differs | coa |
 
@@ -310,7 +311,7 @@ Learned the hard way:
   Item tables, world SQL, patch-J/K/L/N/O, and from GitHub the playerbots SQL (`sql\playerbots`) and FTA-Build's two
   database scripts. Answers can come from `COA_BUILD`, `COA_DBC`, `COA_ITEMS`, `COA_WORLD_SQL`, `COA_PATCHES`,
   `COA_OUT`, `COA_VERSION`. It refuses the client's Spell.dbc (after `aurafix.py`) as server DBC.
-  Current inputs: `_merged7\dbc`, `_merged5\items_dbc`, `_merged5\world\coa_world_import.sql`, the FTA client's `Data`.
+  Current inputs: `_merged18\dbc`, `_merged5\items_dbc`, `_merged5\world\coa_world_import.sql`, the FTA client's `Data`.
 - `install.bat` (end user, batch + PowerShell in one file): asks for server and client folders, backs up to
   `<server>\CoA-classes-backup\<stamp>\` with `manifest.json`, dumps the world tables the SQL touches, applies the
   world SQL, then runs `apply-playerbots-sql.bat` with the server's own settings (`FTA_DB_*`, `FTA_SQL_DIR`). If the
@@ -327,7 +328,7 @@ Learned the hard way:
 - The package also carries the SquidBots addon (`client\Interface\AddOns\SquidBotsLite`, GPL, taken from the client;
   not in this repository); `install.bat` keeps a newer one. `clean-client.bat` takes everything the installer added out
   of a client only (for people with one client and two servers); it compares patches with `package.json` and asks about others.
-- [mod-10-man-world](https://github.com/Brytenwally/mod-10-man-world) is in the builds from 47 on, idle until
+- [mod-10-man-world](https://github.com/Brytenwally/mod-10-man-world) is in the builds from 48 on (47 failed), idle until
   `configs\modules\mod-10-man-world.conf(.dist)` exists. The build's package has the `.conf.dist`; `install.bat` copies
   it only when the user answers y to "Turn on 10 Man World? (y/N)" or the server has it already (it makes every
   open-world mob 4x as tough, for solo players too). When copying a build by hand, leave that file out. It needs no DBC change; see "DBCs" in its README. FTA-Build input: `tmw_ref`.
@@ -335,7 +336,9 @@ Learned the hard way:
 - Testing it: PowerShell 7 and MySQL 8 (`secure-file-priv=NULL`) or MariaDB in the container with a fake repack (install, install again, revert both: all
   files, tables and `updates` rows as before).
 - Releases exist since `build-20261221-22`; `make-package.bat` downloads the latest.
-- `build-20261223-29` is the first Windows release with SquidBots (~3 h 20 min build). It compiles and links; not tried in game yet.
+- Good builds: 46 (2026-12-27, core 59659e7, bots 2718b9c, this module 9bee0e3; talents survive a relog, ground markers,
+  Well of Eternity tactics) and 48 (2026-12-28, core e68342a, bots 7030ae0, this module 35138d8, 10 Man World 79ca90f; upstream's
+  fixes up to 2026-12-27, SquidBots 3.7.0). Build 48 compiles and links; nothing in it has been tried in game yet. The next `wincheck.py` starts from its commits.
   MSVC needs `target_link_libraries(modules PRIVATE mysql)` in SquidBots' cmake, or `mysql.h` is not found.
 
 Updating the shareable package after a build (`<work folder>\Installer\FTA-CoA-Classes-<date>`): replace the changed client
@@ -375,11 +378,10 @@ Work folder subfolders:
   `_claude_tools\installer\`: installer copies and `db-query.ps1 -Sql "..."` (read-only queries as the world
   DB user; it selects no database, so name it: `acore_world.table`, `acore_characters.table`).
   `_claude_tools\work\`: scratch scripts and logs.
-- `_merged7\`: the current merge (DBCs with grouped skill rows). Its patch-J was installed on
-  2026-12-22, its patch-O was replaced by the ones in `_merged8\client\` and then `_merged9\client\`; the server's DBCs differ from it only in row order. `_merged6\client\` has the previous patch-J and
-  patch-O. `_merged5\`: the world SQL that was imported and its backup in `world\`, patch-K/L/N, and the replaced
-  files in `backup_install\`. `_merged12\`: the DBCs with readable texts and the installed patch-J; `_merged13\client\` the
-  installed patch-O (2026-12-26); `_merged13\backup_install\` the client, server and database files from before. Older `_merged*` folders are history.
+- Where the installed files come from (compared by checksum, 2026-12-28): server `Spell.dbc` `_merged18\dbc`; client patch-J
+  `_merged18\client`, K `_merged\client`, L and N `_merged5\client`, O `_merged21\client`. The world SQL that was imported and
+  its backup are in `_merged5\world\`. The other `_merged*` folders are history. Server releases: `_claude_tools\release-<build>\`.
+- `D:\clean FTA`: the second server, for testing the installer; both servers have build 46.
 - `_claude_tools\release-20261223\`: the unpacked server release with SquidBots; `staged\` holds its configs, ready to copy
   (the server's own playerbots database line, 50 bots, SQL updates left to the `.bat`).
 
@@ -437,13 +439,17 @@ Talent facts worth knowing (more in `docs/talent-port.md`):
 - Unlearning costs money above level 10 (`UnlearnPriceAt`), also when changing the specialization; signature talents
   and entries with flag 0x2000 are free. The window computes the same price and asks first.
 
-The patch-O of `_merged9` (installed 2026-12-23) is confirmed in game: links, tooltips, reset, price. The one in `_merged10` (micro button, choices, points after a level-up) is confirmed too. Open: in-game confirmation of the patch-O of `_merged11` (no glyph window) and the patch-J of `_merged12` (spell texts), both installed 2026-12-23; `worldimport.py` again for the
+The patch-O of `_merged9` (installed 2026-12-23) is confirmed in game: links, tooltips, reset, price. So are the later ones: micro button, choices, points after a level-up, no glyph window, spell texts, second power bar, Dungeon Finder roles and queueing. Open: `worldimport.py` again for the
 `spell_ascension_specialization_slot` rows (a database write: ask); about 20
 missing class scripts; class description strings; the Headhunter Spear texture; Naga (race 13) has no class
-left on the creation screen; SquidBots in game (built on FTA, not yet tried); NPCbots rotations for playerbots.
+left on the creation screen; NPCbots rotations for playerbots.
+
+To try in game after installing build 48: upstream's class fixes; talents after a relog; `talents autopick`; several alts at
+once; bots' gear within the autogear limits; arena teams at 70; bots below 10 accepting invitations; free class crafts;
+class balance; the Well of Eternity with bots; 10 Man World and the installer's question about it.
 
 Class resource displays (Insanity, Heat and Embers, Solar Power, the Necromancer's minion bar, ...) are in patch-O since
-`_merged13` (tested in the simulator, installed 2026-12-26, not yet seen in game). How they work:
+`_merged13` (confirmed in game 2026-12-26). How they work:
 
 - They are CoA's files (`Interface\FrameXML\Ascension_CoAResources\`, 16 classes; the one branch per class is in
   `ClassResources.lua`). They read the stacks of auras the server puts on the player
@@ -472,7 +478,7 @@ MariaDB in the container: old files, then new ones, then compare with a fresh da
   stops the server). `apply-playerbots-sql.bat` adds missing tables since FTA-Build 1dcfc57; the one in that release does not.
 
 The bot pool (`AiPlayerbot.BotPool.*`, 2026-12-26): permanent offline bots, even over the levels, logged in for dungeon and
-battleground queues. How it works: CLAUDE.md of mod-playerbots-COAFTA. Not yet tried in game.
+battleground queues. How it works: CLAUDE.md of mod-playerbots-COAFTA. In use since 2026-12-26.
 
 SquidBots uses this module's `AscensionCoATalentData.h`, `AscensionCoATalentState.h`, `AscensionSpecialization.h`,
 `AscensionSpellProgressionData.h`, `AscensionCustomClassData.h`, `AscensionTaughtAbilityData.h` and
