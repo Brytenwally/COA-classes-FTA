@@ -343,7 +343,11 @@ Learned the hard way:
 
 Updating the shareable package after a build (`<work folder>\Installer\FTA-CoA-Classes-<date>`): replace the changed client
 patch, `server\worldserver.exe`, `server\authserver.exe`, the two `.conf.dist` files and the SQL, then the checksums in
-`package.json` (the exes are not listed there on purpose). `pkgupd.py` and `pkgconf.py` in `_claude_tools\work` do it.
+`package.json` (the exes are not listed there on purpose). Simplest: copy the last package folder to a new date and run
+`pkg48.py` in `_claude_tools\work` on the copy (change its build, commits and folder names; without `--write` it only lists).
+Then rehearse the update in the container rig: install the last package, the new one over it, revert, and compare. An update
+over an older install keeps the user's settings and only appends the options `playerbots.conf` lacks (83 for build 48).
+Current package: `FTA-CoA-Classes-20261228` (build 48).
 
 ## CI (FTA-Build)
 
