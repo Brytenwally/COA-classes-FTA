@@ -25,6 +25,22 @@ Install
 4. Play with Wow-CoA.exe in the client folder. The original Wow.exe stays as it
    was, but it cannot show more than 10 classes.
 
+Optional: 10 Man World
+----------------------
+The installer asks whether to turn this on; just pressing Enter leaves it off.
+It lets a raid of up to 10 use the Dungeon Finder and queue for the Random
+Battleground, and makes the creatures in the open world and in dungeons much
+tougher, also for people who play alone or in a small group.
+- Its settings are in configs\modules\mod-10-man-world.conf. For the raid
+  features without the tougher creatures, set there
+  TenManWorld.CreatureModifiers.Enable = 0.
+- For the Random Battleground the raid leader clicks "Join Battle"; "Join as
+  Group" may say that the group is too large.
+- To turn it on later, copy mod-10-man-world.conf.dist from the package's
+  server\configs\modules folder to the server's configs\modules folder and
+  restart the server. To turn it off, delete it and the .conf from there.
+- If it is on already, installing again leaves it on, with your settings.
+
 What it changes
 ---------------
 - World database: the classes' rows (character creation, class trainers,
@@ -37,7 +53,7 @@ What it changes
   lacks are added at its end, between "# BEGIN CoA classes installer" and
   "# END CoA classes installer" lines, with their default values. A module
   .conf that does not exist yet (mod_coa_classes.conf, playerbots.conf) is made
-  from its .conf.dist.
+  from its .conf.dist. The 10 Man World files are only added if you want it.
 - Some options are changed in place, also when you had set them yourself:
   - worldserver.conf: NpcBot.Enable = 0 (NPCBots off, as playerbots take their
     role), MaxPlayerLevel = 70 (FTA's highest level) and Quests.IgnoreRaid = 1

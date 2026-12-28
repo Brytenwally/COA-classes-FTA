@@ -148,6 +148,7 @@ try {
     if ($later) {  # the .exe files will be newer than the release the rest comes from
         $fetch['configs\worldserver.conf.dist'] = "$Raw/AzerothCore_FTA/main/src/server/apps/worldserver/worldserver.conf.dist"
         $fetch['configs\modules\mod_coa_classes.conf.dist'] = "$Raw/COA-classes-FTA/main/conf/mod_coa_classes.conf.dist"
+        $fetch['configs\modules\mod-10-man-world.conf.dist'] = "$Raw/mod-10-man-world/master/conf/mod-10-man-world.conf.dist"
         $fetch['configs\modules\playerbots.conf.dist'] = "$Raw/mod-playerbots-COAFTA/$BotsBranch/conf/playerbots.conf.dist"
     }
     foreach ($rel in $fetch.Keys) { Invoke-WebRequest $fetch[$rel] -OutFile (Join-Path $server $rel) -UseBasicParsing -Headers $Agent }

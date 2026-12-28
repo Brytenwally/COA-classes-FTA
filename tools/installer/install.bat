@@ -85,6 +85,8 @@ $ConfValues += @(
     @('RandomBotAutoJoinWSBrackets', '6'), @('RandomBotAutoJoinABBrackets', '5'),
     @('RandomBotAutoJoinAVBrackets', '1'), @('RandomBotAutoJoinEYBrackets', '1')
 ) | ForEach-Object { @{ File = 'configs\modules\playerbots.conf'; Key = "AiPlayerbot.$($_[0])"; Value = $_[1] } }
+# 10 Man World is off as long as neither this file nor its .dist is on the server: only copied when wanted.
+$TenManConf = 'configs\modules\mod-10-man-world.conf'
 # Config files are read and written byte for byte, whatever their encoding.
 $Bytes = [Text.Encoding]::GetEncoding(28591)
 
@@ -467,6 +469,23 @@ function Install {
         if ((Read-Host 'Continue? (y/n)') -ne 'y') { return }
     }
 
+    $tenManDist = "$TenManConf.dist"
+    $tenMan = $false
+    $tenManHere = (Test-Path -LiteralPath (Join-Path $server $TenManConf)) -or (Test-Path -LiteralPath (Join-Path $server $tenManDist))
+    if (Test-Path -LiteralPath (Join-Path $Pkg "server\$tenManDist")) {
+        Say ''
+        if ($tenManHere) {
+            $tenMan = $true
+            Say '10 Man World is on this server already and stays, with your settings.'
+        } else {
+            Say 'Optional: 10 Man World, for playing the whole game as a raid of up to 10.' 'Cyan'
+            Say '  Raids can use the Dungeon Finder and queue for the Random Battleground.'
+            Say '  Creatures in the open world and in dungeons become much tougher (ordinary ones in the open' 'Yellow'
+            Say '  world: 4x the health, 3x the damage), also for people who play alone or in a small group.' 'Yellow'
+            $tenMan = (Read-Host 'Turn on 10 Man World? (y/N)').Trim() -match '^(y|yes)$'
+        }
+    }
+
     $db = Get-Db $server
     $dataDir = Get-DataDir $server
     $wowOk = (Get-Sha1 (Join-Path $client 'Wow.exe')) -eq $WowSha1
@@ -475,6 +494,7 @@ function Install {
     Say "DataDir:  $dataDir"
     Say "Client:   $client"
     Say "Database: $($db.Name) on $($db.Host):$($db.Port)"
+    Say "10 Man World: $(if ($tenMan) { 'on' } else { 'off' })"
     if (-not $wowOk) { Say 'Wow.exe is not the 3.3.5a (12340) build this patch knows: Wow-CoA.exe will not be made.' 'Yellow' }
     if ((Read-Host 'Install? (y/n)') -ne 'y') { return }
 
@@ -533,7 +553,8 @@ function Install {
 
     # 2. Server files and DBCs.
     $serverPkg = Join-Path $Pkg 'server'
-    $files = @(Get-ChildItem -LiteralPath $serverPkg -Recurse -File)
+    $files = @(Get-ChildItem -LiteralPath $serverPkg -Recurse -File |
+        Where-Object { $tenMan -or $_.Name -ne (Split-Path $tenManDist -Leaf) })
     Say "Copying $($files.Count) server files..."
     foreach ($f in $files) {
         $rel = $f.FullName.Substring($serverPkg.Length + 1)
@@ -618,6 +639,7 @@ function Install {
     Say '- NPCBots are off: playerbots take their role. To use NPCBots instead, set NpcBot.Enable = 1 in worldserver.conf.'
     Say '- The highest level is 70, as in FTA (MaxPlayerLevel in worldserver.conf).'
     Say '- Ordinary quests count in a raid group too (Quests.IgnoreRaid in worldserver.conf).'
+    if ($tenMan) { Say "- 10 Man World is on. Its settings, such as the creatures' health and damage: $TenManConf." }
     Say '- 75 random bots play at once, from a pool of 2000 that is built in the first hour or so of play.'
     Say '  Both are set in configs\modules\playerbots.conf: AiPlayerbot.MinRandomBots, MaxRandomBots and BotPool.Size.'
     Say '- To clean only the client, for a server without the CoA classes: clean-client.bat.'

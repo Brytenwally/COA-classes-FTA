@@ -305,8 +305,9 @@ Learned the hard way:
   not in this repository); `install.bat` keeps a newer one. `clean-client.bat` takes everything the installer added out
   of a client only (for people with one client and two servers); it compares patches with `package.json` and asks about others.
 - [mod-10-man-world](https://github.com/Brytenwally/mod-10-man-world) is in the builds from 47 on, idle until
-  `configs\modules\mod-10-man-world.conf(.dist)` exists (the package does not carry it: it makes every open-world mob
-  4x as tough, for solo players too). It needs no DBC change; see "DBCs" in its README. FTA-Build input: `tmw_ref`.
+  `configs\modules\mod-10-man-world.conf(.dist)` exists. The build's package has the `.conf.dist`; `install.bat` copies
+  it only when the user answers y to "Turn on 10 Man World? (y/N)" or the server has it already (it makes every
+  open-world mob 4x as tough, for solo players too). When copying a build by hand, leave that file out. It needs no DBC change; see "DBCs" in its README. FTA-Build input: `tmw_ref`.
 - FTA-Build builds on every push to its `main`: put `[skip ci]` in the commit message and dispatch the build by hand.
 - Testing it: PowerShell 7 and MySQL 8 (`secure-file-priv=NULL`) or MariaDB in the container with a fake repack (install, install again, revert both: all
   files, tables and `updates` rows as before).
