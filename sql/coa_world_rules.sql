@@ -1,4 +1,4 @@
--- Which class buffs stack with each other, and which trainer spells are gone, for the world database. Safe to run again.
+-- Which class buffs stack with each other, which trainer spells are gone, and class fixes, for the world database. Safe to run again.
 -- Brings the groups imported by tools/dbc-merge/worldimport.py up to CoA's rules of December 2026.
 -- Stack rule 5 (a weaker buff is refused, only effects of the same kind are compared) needs a worldserver that knows it;
 -- an older one reports those rows in the log and ignores them.
@@ -9,8 +9,7 @@ DELETE FROM `trainer_spell` WHERE `SpellId` IN (804790, 804791, 804792, 804793, 
 
 DELETE FROM `spell_group` WHERE `id` IN (
     2110001, 2110002, 2110003, 2110004, 2110005, 2110006, 2110012, 2113001, 2113002, 2113003, 2113004, 2113005, 2113006,
-    2113007, 2113008, 2113009, 2113010, 2113011, 2113012, 2113013, 2113014, 2113015
-);
+    2113007, 2113008, 2113009, 2113010, 2113011, 2113012, 2113013, 2113014, 2113015);
 
 INSERT INTO `spell_group` (`id`, `spell_id`) VALUES
 (2110001, 300857),
@@ -214,8 +213,7 @@ INSERT INTO `spell_group` (`id`, `spell_id`) VALUES
 
 DELETE FROM `spell_group_stack_rules` WHERE `group_id` IN (
     2110001, 2110002, 2110003, 2110004, 2110005, 2110006, 2110012, 2113001, 2113002, 2113003, 2113004, 2113005, 2113006,
-    2113007, 2113008, 2113009, 2113010, 2113011, 2113012, 2113013, 2113014, 2113015
-);
+    2113007, 2113008, 2113009, 2113010, 2113011, 2113012, 2113013, 2113014, 2113015);
 
 INSERT INTO `spell_group_stack_rules` (`group_id`, `stack_rule`, `description`) VALUES
 (2110001, 1, 'CoA class buffs: agility'),
@@ -242,8 +240,7 @@ INSERT INTO `spell_group_stack_rules` (`group_id`, `stack_rule`, `description`) 
 (2113015, 1, 'CoA class auras: crit:SPELL_AURA_MOD_CRIT_PCT');
 
 DELETE FROM `spell_group` WHERE `id` IN (
-    2106090, 2106091, 2106092, 2106093, 2106094, 2106095, 2106096, 2106097, 2106098, 2106099, 2106100
-);
+    2106090, 2106091, 2106092, 2106093, 2106094, 2106095, 2106096, 2106097, 2106098, 2106099, 2106100);
 
 INSERT INTO `spell_group` (`id`, `spell_id`) VALUES
 (2106090, 572173),
@@ -279,8 +276,7 @@ INSERT INTO `spell_group` (`id`, `spell_id`) VALUES
 (2106100, 561392);
 
 DELETE FROM `spell_group_stack_rules` WHERE `group_id` IN (
-    2106090, 2106091, 2106092, 2106093, 2106094, 2106095, 2106096, 2106097, 2106098, 2106099, 2106100
-);
+    2106090, 2106091, 2106092, 2106093, 2106094, 2106095, 2106096, 2106097, 2106098, 2106099, 2106100);
 
 INSERT INTO `spell_group_stack_rules` (`group_id`, `stack_rule`, `description`) VALUES
 (2106090, 4, 'Chill of the Tomb and Greater Chill of the Tomb: strongest stays'),
@@ -361,8 +357,7 @@ INSERT INTO `spell_group_stack_rules` (`group_id`, `stack_rule`, `description`) 
 
 DELETE FROM `spell_group_stack_rules` WHERE `group_id` IN (
     1039, 1040, 1041, 1042, 1043, 1044, 1116, 2110001, 2110002, 2110003, 2110004, 2110005, 2110006, 2110012, 2113001,
-    2113004, 2113005, 2113008, 2113009, 2113013, 2113014
-);
+    2113004, 2113005, 2113008, 2113009, 2113013, 2113014);
 
 INSERT INTO `spell_group_stack_rules` (`group_id`, `stack_rule`, `description`) VALUES
 (1039, 5, 'Local CoA: Knight\'s Edict and Greater Knight\'s Edict'),
@@ -432,5 +427,167 @@ INSERT INTO `spell_group` (`id`, `spell_id`) VALUES
 (1210, -2110750),
 (103955, -2110751),
 (103955, -2110752);
+
+-- Class fixes that CoA made after the import's source (upstream azerothcore-wotlk-coa of 2026-12-27), with this
+-- project's spell numbers. The script names need a worldserver of the same age or newer.
+
+-- Bloodmage: Blood Shards
+DELETE FROM `spell_script_names` WHERE `spell_id` = 804849 AND `ScriptName` = 'aura_ascension_bloodmage_blood_shards';
+INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
+(804849, 'aura_ascension_bloodmage_blood_shards');
+DELETE FROM `spell_proc` WHERE `SpellId` = 804849;
+INSERT INTO `spell_proc` (`SpellId`, `SchoolMask`, `SpellFamilyName`, `SpellFamilyMask0`, `SpellFamilyMask1`, `SpellFamilyMask2`, `ProcFlags`, `SpellTypeMask`, `SpellPhaseMask`, `HitMask`, `AttributesMask`, `DisableEffectsMask`, `ProcsPerMinute`, `Chance`, `Cooldown`, `Charges`) VALUES
+(804849, 32, 0, 0, 0, 0, 262144, 1, 2, 3, 0, 0, 0, 100, 0, 0);
+
+-- Venomancer: Mending Mist picks its own targets
+DELETE FROM `spell_script_names` WHERE `ScriptName` = 'spell_ascension_venomancer_mending_mist_targets';
+INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
+(800899, 'spell_ascension_venomancer_mending_mist_targets'),
+(502951, 'spell_ascension_venomancer_mending_mist_targets'),
+(502952, 'spell_ascension_venomancer_mending_mist_targets'),
+(502953, 'spell_ascension_venomancer_mending_mist_targets'),
+(502954, 'spell_ascension_venomancer_mending_mist_targets'),
+(502955, 'spell_ascension_venomancer_mending_mist_targets'),
+(502956, 'spell_ascension_venomancer_mending_mist_targets'),
+(502957, 'spell_ascension_venomancer_mending_mist_targets');
+
+-- Witch Doctor: Shadowhunting
+DELETE FROM `spell_proc` WHERE `SpellId` = 807450;
+INSERT INTO `spell_proc` (`SpellId`, `SchoolMask`, `SpellFamilyName`, `SpellFamilyMask0`, `SpellFamilyMask1`, `SpellFamilyMask2`, `ProcFlags`, `SpellTypeMask`, `SpellPhaseMask`, `HitMask`, `AttributesMask`, `DisableEffectsMask`, `ProcsPerMinute`, `Chance`, `Cooldown`, `Charges`) VALUES
+(807450, 0, 0, 0, 0, 0, 327680, 1, 2, 3, 2, 0, 0, 0, 3000, 0);
+DELETE FROM `spell_script_names` WHERE `spell_id` = 504582 AND `ScriptName` = 'spell_ascension_witch_doctor_spirit_volley';
+INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
+(504582, 'spell_ascension_witch_doctor_spirit_volley');
+
+-- Primalist: Grovekeeper; Boulder Dash scales with attack power
+UPDATE `spell_proc` SET `Cooldown` = 250 WHERE `SpellId` = 806536;
+UPDATE `spell_proc` SET `Cooldown` = 100 WHERE `SpellId` = 803973;
+DELETE FROM `spell_bonus_data` WHERE `entry` IN (692082, 520412);
+INSERT INTO `spell_bonus_data` (`entry`, `direct_bonus`, `dot_bonus`, `ap_bonus`, `ap_dot_bonus`, `comments`) VALUES
+(692082, 0, 0, 0.3, 0, 'Primalist: Boulder Dash - 0 SP, 0.30 AP'),
+(520412, 0, 0, 0, 0, 'Primalist: Earthquake - base damage only');
+DELETE FROM `spell_script_names`
+WHERE (`spell_id` IN (504824, 505208) AND `ScriptName` = 'aura_ascension_grove_guardian_pulse')
+   OR (`spell_id` = 692082 AND `ScriptName` = 'spell_ascension_boulder_dash_damage');
+INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
+(692082, 'spell_ascension_boulder_dash_damage'),
+(504824, 'aura_ascension_grove_guardian_pulse'),
+(505208, 'aura_ascension_grove_guardian_pulse');
+
+-- Venomancer: Cloud of Rot has a target cap
+DELETE FROM `spell_script_names` WHERE `spell_id` = 652702 AND `ScriptName` = 'aura_ascension_venomancer_target_cap';
+INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES (652702, 'aura_ascension_venomancer_target_cap');
+
+-- Class auras that raise healing taken: only the same effect excludes another
+DELETE FROM `spell_group_stack_rules` WHERE `group_id` = 2113011;
+INSERT INTO `spell_group_stack_rules` (`group_id`, `stack_rule`, `description`) VALUES
+(2113011, 3, 'CoA class auras: healing_taken_pct');
+
+-- Runemaster: the glyph of Unleashed Frost scales with spell power
+DELETE FROM `spell_bonus_data` WHERE `entry` = 520096;
+INSERT INTO `spell_bonus_data` (`entry`, `direct_bonus`, `dot_bonus`, `ap_bonus`, `ap_dot_bonus`, `comments`) VALUES
+(520096, 0.25, 0, 0, 0, 'Ascension Runemaster Unleashed Frost Glyph');
+
+-- Runemaster: an Etching keeps the amount it was cast with
+DELETE FROM `spell_script_names` WHERE `spell_id` IN (561236, 561242, 560295, 561243) AND `ScriptName` = 'spell_ascension_runemaster_etching_cast_amount';
+INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
+(561236, 'spell_ascension_runemaster_etching_cast_amount'),
+(561242, 'spell_ascension_runemaster_etching_cast_amount'),
+(560295, 'spell_ascension_runemaster_etching_cast_amount'),
+(561243, 'spell_ascension_runemaster_etching_cast_amount');
+
+-- Barbarian: Ale of The God-King also procs from melee spells, God-King's Might chains natively, the Honored Ancestor knows its spells
+DELETE FROM `spell_proc` WHERE `SpellId` IN (805780, 573064, 573224, 573225, 573077);
+INSERT INTO `spell_proc` (`SpellId`, `SchoolMask`, `SpellFamilyName`, `SpellFamilyMask0`, `SpellFamilyMask1`, `SpellFamilyMask2`, `ProcFlags`, `SpellTypeMask`, `SpellPhaseMask`, `HitMask`, `AttributesMask`, `DisableEffectsMask`, `ProcsPerMinute`, `Chance`, `Cooldown`, `Charges`) VALUES
+(805780, 0, 0, 0, 0, 0, 20, 1, 2, 9283, 2, 0, 0, 100, 250, 10),
+(573064, 0, 0, 0, 0, 0, 20, 1, 2, 9283, 2, 0, 0, 100, 250, 10),
+(573224, 0, 0, 0, 0, 0, 20, 1, 2, 9283, 2, 0, 0, 100, 250, 10),
+(573225, 0, 0, 0, 0, 0, 20, 1, 2, 9283, 2, 0, 0, 100, 250, 10),
+(573077, 0, 0, 0, 0, 0, 20, 1, 2, 9283, 2, 0, 0, 100, 250, 10);
+DELETE FROM `spell_script_names`
+WHERE `spell_id` = 805785 AND `ScriptName` = 'spell_ascension_barbarian_conversion';
+DELETE FROM `creature_template_spell` WHERE `CreatureID` = 51265;
+INSERT INTO `creature_template_spell` (`CreatureID`, `Index`, `Spell`) VALUES
+(51265, 0, 800478),
+(51265, 1, 800477),
+(51265, 2, 800476);
+
+-- Primalist: Earthquake and Seismic Tremor scale with Nature spell power, Totem Warrior and Savage Frenzy
+DELETE FROM `spell_bonus_data` WHERE `entry` IN (520412, 680442);
+INSERT INTO `spell_bonus_data` (`entry`, `direct_bonus`, `dot_bonus`, `ap_bonus`, `ap_dot_bonus`, `comments`) VALUES
+(520412, 0, 0.3, 0, 0, 'Primalist: Earthquake - 0.30 Nature SP, 0 AP'),
+(680442, 0.6, 0.55, 0, 0, 'Primalist: Seismic Tremor - direct 0.60 and periodic 0.55 Nature SP');
+DELETE FROM `spell_script_names`
+WHERE `spell_id` = 504240 AND `ScriptName` = 'spell_ascension_totem_warrior';
+DELETE FROM `spell_script_names`
+WHERE (`spell_id` = 806549 AND `ScriptName` IN ('spell_ascension_savage_frenzy', 'aura_ascension_son_of_ursoc'))
+   OR (`spell_id` = 807286 AND `ScriptName` = 'aura_ascension_son_of_ursoc');
+INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
+(806549, 'spell_ascension_savage_frenzy'),
+(807286, 'aura_ascension_son_of_ursoc');
+
+-- Ranger: Dragonhawk, Pecking, Falcon Rush and Wild Strike
+DELETE FROM `creature_template_addon` WHERE `entry` = 52393;
+INSERT INTO `creature_template_addon` (`entry`, `path_id`, `mount`, `bytes1`, `bytes2`, `emote`, `visibilityDistanceType`, `auras`) VALUES
+(52393, 0, 0, 0, 0, 0, 0, '681394 803504');
+DELETE FROM `spell_proc` WHERE `SpellId` = 803504;
+INSERT INTO `spell_proc` (`SpellId`, `SchoolMask`, `SpellFamilyName`, `SpellFamilyMask0`, `SpellFamilyMask1`, `SpellFamilyMask2`, `ProcFlags`, `SpellTypeMask`, `SpellPhaseMask`, `HitMask`, `AttributesMask`, `DisableEffectsMask`, `ProcsPerMinute`, `Chance`, `Cooldown`, `Charges`) VALUES
+(803504, 0, 0, 0, 0, 0, 20, 1, 2, 0, 2, 0, 0, 0, 0, 0);
+DELETE FROM `spell_bonus_data` WHERE `entry` IN (570749, 800295, 705895);
+INSERT INTO `spell_bonus_data` (`entry`, `direct_bonus`, `dot_bonus`, `ap_bonus`, `ap_dot_bonus`, `comments`) VALUES
+(570749, 0, 0, 0.28, 0, 'Ranger - Pecking'),
+(800295, 0, 0, 0.24, 0, 'Ranger - Falcon Rush'),
+(705895, 0, 0, 0.52, 0, 'Ranger - Dragonhawk Strike');
+DELETE FROM `spell_script_names` WHERE `spell_id` = 570737 AND `ScriptName` = 'aura_ascension_ranger_pecking';
+INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
+(570737, 'aura_ascension_ranger_pecking');
+DELETE FROM `spell_script_names`
+WHERE `spell_id` IN (800083, 692793, 692794, 692795, 692796, 692797, 692798, 692799, 692800, 692801, 692802, 692803)
+AND `ScriptName` = 'spell_ascension_ranger_wild_strike';
+INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
+(800083, 'spell_ascension_ranger_wild_strike'),
+(692793, 'spell_ascension_ranger_wild_strike'),
+(692794, 'spell_ascension_ranger_wild_strike'),
+(692795, 'spell_ascension_ranger_wild_strike'),
+(692796, 'spell_ascension_ranger_wild_strike'),
+(692797, 'spell_ascension_ranger_wild_strike'),
+(692798, 'spell_ascension_ranger_wild_strike'),
+(692799, 'spell_ascension_ranger_wild_strike'),
+(692800, 'spell_ascension_ranger_wild_strike'),
+(692801, 'spell_ascension_ranger_wild_strike'),
+(692802, 'spell_ascension_ranger_wild_strike'),
+(692803, 'spell_ascension_ranger_wild_strike');
+
+-- Runemaster: triggered hits proc the engravings, no cooldown on Arcane Engraving, Leyfrost counts Fracture
+UPDATE `spell_proc` SET `AttributesMask` = `AttributesMask` | 2 WHERE `SpellId` IN (653211, 653216, 653221, 653225, 653266, 653267);
+UPDATE `spell_proc` SET `Cooldown` = 0 WHERE `SpellId` = 653267;
+UPDATE `spell_proc` SET `SpellFamilyMask2` = `SpellFamilyMask2` | 67108864 WHERE `SpellId` = 712464;
+
+-- Necromancer: every Skeletal Rogue adds to one stack of Decaying Poison
+DELETE FROM `spell_custom_attr` WHERE `spell_id` = 805024;
+INSERT INTO `spell_custom_attr` (`spell_id`, `attributes`) VALUES
+(805024, 4194304);
+
+-- Stormbringer: Raging Storm ends with Thunder King
+DELETE FROM `spell_linked_spell` WHERE `spell_trigger` = -804591 AND `spell_effect` = -800014 AND `type` = 0;
+INSERT INTO `spell_linked_spell` (`spell_trigger`, `spell_effect`, `type`, `comment`) VALUES
+(-804591, -800014, 0, 'CoA Thunder King: remove Raging Storm when it ends');
+
+-- Stormbringer: Blessing of Lei Shen
+DELETE FROM `spell_script_names` WHERE `spell_id` = 561228 AND `ScriptName` = 'aura_ascension_blessing_of_lei_shen';
+INSERT INTO `spell_script_names` (`spell_id`, `ScriptName`) VALUES
+(561228, 'aura_ascension_blessing_of_lei_shen');
+DELETE FROM `spell_proc` WHERE `SpellId` = 561228;
+INSERT INTO `spell_proc` (`SpellId`, `SchoolMask`, `SpellFamilyName`, `SpellFamilyMask0`, `SpellFamilyMask1`,
+    `SpellFamilyMask2`, `ProcFlags`, `SpellTypeMask`, `SpellPhaseMask`, `HitMask`, `AttributesMask`,
+    `DisableEffectsMask`, `ProcsPerMinute`, `Chance`, `Cooldown`, `Charges`) VALUES
+(561228, 0, 22, 0, 65536, 0, 262144, 1, 2, 3, 0, 0, 0, 100, 0, 0);
+
+-- Chronomancer: Time Means Nothing and Time Loop
+DELETE FROM `spell_proc` WHERE `SpellId` = 572357;
+INSERT INTO `spell_proc` (`SpellId`, `SchoolMask`, `SpellFamilyName`, `SpellFamilyMask0`, `SpellFamilyMask1`,
+    `SpellFamilyMask2`, `ProcFlags`, `SpellTypeMask`, `SpellPhaseMask`, `HitMask`, `AttributesMask`,
+    `DisableEffectsMask`, `ProcsPerMinute`, `Chance`, `Cooldown`, `Charges`) VALUES
+(572357, 0, 28, 0, 4096, 33554432, 65536, 1, 2, 0, 2, 0, 0, 100, 0, 0);
 
 COMMIT;

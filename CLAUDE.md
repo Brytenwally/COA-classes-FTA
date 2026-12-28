@@ -179,6 +179,29 @@ row order in a DBC does not matter to the server.
 FTA-Build and COA-classes-FTA are public. In a cloud session the module is checked out next to the core and
 symlinked as `<core>/modules/mod-coa-classes`; compile single objects with ninja to check changes.
 
+## Merging upstream
+
+Last merged: `Conquest-of-AzerothCore/azerothcore-wotlk-coa` at 48e4e471 (2026-12-27), 2026-12-28; before that 3cfe3673.
+Our copy of that repository is read-only: fetch upstream's `main` into it as `up/main`, never push.
+
+1. `python3 tools/upstream-merge/merge.py <checkout> <last merged> up/main apply`: a three-way merge with the spell numbers
+   translated. **Without the translation it is wrong without a conflict**: 2,659 CoA spells have another number here.
+   Then grep the added lines for numbers of `docs/spell-id-remap.tsv` with any suffix (`500154u` was missed once).
+2. What the new code includes and FTA lacks gets a small stand-in in `src/shared/` (`AscensionPvEInstance.h`,
+   `AscensionBattlegroundCombat.h`). Left out: PvE/PvP item power, health shown at the player's level, Lua sent to the
+   client by the server (Runemaster's Ancient Teachings tooltips), scripted private instances.
+3. `git diff <old> up/main -- src/server/game` holds the class parts of the core (Unit, SpellInfo, Spell, Player,
+   SpellAuraEffects): port them to AzerothCore_FTA by hand, numbers translated. About two thirds of upstream is dungeons,
+   quests and world content FTA doesn't have. A class fix often moves work between script and core: port both or neither.
+4. Class rows of `data/sql/updates/pending_db_world` go to the end of `sql/coa_world_rules.sql`, numbers translated,
+   without the `coa_client_*` tables (those are texts and spellbook rows for CoA's client; here they would be a DBC patch).
+   Not taken in December: the spellbook tab of Timeblender (572378), Skulltaker's missing next rank (800168, 803899,
+   803900), new texts of Godslayer, Spirit Bombardment and Serpent Wards.
+5. Check that every newly used spell exists in the merged `Spell.dbc`, compile what changed and what includes a changed
+   header, run `wincheck.py`.
+
+The bots merge separately: see "Merging upstream" in mod-playerbots-COAFTA's CLAUDE.md.
+
 ## Class IDs
 
 The core enum keeps CoA's internal names; the titles players see differ:

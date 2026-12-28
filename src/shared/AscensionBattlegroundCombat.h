@@ -13,6 +13,16 @@
 
 namespace AscensionBattlegroundCombat
 {
+    // On CoA this marks which spell the stat readers scale for.
+    class StatTermScope
+    {
+    public:
+        StatTermScope(Unit const* /*caster*/, Unit const* /*originalCaster*/, Unit const* /*target*/,
+            SpellInfo const* /*spell*/, uint8 /*effIndex*/) { }
+        StatTermScope(StatTermScope const&) = delete;
+        StatTermScope& operator=(StatTermScope const&) = delete;
+    };
+
     class StatTermReader
     {
     public:

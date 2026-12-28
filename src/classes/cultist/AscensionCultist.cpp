@@ -299,7 +299,7 @@ void Refresh(Player* player)
     SetHelper(player, 692114, player->IsAlive() && (stacks || player->HasSpell(Insanity)));
     for (auto [root, replacement, active] : {std::tuple(804670u, 804711u, player->HasAura(706182)),
              std::tuple(800416u, 504719u, player->HasAura(255070)),
-             std::tuple(500110u, 680576u, player->HasAura(681794)),
+             std::tuple(691597u, 680576u, player->HasAura(681794)),
              std::tuple(524876u, 255282u, player->HasAura(255281))})
     {
         active = active && player->IsAlive() && player->HasSpell(Highest(player, root));

@@ -39,6 +39,8 @@ int32 ModifiedDuration(Player* player, uint32 id)
     player->ApplySpellMod(id, SPELLMOD_DURATION, duration);
     return std::max(0, duration);
 }
+// CoA raises this by the player's PvE and PvP power, which FTA does not have.
+uint32 ScaleFlatHealPower(Player const* /*player*/, uint32 amount) { return amount; }
 std::vector<TempSummon*> PresenceTentacles(Player* player)
 {
     std::vector<TempSummon*> tentacles;
@@ -228,7 +230,8 @@ class aura_ascension_cultist_event : public AuraScript
                         derived = uint32(std::max<long long>(0, std::llround(double(derived) *
                             double(AscensionBattlegroundCombat::UnscaledFactor(
                                 player, ally, sSpellMgr->GetSpellInfo(692130), true)))));
-                    Copy(player, ally, 692130, derived + uint32(std::max(0.0f, flat)));
+                    uint32 flatHeal = ScaleFlatHealPower(player, uint32(std::max(0.0f, flat)));
+                    Copy(player, ally, 692130, derived + flatHeal);
                     MarkVoidTouched(player, ally);
                 }
                 break;
