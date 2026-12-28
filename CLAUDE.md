@@ -354,6 +354,8 @@ Builds are Windows only for now (the user's choice): MSVC 2022, errors listed in
 `build-log-windows` artifact, then the release. Linux is off; `-f 'inputs[linux]=true'` still builds it.
 Windows artifact: `FTA-server-windows-x64.zip` (install tree at the root, `configs\*.conf.dist`,
 `configs\modules\*.conf.dist`, `source\` SQL, helper `.bat` files) and a separate `-pdb` zip.
+- `rc.exe` gets every module's include folders on its command line and fails above 32,000 characters, at the very end of
+  the build (MSB6003, build 47). FTA-Build's `scripts/windows-rc.ps1` shortens the list and compiles the resource first.
 
 ## The user's PC (Windows)
 
