@@ -67,6 +67,8 @@ $ConfValues = @(
     @{ File = 'configs\modules\playerbots.conf'; Key = 'Playerbots.Updates.EnableDatabases'; Value = '0' },
     # FTA's highest level is 70.
     @{ File = 'configs\worldserver.conf'; Key = 'MaxPlayerLevel'; Value = '70' },
+    # Ordinary quests also count in a raid group.
+    @{ File = 'configs\worldserver.conf'; Key = 'Quests.IgnoreRaid'; Value = '1' },
     @{ File = 'configs\modules\individualProgression.conf'; Key = 'IndividualProgression.BotAccountsMaxLevel'; Value = '70' }
 )
 # The random bots: how many play at once, the bot pool behind them, and the level 70 brackets.
@@ -615,6 +617,7 @@ function Install {
     Say '- The SquidBots addon gives orders to your bots; turn it on under AddOns on the character screen if it is off.'
     Say '- NPCBots are off: playerbots take their role. To use NPCBots instead, set NpcBot.Enable = 1 in worldserver.conf.'
     Say '- The highest level is 70, as in FTA (MaxPlayerLevel in worldserver.conf).'
+    Say '- Ordinary quests count in a raid group too (Quests.IgnoreRaid in worldserver.conf).'
     Say '- 75 random bots play at once, from a pool of 2000 that is built in the first hour or so of play.'
     Say '  Both are set in configs\modules\playerbots.conf: AiPlayerbot.MinRandomBots, MaxRandomBots and BotPool.Size.'
     Say '- To clean only the client, for a server without the CoA classes: clean-client.bat.'

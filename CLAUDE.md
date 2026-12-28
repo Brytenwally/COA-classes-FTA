@@ -293,7 +293,7 @@ Learned the hard way:
   world SQL, then runs `apply-playerbots-sql.bat` with the server's own settings (`FTA_DB_*`, `FTA_SQL_DIR`). If the
   MySQL user may not create `acore_playerbots` it walks the user through `fix-playerbots-db-access.bat`. It never
   replaces a `.conf`: missing options are appended between `# BEGIN/END CoA classes installer <stamp>` lines, then
-  the options in `$ConfValues` are set in place (NPCbots off, playerbots' SQL updater off, max level 70, the bot pool
+  the options in `$ConfValues` are set in place (NPCbots off, playerbots' SQL updater off, max level 70, quests in raids, the bot pool
   of 2000 with 75 online, the level 70 brackets; same values as the user's own server: keep both alike); a new
   `playerbots.conf` gets the server's MySQL login. Makes `Wow-CoA.exe` from the user's own `Wow.exe`, moves the
   Cache into the backup. Revert undoes all of it. Accounts, characters and the playerbots database are dumped before
@@ -304,6 +304,10 @@ Learned the hard way:
 - The package also carries the SquidBots addon (`client\Interface\AddOns\SquidBotsLite`, GPL, taken from the client;
   not in this repository); `install.bat` keeps a newer one. `clean-client.bat` takes everything the installer added out
   of a client only (for people with one client and two servers); it compares patches with `package.json` and asks about others.
+- [mod-10-man-world](https://github.com/Brytenwally/mod-10-man-world) is in the builds from 47 on, idle until
+  `configs\modules\mod-10-man-world.conf(.dist)` exists (the package does not carry it: it makes every open-world mob
+  4x as tough, for solo players too). It needs no DBC change; see "DBCs" in its README. FTA-Build input: `tmw_ref`.
+- FTA-Build builds on every push to its `main`: put `[skip ci]` in the commit message and dispatch the build by hand.
 - Testing it: PowerShell 7 and MySQL 8 (`secure-file-priv=NULL`) or MariaDB in the container with a fake repack (install, install again, revert both: all
   files, tables and `updates` rows as before).
 - Releases exist since `build-20261221-22`; `make-package.bat` downloads the latest.
