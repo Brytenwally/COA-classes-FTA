@@ -1,6 +1,6 @@
 # Memory and speed audit: CoA's core against the modified FTA core
 
-Status 2026-12-30: **step 3 (read-only audit) done, result below. Test branch `memory-test` and build 49 started; not measured yet.** Question (the owner's): did the port of playerbots' and CoA's hooks miss
+Status 2026-12-30: **step 3 (read-only audit) done, result below. Test branch `memory-test` and build 50 started; not measured yet.** Question (the owner's): did the port of playerbots' and CoA's hooks miss
 optimizations that azerothcore-wotlk-coa has? CoA's server and FTA with NPCbots are both remembered as lighter.
 
 ## What is known
@@ -97,7 +97,7 @@ The rest (spells, player storage, handlers, loot, scripts) was searched by keywo
 
 ## Test branch `memory-test` (2026-12-30, on the owner's order: not on `main` until tested)
 
-Core `77d31ad`, module `95bccf6`; classes and 10 Man World as in build 48, so 48 is the one to compare with. Build 49.
+Core `77d31ad`, module `95bccf6`; classes and 10 Man World as in build 48, so 48 is the one to compare with. Build 50 (49 never got a runner).
 
 - Rows 1 to 4 of the gain table. Mesh tiles: `MapCollisionData::LoadMMapTilesForPath` (open world maps only; dungeons and
   battlegrounds share a mesh between threads and still read it whole). Tables by ID: `SparseLookup`. Languages: `LoadLocales` in

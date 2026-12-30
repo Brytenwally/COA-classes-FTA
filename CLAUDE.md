@@ -13,7 +13,7 @@ file is the toolbox for future sessions: the rules, the commands that work and w
   (paused 2026-12-26; tools in `tools/fta-update/`).
 - Memory and speed against CoA's core: `docs/memory-audit.md`. Audit done 2026-12-30: the bots' travel tables load every grid
   (navigation meshes, 3.5 GB) at startup. Fix and crash fixes are on the test
-  branch `memory-test` of the core and the bots' module (build 49), to be merged or dropped after the owner's test.
+  branch `memory-test` of the core and the bots' module (build 50), to be merged or dropped after the owner's test.
 - azerothcore-wotlk-coa is read-only: read it as the source of the CoA classes, never push to it.
 - Core changes go into AzerothCore_FTA; class code goes here.
 - Never commit client files (MPQ, DBC, BLP, M2, ...), database dumps or other game data. Only code, scripts
