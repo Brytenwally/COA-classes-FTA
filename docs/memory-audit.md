@@ -1,6 +1,6 @@
 # Memory and speed audit: CoA's core against the modified FTA core
 
-Status 2026-12-30: **step 3 (read-only audit) done, result below; nothing changed in the code yet.** Question (the owner's): did the port of playerbots' and CoA's hooks miss
+Status 2026-12-30: **step 3 (read-only audit) done, result below. Test branch `memory-test` and build 49 started; not measured yet.** Question (the owner's): did the port of playerbots' and CoA's hooks miss
 optimizations that azerothcore-wotlk-coa has? CoA's server and FTA with NPCbots are both remembered as lighter.
 
 ## What is known
@@ -94,6 +94,20 @@ that brought upstream to 5,000 bots in under 9 GB).
 How far this went: maps, grids, movement, combat, creatures, sessions, database and logging were read difference by difference.
 The rest (spells, player storage, handlers, loot, scripts) was searched by keyword, so a small gain there can have been missed.
 `MOD_PLAYERBOTS` blocks outside those files and how often the module calls its hooks were not compared.
+
+## Test branch `memory-test` (2026-12-30, on the owner's order: not on `main` until tested)
+
+Core `77d31ad`, module `95bccf6`; classes and 10 Man World as in build 48, so 48 is the one to compare with. Build 49.
+
+- Rows 1 to 4 of the gain table. Mesh tiles: `MapCollisionData::LoadMMapTilesForPath` (open world maps only; dungeons and
+  battlegrounds share a mesh between threads and still read it whole). Tables by ID: `SparseLookup`. Languages: `LoadLocales` in
+  `worldserver.conf`, empty = all. Terrain and collision of the grids asked at startup (about 0.3 GB and more) still stay.
+- The rows marked crash, and the two on threads. **Not in it**: the database reconnect, the CPU rows, bots' paths, log file.
+- `Server.log` has a line `>> Memory after <step>` for each loading step: this is step 2 of the plan.
+- `GetItemTemplateStoreFast` is now a list of all items, not by ID. The creature template hook still gets a list by entry
+  (mod-dress-npc looks up in it).
+- To test: memory lines, bots and creatures walking and following over long ways and grid borders, flight, dungeons, dressed NPCs.
+- When good: merge both branches into `main` / `coa` and delete them. When bad: delete them, nothing else to undo.
 
 ## Plan
 
