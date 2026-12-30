@@ -590,4 +590,7 @@ INSERT INTO `spell_proc` (`SpellId`, `SchoolMask`, `SpellFamilyName`, `SpellFami
     `DisableEffectsMask`, `ProcsPerMinute`, `Chance`, `Cooldown`, `Charges`) VALUES
 (572357, 0, 28, 0, 4096, 33554432, 65536, 1, 2, 0, 2, 0, 0, 100, 0, 0);
 
+-- Primalist: Spirits of Life strike once in melee
+UPDATE `creature_template` SET `ScriptName` = 'npc_ascension_spirit_of_life' WHERE `entry` = 840002;
+
 COMMIT;
