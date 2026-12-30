@@ -1,6 +1,6 @@
 # Memory and speed audit: CoA's core against the modified FTA core
 
-Status 2026-12-30: **plan, nothing changed yet.** Question (the owner's): did the port of playerbots' and CoA's hooks miss
+Status 2026-12-30: **step 3 (read-only audit) done, result below; nothing changed in the code yet.** Question (the owner's): did the port of playerbots' and CoA's hooks miss
 optimizations that azerothcore-wotlk-coa has? CoA's server and FTA with NPCbots are both remembered as lighter.
 
 ## What is known
@@ -33,8 +33,67 @@ Bases for a three-way comparison: azerothcore `14027733` (CoA) and `e7cb2f87` (F
 | `IsHeadlessBot` shortcuts (Player, PlayerUpdates, Group) | `IsHeadless` exists, nothing in the core asks it there | to check |
 | `MOD_PLAYERBOTS` blocks (path generator, motion master, session, database pool) | none by that name | to check |
 
-None of these explains gigabytes. The memory is probably in data: DBCs, item templates (244,280), texts (583,570 locale rows), the
-bots' item, travel and text tables, or maps. That is a guess until step 2.
+None of these explains gigabytes; the cause found by step 3 does (next section).
+
+## Result of the audit (step 3)
+
+### The cause: the bots' travel tables load the whole world
+
+`TravelMgr::PrepareDestinationCache` (and the mission table after it) asks `Map::GetAreaId` for every creature spawn on
+`AiPlayerbot.RandomBotMaps` (0, 1, 530, 571). In both cores that call creates the grid of the point, and creating a grid loads
+its terrain, collision **and navigation mesh** (`MapGridManager::CreateGrid` -> `GridTerrainLoader::LoadTerrain`). Nothing
+unloads a grid again before the server stops. So each start reads nearly every tile of four continents, bots or no bots.
+
+| Files on disk (MB) | FTA | CoA's server |
+|---|---|---|
+| `mmaps` of maps 0 / 1 / 530 / 571 | 765 / 1047 / 783 / 938 = **3533** | 399 / 489 / 318 / 352 = **1558** |
+| `maps` of the same | 327 | 187 |
+
+- Fits the measurement: the module's part of the start takes 134 of 180 s (`Loaded playerbots config in 133926 ms`), and the
+  process grows by about 3.9 GB in it. 1,474 grids of the four maps hold a spawn (328 / 496 / 335 / 315).
+- Fits what the owner remembers: FTA with NPCbots never does this, and CoA's server does it with meshes less than half the size.
+- The code is upstream's, not a hook missed in the port. **Not proven yet**: no memory log per step exists; the other tables
+  of the module (items, texts) are inside the 3.9 GB too.
+- 20 minutes after the start the process was at 8.2 GB (9.1 at 10 minutes): no steady growth in that time. Says nothing about hours.
+
+### What to change, by gain
+
+| # | Change | Gain | Risk |
+|---|---|---|---|
+| 1 | Area lookups at startup without the navigation mesh, and grids that hold no objects let go when the tables are done | up to about 3.5 GB and most of the 134 s; part of it comes back where bots and players walk | medium: paths into a tile not loaded yet; load it at the first path search |
+| 2 | `_questTemplatesFast` is an array up to the highest quest ID, 25,012,002, for 9,516 quests; 7 IDs are above 1 million | 200 MB | low: keep the array for low IDs, the map for the rest |
+| 3 | The same for creature templates (highest 11,000,014) and items (8,147,137) | about 150 MB | low, but a very frequent lookup |
+| 4 | Translations: 8 languages of every text are kept (583,570 broadcast texts, about 342,700 item rows); load only chosen ones | some 100 MB (estimate) | low, needs an option |
+
+Without code: `AiPlayerbot.RandomBotMaps = 0,1,530` leaves Northrend out (about 1 GB, estimate). It is also the cheapest proof of the cause.
+
+### Other differences, all missing in FTA
+
+| CoA's core | Kind |
+|---|---|
+| `Unit::CleanupBeforeRemoveFromMap` ends pending events before auras; else a `SpellEvent` can run on freed spell modifiers | **crash** |
+| `Spell::UpdatePointers` looks up `m_weaponItem` again: a delayed spell can hit after the weapon is gone, bots change gear themselves | **crash, bots** |
+| `Item::CheckSoulboundTradeExpire` accepts an item without owner | **crash, bots** |
+| `CreatureGroup::MemberEvaded`, `DespawnFormation`, `RespawnFormation` work on a copy of the member list | **crash** |
+| `Map::HandleDelayedVisibility` takes each unit out before running it | crash |
+| `BoundingIntervalHierarchy` checks the size of its stack (upstream saw it overrun on some rays) | crash |
+| `Player::ProcessSpellQueue` takes a request out before running it | correctness |
+| `WorldState` and `MapUpdater`: a lock, and release order | threads |
+| Database: a connection lost inside a transaction runs it again, never half of it | data safety |
+| `Map::CreatureRelocation` and `Creature::Update`: zone, floor and water only when needed | CPU |
+| `Creature::GetScriptId` remembers its answer | CPU |
+| Headless bots skip `UpdateForQuestWorldObjects`, `GetAurasForTarget`, party packets; bots' achievements are not written to the database | CPU, bots |
+| `PathGenerator` for bots: 148 points instead of 74, deep water avoided, no lava | bots' movement |
+| Log file written at most every 250 ms; a missing option reported once | disk |
+
+`NAV_GROUND_STEEP` (bots keep off steep slopes) needs meshes made with CoA's extractor: not usable with FTA's `mmaps`.
+
+Present and fine: `CanSendObjectUpdatesToPlayer`, `RemoveAllFollowers` in `~Unit`, and the module's shared AI registries (the change
+that brought upstream to 5,000 bots in under 9 GB).
+
+How far this went: maps, grids, movement, combat, creatures, sessions, database and logging were read difference by difference.
+The rest (spells, player storage, handlers, loot, scripts) was searched by keyword, so a small gain there can have been missed.
+`MOD_PLAYERBOTS` blocks outside those files and how often the module calls its hooks were not compared.
 
 ## Plan
 
@@ -44,11 +103,11 @@ bots' item, travel and text tables, or maps. That is a guess until step 2.
    (grids kept loaded, preloading, threads): reading them needs the owner's permission.
 2. **Where the memory goes**: log the process's memory after each loading step of the world and of the bots module (off by
    default, a few lines in the core), one build. Gives a list of loaders by size.
-3. **Audit, read only**: every difference of `src/common`, `src/server/{shared,database,game}` between CoA and its base, sorted
+3. **Audit, read only** (done, see above): every difference of `src/common`, `src/server/{shared,database,game}` between CoA and its base, sorted
    into: needed by bots, memory, CPU, correctness, not relevant. Then the same for the bots' module against upstream: what FTA's
    versions of the hooks do more often or keep longer. Result: a table like the one above, with a size or cost for each row.
-4. **Port** in small groups, biggest measured gain first, each checked by the tests and measured against step 1. The three
-   "missing" rows above are ready for this. Bots' tables that no enabled option uses are loaded on demand or not at all.
+4. **Port** in small groups, biggest measured gain first, each checked by the tests and measured against step 1. Order: the travel tables, the
+   crash fixes, then CPU. Bots' tables that no enabled option uses are loaded on demand or not at all.
 5. **Leak check**: a sample every minute for some hours with bots logging in and out (the pool does that for queues).
    Memory that keeps rising with a constant number of bots is a leak; the steps of 2 then say in which part.
 

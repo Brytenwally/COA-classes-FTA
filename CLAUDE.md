@@ -11,7 +11,8 @@ file is the toolbox for future sessions: the rules, the commands that work and w
   One exception, approved by the owner: `fta-original` in AzerothCore_FTA holds only FTA's untouched source.
 - The big FTA update expected in January or February 2027: plan, state and commands are in `docs/fta-update.md`
   (paused 2026-12-26; tools in `tools/fta-update/`).
-- Memory and speed against CoA's core: findings and plan in `docs/memory-audit.md` (2026-12-30, not started).
+- Memory and speed against CoA's core: `docs/memory-audit.md`. Audit done 2026-12-30: the bots' travel tables load every grid
+  (navigation meshes, 3.5 GB) at startup; nothing ported yet.
 - azerothcore-wotlk-coa is read-only: read it as the source of the CoA classes, never push to it.
 - Core changes go into AzerothCore_FTA; class code goes here.
 - Never commit client files (MPQ, DBC, BLP, M2, ...), database dumps or other game data. Only code, scripts
