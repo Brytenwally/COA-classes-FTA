@@ -1,6 +1,6 @@
 # Memory and speed audit: CoA's core against the modified FTA core
 
-Status 2026-12-30: **step 3 (read-only audit) done, result below. Test branch `memory-test` and build 50 started; not measured yet.** Question (the owner's): did the port of playerbots' and CoA's hooks miss
+Status 2026-12-30: **step 3 (read-only audit) done, result below. Test branch `memory-test` and build 50 (built, release `build-20261230-50`); not measured yet.** Question (the owner's): did the port of playerbots' and CoA's hooks miss
 optimizations that azerothcore-wotlk-coa has? CoA's server and FTA with NPCbots are both remembered as lighter.
 
 ## What is known
