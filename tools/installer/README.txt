@@ -57,7 +57,9 @@ What it changes
 - Some options are changed in place, also when you had set them yourself:
   - worldserver.conf: NpcBot.Enable = 0 (NPCBots off, as playerbots take their
     role), MaxPlayerLevel = 70 (FTA's highest level) and Quests.IgnoreRaid = 1
-    (ordinary quests also count in a raid group).
+    (ordinary quests also count in a raid group) and
+    Battleground.PremadeGroupWaitForMatch = 5000 (a full group gets a match against
+    bots at once instead of waiting 30 minutes for a full group of the other side).
   - individualProgression.conf: IndividualProgression.BotAccountsMaxLevel = 70.
   - playerbots.conf: Playerbots.Updates.EnableDatabases = 0 (the installer has
     applied that SQL already), 75 random bots at once, the bot pool with 2000

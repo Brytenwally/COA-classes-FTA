@@ -275,6 +275,13 @@ for name, fta in pairs(CoACompat.FTAGlobals) do
         _G[name] = fta
     end
 end
+-- CoA's list has classes the client does not know (HERO: no name). Addons go through the list and look each
+-- name up: WeakAuras stops loading at the first one without.
+if CLASS_SORT_ORDER and LOCALIZED_CLASS_NAMES_MALE then
+    for i = #CLASS_SORT_ORDER, 1, -1 do
+        if not LOCALIZED_CLASS_NAMES_MALE[CLASS_SORT_ORDER[i]] then table.remove(CLASS_SORT_ORDER, i) end
+    end
+end
 """
 
 

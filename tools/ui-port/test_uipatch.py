@@ -143,6 +143,17 @@ class Globals(unittest.TestCase):
         out = subprocess.run(["lua5.1", "-"], input=lua, capture_output=True, text=True)
         self.assertEqual(out.stdout.split(), ["1,2,3", "1", "2", "fta", "5", "1", "coa"])
 
+    def test_classes_without_a_name_leave_the_list(self):
+        import subprocess
+        lua = ("CoACompat = {}\nCLASS_SORT_ORDER = {'WARRIOR', 'MAGE'}\n"
+               "LOCALIZED_CLASS_NAMES_MALE = {WARRIOR = 'Warrior', MAGE = 'Mage', TINKER = 'Tinker'}\n"
+               + uipatch.snapshot_lua(["CLASS_SORT_ORDER"])
+               + "CLASS_SORT_ORDER = {'HERO', 'WARRIOR', 'TINKER'}\n"
+               + uipatch.RESTORE_LUA
+               + "print(table.concat(CLASS_SORT_ORDER, ','))\n")
+        out = subprocess.run(["lua5.1", "-"], input=lua, capture_output=True, text=True)
+        self.assertEqual(out.stdout.strip(), "WARRIOR,MAGE,TINKER")
+
 
 class ArchiveOrder(unittest.TestCase):
     def test_locale_patches_in_client_order(self):

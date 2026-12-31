@@ -71,6 +71,8 @@ $ConfValues = @(
     @{ File = 'configs\worldserver.conf'; Key = 'MaxPlayerLevel'; Value = '70' },
     # Ordinary quests also count in a raid group.
     @{ File = 'configs\worldserver.conf'; Key = 'Quests.IgnoreRaid'; Value = '1' },
+    # A full group in the queue of one battleground waits for a full group of the other side, by default 30 minutes.
+    @{ File = 'configs\worldserver.conf'; Key = 'Battleground.PremadeGroupWaitForMatch'; Value = '5000' },
     @{ File = 'configs\modules\individualProgression.conf'; Key = 'IndividualProgression.BotAccountsMaxLevel'; Value = '70' }
 )
 # The random bots: how many play at once, the bot pool behind them, and the level 70 brackets.

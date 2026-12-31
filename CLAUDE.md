@@ -501,3 +501,13 @@ mod-individual-progression refuses teleports by character: dungeons of Outland (
 of Northrend 13. For dungeons it says nothing, and the Dungeon Finder does not check it, so part of a 10 Man World raid stays
 outside. It is not the player cap and no DBC. Stages are the rewarded quests 66001 to 66018. New characters raised with
 `.level` have none: target each, `.ip get`, then `.ip set 10`. `.ip setbot` skips alts (only RNDBOT accounts).
+
+### Queue and addon traps
+
+- A group of a battleground's minimum team size that queues for *that* battleground is a "premade": it waits
+  `Battleground.PremadeGroupWaitForMatch` (30 min) for a premade of the other side, which bots never form. `BG:WSG ... Player (10:0)`
+  in `Server.log` with plenty of bots and no game is that. Random Battleground is exempt. The installer sets 5000.
+- WeakAuras dies in `Types.lua` when `CLASS_SORT_ORDER` has a class without `LOCALIZED_CLASS_NAMES_MALE` (HERO came in with CoA's
+  files); it then throws `multiUnitUnits` errors for every aura. `Restore.lua` (patch-O) now takes such classes out.
+- Navigation tiles loaded so far on the map you stand on: `.mmap stats`. Watch the process's private memory, not the working set:
+  Windows pages the latter out when RAM is short.
