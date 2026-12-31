@@ -491,3 +491,10 @@ SquidBots uses this module's `AscensionCoATalentData.h`, `AscensionCoATalentStat
 `AscensionSpellProgressionData.h`, `AscensionCustomClassData.h`, `AscensionTaughtAbilityData.h` and
 `AscensionStarterData.h`: keep their names and functions when changing them. The spell remap does not touch creature
 entries, item ids or talent entry ids, so a number in a bot rule must be identified before it is mapped.
+
+### "TeleportTo refused" / alts left outside a dungeon
+
+mod-individual-progression refuses teleports by character: dungeons of Outland (instance_template.parent 530) need stage 8,
+of Northrend 13. For dungeons it says nothing, and the Dungeon Finder does not check it, so part of a 10 Man World raid stays
+outside. It is not the player cap and no DBC. Stages are the rewarded quests 66001 to 66018. New characters raised with
+`.level` have none: target each, `.ip get`, then `.ip set 10`. `.ip setbot` skips alts (only RNDBOT accounts).
