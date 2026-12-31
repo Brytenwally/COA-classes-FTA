@@ -323,7 +323,10 @@ Learned the hard way:
   the options in `$ConfValues` are set in place (NPCbots off, playerbots' SQL updater off, max level 70, quests in raids, the bot pool
   of 2000 with 75 online, the level 70 brackets; same values as the user's own server: keep both alike); a new
   `playerbots.conf` gets the server's MySQL login. Makes `Wow-CoA.exe` from the user's own `Wow.exe`, moves the
-  Cache into the backup. Revert undoes all of it. Accounts, characters and the playerbots database are dumped before
+  Cache into the backup. Revert undoes all of it: it lists every
+  backup of the server folder (old installers' too), undoes all installs back to the chosen one, newest first, refuses
+  points whose backup files are missing, follows a renamed server or moved client folder, and offers account copies that are
+  newer than the last install still there. Accounts, characters and the playerbots database are dumped before
   the install (manifest entry `players`); Revert asks whether to put the three back (always together: the bots' records
   name accounts and characters by number) and first copies today's state to `before-revert-<time>`. Installs before
   2026-12-27 have no such entry. Comparing a reverted server with a fresh one (2026-12-27): files the same; in the world

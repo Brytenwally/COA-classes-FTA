@@ -90,12 +90,19 @@ Everything it replaces is copied first to
 with manifest.json, the list of what was done. To undo, run install.bat again
 and choose 2 (Revert): files are put back, the files it added are deleted, the
 config blocks are removed and the database tables are restored from the dump.
-If you installed more than once, revert the newest install first.
+
+Revert lists every backup in that folder, also those of older versions of this
+installer, and asks which one to go back to. If you installed more than once,
+it undoes all installs back to the one you choose, newest first. An install
+whose backup files are missing is shown with [-]: it and older ones can't be
+chosen. Keep the whole CoA-classes-backup folder.
 
 Accounts and characters are backed up too, and Revert asks what to do with them:
-- y puts them back as they were before the install. Everything made or played
-  since then is gone, bots included. A copy of it is kept in the backup folder
-  (before-revert-<date_time>).
+- y puts them back as they were at that time. Everything made or played since
+  then is gone, bots included. A copy of it is kept in the backup folder
+  (before-revert-<date_time>), and Revert offers it as "only accounts and
+  characters" as long as it fits what is installed.
 - n leaves them as they are now. Characters of the new classes then stay in the
   database, but they don't work without the CoA classes.
-Installs made before 27 December 2026 have no such backup, so Revert won't ask.
+Installs made before 27 December 2026 saved no accounts and characters. Going
+back to before one of those, Revert offers the oldest copy it has.

@@ -42,6 +42,8 @@ exit /b %RC%
 #  The accounts and characters are copied first too. Revert asks whether to
 #  restore them, and the playerbots database with them; without that, all
 #  three stay as they are (a server without playerbots ignores the last).
+#  Installed more than once: Revert lists every backup, also those of older
+#  versions of this installer, and undoes all installs back to the chosen one.
 #
 #  The database password is read from worldserver.conf and only written to a
 #  temporary option file for mysql, which is deleted at once.
@@ -297,11 +299,12 @@ function Backup-Players($db, $dir) {
     return $list
 }
 
-function Restore-Players($db, $databases, $dir) {
+# The copy of how they are now goes to a new folder in $keep.
+function Restore-Players($db, $databases, $dir, $keep) {
     foreach ($d in $databases) {
         if ($d.dump -and -not (Test-Path -LiteralPath (Join-Path $dir $d.dump))) { Fail "$($d.dump) is missing in $dir. Accounts and characters were not changed." }
     }
-    $now = Join-Path $dir ('before-revert-' + (Get-Date -Format 'yyyyMMdd_HHmmss'))
+    $now = Join-Path $keep ('before-revert-' + (Get-Date -Format 'yyyyMMdd_HHmmss'))
     New-Item -ItemType Directory -Force $now | Out-Null
     Say "  copying today's accounts and characters to $now"
     Backup-Players $db $now | Out-Null
@@ -465,7 +468,7 @@ function Install {
         Where-Object { -not (Get-Content -LiteralPath $_.FullName -Raw | ConvertFrom-Json).reverted })
     if ($earlier) {
         Say "An earlier install was not reverted. Installing again makes a new backup of the current state;" 'Yellow'
-        Say "to go back to the original files later, revert the newest install first, then the older ones." 'Yellow'
+        Say "Revert can go back to before any of your installs later." 'Yellow'
         if ((Read-Host 'Continue? (y/n)') -ne 'y') { return }
     }
 
@@ -647,37 +650,186 @@ function Install {
 }
 
 # ======================================================================== revert
+# 20261228_142701 -> 2026-12-28 14:27
+function Format-Stamp($stamp) {
+    if ($stamp -match '^(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)') { return "$($Matches[1])-$($Matches[2])-$($Matches[3]) $($Matches[4]):$($Matches[5])" }
+    return $stamp
+}
+
+# Every install recorded in the server folder, by whichever version of this installer, newest first.
+function Get-Installs($server) {
+    $root = Join-Path $server $BackupDirName
+    $list = @()
+    foreach ($f in @(Get-ChildItem -LiteralPath $root -Filter manifest.json -Recurse -ErrorAction SilentlyContinue)) {
+        $m = $null
+        try { $m = Get-Content -LiteralPath $f.FullName -Raw | ConvertFrom-Json } catch { }
+        if (-not $m -or -not $m.stamp) {
+            $m = [pscustomobject]@{ stamp = $f.Directory.Name; package = '(manifest.json cannot be read)'; reverted = $false; entries = @(); bad = @('manifest.json') }
+        } else {
+            $m | Add-Member bad @(Get-MissingBackup $m $f.DirectoryName)
+        }
+        $m | Add-Member dir $f.DirectoryName
+        $list += $m
+    }
+    return @($list | Sort-Object stamp -Descending)
+}
+
+# What an undo needs and the backup folder no longer has.
+function Get-MissingBackup($m, $dir) {
+    foreach ($e in @($m.entries)) {
+        $need = $null
+        if ($e.kind -eq 'file' -and $e.action -eq 'replaced') { $need = Join-Path $e.root $e.path }
+        if ($e.kind -eq 'database') { $need = $e.dump }
+        if ($need -and -not (Test-Path -LiteralPath (Join-Path $dir $need))) { $need }
+    }
+}
+
+# The accounts and characters an install saved; nothing when it saved none (installers before 27 December 2026).
+function Get-SavedPlayers($m) {
+    $e = @($m.entries | Where-Object { $_.kind -eq 'players' })
+    if (-not $e) { return }
+    $gone = @($e[0].databases | Where-Object { $_.dump -and -not (Test-Path -LiteralPath (Join-Path $m.dir $_.dump)) })
+    if (-not $gone) { return $e[0] }
+}
+
+# Copies of the accounts and characters that fit what is installed now: one from before an install that is still
+# there lacks the tables which that install added.
+function Get-PlayerCopies($server, $installs) {
+    $active = @($installs | Where-Object { -not $_.reverted })
+    $since = $(if ($active) { $active[0].stamp } else { '' })
+    $copies = @()
+    foreach ($m in $installs) {
+        if ($m.reverted -and (Get-SavedPlayers $m)) { $copies += @{ stamp = $m.stamp; dir = $m.dir; keep = $m.dir; note = "before the install of $($m.package)" } }
+        foreach ($d in @(Get-ChildItem -LiteralPath $m.dir -Directory -Filter 'before-revert-*')) {
+            if ((Test-Path -LiteralPath (Join-Path $d.FullName 'accounts.sql')) -and (Test-Path -LiteralPath (Join-Path $d.FullName 'characters.sql'))) {
+                $copies += @{ stamp = $d.Name.Substring(14); dir = $d.FullName; keep = $m.dir; note = 'kept by a revert' }
+            }
+        }
+    }
+    return @($copies | Where-Object { $_.stamp -gt $since } | Sort-Object { $_.stamp } -Descending)
+}
+
+function Restore-PlayerCopy($server, $copy, $installed) {
+    Say ''
+    Say "Accounts and characters go back to $(Format-Stamp $copy.stamp). Files, settings and the world stay as they are."
+    Say 'Everything made or played since then is lost: accounts, characters, levels, items, mail, bots.' 'Yellow'
+    Say 'A copy of how they are now is kept first.'
+    if (-not $installed) { Say "Characters of the new classes don't work without the CoA classes, which are not installed now." 'Yellow' }
+    while (Test-Running $server $null) { Read-Host 'Press Enter when they are closed' | Out-Null }
+    if ((Read-Host 'Restore them? (y/n)') -ne 'y') { return }
+    $db = Get-Db $server
+    $list = @(@{ database = $db.Auth; dump = 'accounts.sql' }, @{ database = $db.Chars; dump = 'characters.sql' })
+    if ($db.Bots) {
+        $has = Test-Path -LiteralPath (Join-Path $copy.dir 'playerbots.sql')
+        $list += @{ database = $db.Bots; dump = $(if ($has) { 'playerbots.sql' } else { '' }) }
+    }
+    Restore-Players $db $list $copy.dir $copy.keep
+    Say 'Done.' 'Green'
+}
+
 function Revert {
     $server = Read-Folder 'Server folder (the one with worldserver.exe)' @('worldserver.exe', $BackupDirName)
-    $list = @(Get-ChildItem -LiteralPath (Join-Path $server $BackupDirName) -Filter manifest.json -Recurse |
-        ForEach-Object { $m = Get-Content -LiteralPath $_.FullName -Raw | ConvertFrom-Json; $m | Add-Member dir $_.DirectoryName -PassThru } |
-        Where-Object { -not $_.reverted } | Sort-Object stamp -Descending)
-    if (-not $list) { Say 'No install to revert.'; return }
-    for ($i = 0; $i -lt $list.Count; $i++) { Say ("  [{0}] {1}  {2}" -f ($i + 1), $list[$i].stamp, $list[$i].package) }
-    if ($list.Count -gt 1) { Say '  Revert the newest first (1).' 'Yellow' }
-    $pick = Read-Host 'Which one? (number)'
-    $m = $list[[int]$pick - 1]
-    $client = $m.client
-    while (Test-Running $server $client) { Read-Host 'Press Enter when they are closed' | Out-Null }
-    if ((Read-Host "Revert the install of $($m.stamp)? (y/n)") -ne 'y') { return }
+    $installs = @(Get-Installs $server)
+    $active = @($installs | Where-Object { -not $_.reverted })
+    $copies = @(Get-PlayerCopies $server $installs)
 
-    $restorePlayers = $false
-    if (@($m.entries | Where-Object { $_.kind -eq 'players' })) {
-        Say ''
-        Say "Accounts and characters can go back to how they were before this install ($($m.stamp))."
-        Say 'Everything made or played since then is lost: accounts, characters, levels, items, mail, bots.' 'Yellow'
-        Say "With n they stay as they are now. Characters of the new classes don't work without the CoA classes."
-        $restorePlayers = (Read-Host 'Restore accounts and characters too? (y/n)') -eq 'y'
+    # One point in time per install that is still there. Going back to one undoes that install and all newer ones.
+    Say ''
+    if ($active) { Say "Installed now: $($active[0].package), since $(Format-Stamp $active[0].stamp)" 'Cyan' }
+    $points = @()
+    $blocked = $null
+    for ($i = 0; $i -lt $active.Count; $i++) {
+        $m = $active[$i]
+        $after = $(if ($i + 1 -lt $active.Count) { "with $($active[$i + 1].package)" } else { 'before the first install' })
+        $players = $(if (Get-SavedPlayers $m) { 'with accounts and characters' } else { 'no accounts and characters saved' })
+        $text = "$(Format-Stamp $m.stamp)  $after  ($players; undoes $($i + 1) install$(if ($i) { 's' }))"
+        if (-not $blocked -and $m.bad) {
+            $blocked = "$(Format-Stamp $m.stamp): $($m.bad.Count) file(s) are missing in $($m.dir), such as $($m.bad[0])"
+        }
+        if ($blocked) { Say "  [-] $text" 'DarkGray'; continue }
+        $points += @{ kind = 'install'; count = $i + 1 }
+        Say "  [$($points.Count)] $text"
+    }
+    if ($blocked) { Say "  [-] cannot be reached. $blocked" 'Yellow' }
+    foreach ($c in $copies) {
+        $points += @{ kind = 'players'; copy = $c }
+        Say "  [$($points.Count)] $(Format-Stamp $c.stamp)  only accounts and characters  ($($c.note))"
+    }
+    foreach ($m in @($installs | Where-Object { $_.reverted })) { Say "  Undone already: $($m.package), installed $(Format-Stamp $m.stamp)" 'DarkGray' }
+    if (-not $points) { Say 'Nothing to go back to.'; return }
+
+    while ($true) {
+        $pick = (Read-Host 'Go back to which one? (number, Enter for none)').Trim()
+        if (-not $pick) { Say 'Nothing done.'; return }
+        if ($pick -match '^\d{1,4}$' -and [int]$pick -ge 1 -and [int]$pick -le $points.Count) { break }
+        Say "  Type a number from 1 to $($points.Count)." 'Yellow'
+    }
+    $point = $points[[int]$pick - 1]
+    if ($point.kind -eq 'players') { Restore-PlayerCopy $server $point.copy ($active.Count -gt 0); return }
+    $undo = @($active[0..($point.count - 1)])
+    $target = $undo[-1]
+
+    # The client folders of these installs, which may have moved since.
+    $clients = @{}
+    foreach ($m in $undo) {
+        if ($clients.ContainsKey($m.client)) { continue }
+        $clients[$m.client] = $m.client
+        if (Test-Path -LiteralPath (Join-Path $m.client 'Wow.exe')) { continue }
+        Say "The client is no longer in $($m.client)." 'Yellow'
+        $clients[$m.client] = ''
+        while ($true) {
+            $p = (Read-Host 'Its folder now (Enter: leave the client as it is)').Trim().Trim('"').TrimEnd('\')
+            if (-not $p) { break }
+            if (Test-Path -LiteralPath (Join-Path $p 'Wow.exe')) { $clients[$m.client] = (Resolve-Path -LiteralPath $p).Path; break }
+            Say '  No Wow.exe in that folder.' 'Yellow'
+        }
+    }
+    foreach ($c in @($clients.Values) + '') {
+        while (Test-Running $server $c) { Read-Host 'Press Enter when they are closed' | Out-Null }
     }
 
-    $roots = @{ server = $m.server; client = $m.client; datadir = $m.dataDir }
+    # The accounts: from the chosen point, or from the oldest install after it that saved them.
+    $playersOf = $null
+    foreach ($m in $undo) { if (Get-SavedPlayers $m) { $playersOf = $m.stamp } }
+    if ($playersOf) {
+        Say ''
+        if ($playersOf -ne $target.stamp) { Say "The installer of $(Format-Stamp $target.stamp) saved no accounts and characters. The oldest copy after it is from $(Format-Stamp $playersOf)." 'Yellow' }
+        Say "Accounts and characters can go back to how they were on $(Format-Stamp $playersOf)."
+        Say 'Everything made or played since then is lost: accounts, characters, levels, items, mail, bots.' 'Yellow'
+        Say "With n they stay as they are now. Characters of the new classes don't work without the CoA classes."
+        if ((Read-Host 'Restore accounts and characters too? (y/n)') -ne 'y') { $playersOf = $null }
+    }
+
+    Say ''
+    Say 'These installs will be undone, in this order:'
+    foreach ($m in $undo) { Say "  $(Format-Stamp $m.stamp)  $($m.package)" }
+    Say "Accounts and characters: $(if ($playersOf) { "as on $(Format-Stamp $playersOf)" } else { 'stay as they are now' })"
+    if ((Read-Host "Go back to $(Format-Stamp $target.stamp)? (y/n)") -ne 'y') { Say 'Nothing done.'; return }
+    $db = Get-Db $server
+    Get-DbLines $db 'SELECT 1' | Out-Null  # stops here, before anything is changed, when MySQL does not answer
+
+    foreach ($m in $undo) {
+        Say "Undoing the install of $(Format-Stamp $m.stamp)..." 'Cyan'
+        Undo-Install $m $server $clients[$m.client] ($m.stamp -eq $playersOf)
+    }
+    Say 'Reverted.' 'Green'
+}
+
+# Undoes one install. The server folder may have moved since; without a client folder the client is left out.
+function Undo-Install($m, $server, $client, $restorePlayers) {
+    $dataDir = $m.dataDir
+    $sep = [IO.Path]::DirectorySeparatorChar
+    if ("$dataDir$sep".StartsWith("$($m.server)$sep", 'OrdinalIgnoreCase')) { $dataDir = $server + $dataDir.Substring($m.server.Length) }
+    $roots = @{ server = $server; client = $client; datadir = $dataDir }
     $entries = @($m.entries)
     [array]::Reverse($entries)
     foreach ($e in $entries) {
         switch ($e.kind) {
             'file' {
+                if (-not $roots[$e.root]) { continue }
                 $dst = Join-Path $roots[$e.root] $e.path
                 if ($e.action -eq 'replaced') {
+                    New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
                     Copy-Item -LiteralPath (Join-Path $m.dir (Join-Path $e.root $e.path)) $dst -Force
                 } elseif (Test-Path -LiteralPath $dst) {
                     Remove-Item -LiteralPath $dst -Force
@@ -686,17 +838,17 @@ function Revert {
                 }
             }
             'conf' {
-                if (-not (Remove-OptionBlock (Join-Path $m.server $e.path) $e.stamp)) {
+                if (-not (Remove-OptionBlock (Join-Path $server $e.path) $e.stamp)) {
                     Say "  $($e.path): its block was not found (left as it is)" 'Yellow'
                 }
             }
             'value' {
-                if (-not (Restore-ConfValue (Join-Path $m.server $e.path) $e.line $e.old)) {
+                if (-not (Restore-ConfValue (Join-Path $server $e.path) $e.line $e.old)) {
                     Say "  $($e.path): '$($e.line)' was changed since (left as it is)" 'Yellow'
                 }
             }
             'tables' {
-                $db = Get-Db $m.server
+                $db = Get-Db $server
                 $q = "USE ``$($e.database)``;`n"
                 foreach ($t in @($e.tables)) { if ($t) { $q += "DROP TABLE IF EXISTS ``$t``;`n" } }
                 foreach ($u in @($e.updates)) { if ($u) { $q += "DELETE FROM ``updates`` WHERE ``name`` = '$u';`n" } }
@@ -705,17 +857,20 @@ function Revert {
             'players' {
                 if ($restorePlayers) {
                     Say 'Restoring accounts and characters...'
-                    Restore-Players (Get-Db $m.server) @($e.databases) $m.dir
+                    Restore-Players (Get-Db $server) @($e.databases) $m.dir $m.dir
                 }
             }
             'cache' {
-                $cache = Join-Path $client $e.path
-                if (Test-Path -LiteralPath $cache) { Remove-Item -LiteralPath $cache -Recurse -Force }
-                Move-Item -LiteralPath (Join-Path $m.dir $e.backup) $cache
+                $saved = Join-Path $m.dir $e.backup
+                if ($client -and (Test-Path -LiteralPath $saved)) {
+                    $cache = Join-Path $client $e.path
+                    if (Test-Path -LiteralPath $cache) { Remove-Item -LiteralPath $cache -Recurse -Force }
+                    Move-Item -LiteralPath $saved $cache
+                }
             }
             'database' {
-                Say "Restoring the world tables from $($e.dump)..."
-                $db = Get-Db $m.server
+                Say "Restoring the tables from $($e.dump)..."
+                $db = Get-Db $server
                 Invoke-Db $db $db.Mysql @('--default-character-set=utf8mb4', $e.database) (Join-Path $m.dir $e.dump) $null
             }
         }
@@ -724,14 +879,13 @@ function Revert {
     $raw = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
     $raw.reverted = $true
     $raw | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $path -Encoding UTF8
-    Say 'Reverted.' 'Green'
 }
 
 # ======================================================================== menu
 try {
     Say 'CoA classes for From The Ashes' 'Cyan'
     Say '  [1] Install'
-    Say '  [2] Revert an earlier install'
+    Say '  [2] Revert: go back to an earlier backup'
     switch (Read-Host 'Choose') {
         '1' { Install }
         '2' { Revert }
