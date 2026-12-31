@@ -69,7 +69,7 @@ Commands on the PC, from the work folder (`$C` = `FTA Client/From_The_Ashes_Clie
 | Read an interface file | in `_claude_tools/work`: `python uisim_show.py 'fta:FrameXML\UIParent.lua' 1 80`; `uisim_grep.py`, `uisim_find.py` search |
 | Query the database | `& '<work folder>\_claude_tools\installer\db-query.ps1' -Sql "..."` (read-only) |
 
-Tests in the repository: `lua5.1 client/CoACompat/tests/test_compat.lua`, `test_client.lua`, `test_resources.lua`, `test_roles.lua` (same folder),
+Tests in the repository: `lua5.1 client/CoACompat/tests/test_compat.lua`, `test_client.lua`, `test_resources.lua`, `test_roles.lua`, `test_classicons.lua` (same folder),
 `python tools/ui-port/test_uipatch.py`, `test_talentdata.py`, `python tools/dbc-merge/test_dbcmerge.py`, `test_spelltext.py`.
 
 Installing client patches: ask first, check that the game is closed (`tasklist`), keep a copy of the file being
@@ -511,3 +511,8 @@ outside. It is not the player cap and no DBC. Stages are the rewarded quests 660
   files); it then throws `multiUnitUnits` errors for every aura. `Restore.lua` (patch-O) now takes such classes out.
 - Navigation tiles loaded so far on the map you stand on: `.mmap stats`. Watch the process's private memory, not the working set:
   Windows pages the latter out when RAM is short.
+- Empty battleground scoreboard: `CLASS_BUTTONS` (FTA's `WorldStateFrame.lua`) has the stock classes only and the script stops at the
+  first CoA player. `CoACompat_ClassIcons.lua` adds CoA's round icons. The server's score packet was never at fault.
+- Slow battleground with bots: `Player (10:0) Bot (20:24), Instances 2` means 20 of the 24 Horde bots play in two bot-only games; a game
+  starts at `battleground_template.MinPlayersPerTeam` (Warsong Gulch 5) in the queue of each side.
+- patch-O build with the server running takes about 7 minutes: give the PC command a 10 minute timeout.
