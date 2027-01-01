@@ -164,6 +164,11 @@ row order in a DBC does not matter to the server.
 - Buff stacking: groups 2000180-2000184 count only the strongest raid aura, also across aura types (`GetTotalAuraModifier` with
   two types). Stack rule 5 refuses a weaker class buff. The data is `sql/coa_world_rules.sql`; it must run AFTER
   `coa_world_import.sql`, which restores older rules, and together with a worldserver that knows rule 5.
+- A creature whose display has no `creature_model_info` row never spawns (`has no model N defined in table
+  creature_template_model` in Errors.log; the summon fails silently and its resource stays). `worldimport.py` does not
+  copy that table: the sizes of all class displays are at the end of `sql/coa_world_rules.sql`. A new class creature or
+  display needs a row there. Errors.log lists gaps at start-up as `No model data exist for CreatureDisplayID`.
+  The table is only read at start-up, and a row for a display missing in the DBC crashed worldservers up to build 51.
 - Not planned (owner, 2026-12-26): about 39 CoA ranged spells have cast times 0.5 s too long (CoA's client drops the stock +500 ms, ours does not);
   fix with cast-time rows in the DBC patch, client and server together. Two-handers by right click into the off hand
   (Felsworn, Sun Cleric) go to the main hand; dragging works.
