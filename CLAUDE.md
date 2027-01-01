@@ -169,6 +169,9 @@ row order in a DBC does not matter to the server.
   copy that table: the sizes of all class displays are at the end of `sql/coa_world_rules.sql`. A new class creature or
   display needs a row there. Errors.log lists gaps at start-up as `No model data exist for CreatureDisplayID`.
   The table is only read at start-up, and a row for a display missing in the DBC crashed worldservers up to build 51.
+- Stock items with class mask 32767 or 262143 mean "everyone" (about 7,000 items): bits 12-15/12-18 were unused when Blizzard
+  wrote them and do not name CoA classes. The core strips them (`StripUnusedClassBits`, SharedDefines.h); upstream has the same
+  fault. Stock spell books are not opened to CoA classes. The client keeps old answers: delete `Cache\WDB` after such a change.
 - Not planned (owner, 2026-12-26): about 39 CoA ranged spells have cast times 0.5 s too long (CoA's client drops the stock +500 ms, ours does not);
   fix with cast-time rows in the DBC patch, client and server together. Two-handers by right click into the off hand
   (Felsworn, Sun Cleric) go to the main hand; dragging works.
