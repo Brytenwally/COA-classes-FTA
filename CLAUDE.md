@@ -504,6 +504,11 @@ outside. It is not the player cap and no DBC. Stages are the rewarded quests 660
 
 ### Queue and addon traps
 
+- **Autogear gives level 1-2 gear to high level alts**: up to build 51, `RandomItemMgr::NormalizeLevel` cut the gear
+  search at `AiPlayerbot.RandomBotMaxLevel`. Workaround: set it to 70. Fixed in mod-playerbots-COAFTA `coa` after
+  build 51. Check the whole conf, not only the AutoGear lines.
+- **Changing `RandomBotMinLevel`/`RandomBotMaxLevel` rebuilds the whole offline pool** (30 bots a minute by default);
+  the log's `Bot pool: N bots still to build` shows it.
 - A group of a battleground's minimum team size that queues for *that* battleground is a "premade": it waits
   `Battleground.PremadeGroupWaitForMatch` (30 min) for a premade of the other side, which bots never form. `BG:WSG ... Player (10:0)`
   in `Server.log` with plenty of bots and no game is that. Random Battleground is exempt. The installer sets 5000.
