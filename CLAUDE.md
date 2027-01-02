@@ -112,7 +112,7 @@ row order in a DBC does not matter to the server.
   into dummies (4) in the client's Spell.dbc only: **the server must keep the real types, so never copy a client `dbc`
   folder that went through it to the server**. Its visuals and empty SpellVisualKitModelAttach rows (`attachfix.py`, kept as
   a harmless clean-up) were not the cause. Installed: patch-J of `_merged16` (`_merged15` was only a test).
-- Client crash 0x7FE1B7 reading 0x40 (2027-01-02, Mana-Tombs, three times): the Necromancer's Corpse Explosion plays visual kit
+- Client crash 0x7FE1B7 reading 0x40 (solved, confirmed in game 2027-01-02; Mana-Tombs): the Necromancer's Corpse Explosion plays visual kit
   220 on the corpse; the client fails in the kit's procedure 13. Seen on ethereals. `kitfix.py <patch-J> <new patch-J>` takes
   the procedure out of that kit (client only; run it on every new patch-J). `0x1F3` and a kit ID on the stack = a visual the
   server played directly (`SendPlaySpellVisual`): grep the modules for the ID.
@@ -401,7 +401,7 @@ patch, `server\worldserver.exe`, `server\authserver.exe`, the two `.conf.dist` f
 `pkg48.py` in `_claude_tools\work` on the copy (change its build, commits and folder names; without `--write` it only lists).
 Then rehearse the update in the container rig: install the last package, the new one over it, revert, and compare. An update
 over an older install keeps the user's settings and only appends the options `playerbots.conf` lacks (83 for build 48).
-Current package: `FTA-CoA-Classes-20270102-build53-2` (folder and .zip, build 53; `-2` has the raid frames, addon fixes and a newer patch-O), made in one go with `make-package.bat`: answers
+Current package: `FTA-CoA-Classes-20270102-build53-2` (folder and .zip, build 53; `-2` has the raid frames, addon fixes, a newer patch-O and the patch-J of `_merged25`), made in one go with `make-package.bat`: answers
 in the environment, `COA_BUILD` = the unzipped release, run with `Invoke-Expression ([IO.File]::ReadAllText(<make-package.bat>))`
 (no pause at the end), about 4 minutes. Then `diff -rq` it with the package before: only the intended files may differ. Rehearsed
 in the container (install, revert: databases, server and client as before) with the real world tables of `coa_world_rules.sql`.
