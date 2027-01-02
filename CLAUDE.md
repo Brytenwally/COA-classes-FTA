@@ -322,7 +322,7 @@ Learned the hard way:
   Item tables, world SQL, patch-J/K/L/N/O, and from GitHub the playerbots SQL (`sql\playerbots`) and FTA-Build's two
   database scripts. Answers can come from `COA_BUILD`, `COA_DBC`, `COA_ITEMS`, `COA_WORLD_SQL`, `COA_PATCHES`,
   `COA_OUT`, `COA_VERSION`. It refuses the client's Spell.dbc (after `aurafix.py`) as server DBC.
-  Current inputs: `_merged18\dbc`, `_merged5\items_dbc`, `_merged5\world\coa_world_import.sql`, the FTA client's `Data`.
+  Current inputs: the last package's `dbc` folder (all 72 files; `_merged18\dbc` has only Spell.dbc), `_merged5\items_dbc`, `_merged5\world\coa_world_import.sql`, the FTA client's `Data`.
 - `install.bat` (end user, batch + PowerShell in one file): asks for server and client folders, backs up to
   `<server>\CoA-classes-backup\<stamp>\` with `manifest.json`, dumps the world tables the SQL touches, applies the
   world SQL, then runs `apply-playerbots-sql.bat` with the server's own settings (`FTA_DB_*`, `FTA_SQL_DIR`). If the
@@ -352,7 +352,9 @@ Learned the hard way:
 - Releases exist since `build-20261221-22`; `make-package.bat` downloads the latest.
 - Good builds: 46 (2026-12-27, core 59659e7, bots 2718b9c, this module 9bee0e3; talents survive a relog, ground markers,
   Well of Eternity tactics) and 48 (2026-12-28, core e68342a, bots 7030ae0, this module 35138d8, 10 Man World 79ca90f; upstream's
-  fixes up to 2026-12-27, SquidBots 3.7.0). Build 48 compiles and links; nothing in it has been tried in game yet. The next `wincheck.py` starts from its commits.
+  fixes up to 2026-12-27, SquidBots 3.7.0).
+  Build 53 (2027-01-01, core a88e456, bots 1b9d738, this module 3488314, 10 Man World 79ca90f) is the last good one: the next
+  `wincheck.py` starts from its commits.
   MSVC needs `target_link_libraries(modules PRIVATE mysql)` in SquidBots' cmake, or `mysql.h` is not found.
 
 Updating the shareable package after a build (`<work folder>\Installer\FTA-CoA-Classes-<date>`): replace the changed client
@@ -361,7 +363,11 @@ patch, `server\worldserver.exe`, `server\authserver.exe`, the two `.conf.dist` f
 `pkg48.py` in `_claude_tools\work` on the copy (change its build, commits and folder names; without `--write` it only lists).
 Then rehearse the update in the container rig: install the last package, the new one over it, revert, and compare. An update
 over an older install keeps the user's settings and only appends the options `playerbots.conf` lacks (83 for build 48).
-Current package: `FTA-CoA-Classes-20261228` (build 48).
+Current package: `FTA-CoA-Classes-20270102-build53` (folder and .zip, build 53), made in one go with `make-package.bat`: answers
+in the environment, `COA_BUILD` = the unzipped release, run with `Invoke-Expression ([IO.File]::ReadAllText(<make-package.bat>))`
+(no pause at the end), about 4 minutes. Then `diff -rq` it with the package before: only the intended files may differ. Rehearsed
+in the container (install, revert: databases, server and client as before) with the real world tables of `coa_world_rules.sql`.
+The world table backup does not look at `UPDATE` lines: a table that the rules only update must also be in the import (`creature_template` is).
 
 ## CI (FTA-Build)
 

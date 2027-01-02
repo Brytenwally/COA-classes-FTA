@@ -106,8 +106,8 @@ try {
 
     # 2. What was built on this PC.
     $dbcDir = Read-Path 'COA_DBC' 'Folder with the merged DBCs for the server (dbcmerge.py)' {
-        param($p) Test-Path -LiteralPath (Join-Path $p 'Spell.dbc')
-    } 'There is no Spell.dbc in it.'
+        param($p) -not @('Spell.dbc', 'ChrClasses.dbc', 'CharacterAdvancement.dbc' | Where-Object { -not (Test-Path -LiteralPath (Join-Path $p $_)) })
+    } 'It needs all merged DBCs (about 70), not only the ones changed last.'
     if ((Get-CoaAuraCount (Join-Path $dbcDir 'Spell.dbc')) -eq 0) {
         throw "$dbcDir holds the client's Spell.dbc (made by aurafix.py). The server needs the one from before that step."
     }
