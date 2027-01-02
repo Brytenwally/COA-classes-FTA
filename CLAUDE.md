@@ -112,6 +112,10 @@ row order in a DBC does not matter to the server.
   into dummies (4) in the client's Spell.dbc only: **the server must keep the real types, so never copy a client `dbc`
   folder that went through it to the server**. Its visuals and empty SpellVisualKitModelAttach rows (`attachfix.py`, kept as
   a harmless clean-up) were not the cause. Installed: patch-J of `_merged16` (`_merged15` was only a test).
+- Client crash 0x7FE1B7 reading 0x40 (2027-01-02, Mana-Tombs, three times): the Necromancer's Corpse Explosion plays visual kit
+  220 on the corpse; the client fails in the kit's procedure 13. Seen on ethereals. `kitfix.py <patch-J> <new patch-J>` takes
+  the procedure out of that kit (client only; run it on every new patch-J). `0x1F3` and a kit ID on the stack = a visual the
+  server played directly (`SendPlaySpellVisual`): grep the modules for the ID.
 - Reading a crash `.dmp` without disassembly: walk the MINIDUMP memory list for spell IDs and visual/icon IDs on the crashing
   thread's stack; a copied Spell.dbc row there names the spell the client was handling.
 
