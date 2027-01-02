@@ -189,6 +189,7 @@ row order in a DBC does not matter to the server.
 | [COA-classes-FTA](https://github.com/Brytenwally/COA-classes-FTA) | this module (`modules/mod-coa-classes`) | main |
 | [FTA-Build](https://github.com/Brytenwally/FTA-Build) | CI: builds the core and its modules for Windows, releases | main |
 | [mod-10-man-world](https://github.com/Brytenwally/mod-10-man-world) | raids of 10 in dungeons and battlegrounds; runs on the CoA core and on FTA | master |
+| [mod-dungeon-clear](https://github.com/Brytenwally/mod-dungeon-clear) | Dungeon Clear: tank bots lead a dungeon; upstream's copy, unchanged | coa |
 | [azerothcore-wotlk-coa](https://github.com/Brytenwally/azerothcore-wotlk-coa) | CoA source, READ-ONLY; class code in `src/server/coa/` | - |
 | [mod-playerbots-COAFTA](https://github.com/Brytenwally/mod-playerbots-COAFTA) | "SquidBots": playerbots for the CoA classes, adapted to FTA (`modules/mod-playerbots`); its CLAUDE.md lists what differs | coa |
 
@@ -384,6 +385,13 @@ Learned the hard way:
   `configs\modules\mod-10-man-world.conf(.dist)` exists. The build's package has the `.conf.dist`; `install.bat` copies
   it only when the user answers y to "Turn on 10 Man World? (y/N)" or the server has it already (it makes every
   open-world mob 4x as tough, for solo players too). When copying a build by hand, leave that file out. It needs no DBC change; see "DBCs" in its README. FTA-Build input: `tmw_ref`.
+- [mod-dungeon-clear](https://github.com/Brytenwally/mod-dungeon-clear) (3.7.1, prepared 2027-01-02, not built or tried in game yet)
+  stays unchanged. What it needs from FTA: the hook `OnPlayerEnvironmentalDamage` and `Map::IsScriptedPrivateInstance` (core), two
+  small headers in `src/Ai/Coa/Compat` of SquidBots, and FTA-Build's `scripts/prepare-dungeon-clear.py`. None of its spell IDs are
+  in the remap. `.dc on/off/pause/skip/status/bosses`; settings in `configs\modules\mod_dungeon_clear.conf` (made by `install.bat`
+  like every module's). It covers all TBC dungeons, and of the TBC raids Karazhan and Gruul. Differs from FTA: FTA's own dungeons
+  have no events there. FTA's Sethekk Halls freezes creatures until a player sees them (harmless). To check a new version,
+  compile its files against the core (`-fsyntax-only`, 231 files, under 3 minutes with a precompiled header).
 - FTA-Build builds on every push to its `main`: put `[skip ci]` in the commit message and dispatch the build by hand.
 - Testing it: PowerShell 7 and MySQL 8 (`secure-file-priv=NULL`) or MariaDB in the container with a fake repack (install, install again, revert both: all
   files, tables and `updates` rows as before).
