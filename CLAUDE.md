@@ -391,7 +391,8 @@ Learned the hard way:
   in the remap. `.dc on/off/pause/skip/status/bosses`; settings in `configs\modules\mod_dungeon_clear.conf` (made by `install.bat`
   like every module's). It covers all TBC dungeons, and of the TBC raids Karazhan and Gruul. Differs from FTA: FTA's own dungeons
   have no events there. FTA's Sethekk Halls freezes creatures until a player sees them (harmless). To check a new version,
-  compile its files against the core (`-fsyntax-only`, 231 files, under 3 minutes with a precompiled header).
+  compile its files against the core (`-fsyntax-only`, 231 files, about 3 minutes with a precompiled header; one that has Playerbots.h breaks
+  `Lab/DcLabOracles.cpp` and the core's `Player.cpp`, which compile without it).
 - FTA-Build builds on every push to its `main`: put `[skip ci]` in the commit message and dispatch the build by hand.
 - Testing it: PowerShell 7 and MySQL 8 (`secure-file-priv=NULL`) or MariaDB in the container with a fake repack (install, install again, revert both: all
   files, tables and `updates` rows as before).
