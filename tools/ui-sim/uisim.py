@@ -322,6 +322,7 @@ class UI:
         self.version = 0
         self.now = 1000.0
         self.templates = {}
+        self.addon_tables = {}
         self.widgets = []
         self.errors = []          # (where, message, traceback)
         self.log = []             # load messages, as in FrameXML.log
@@ -1481,7 +1482,10 @@ class UI:
         except LuaError as e:
             self.fail(e)
         else:
-            self.protect(f, [], path)
+            # An addon's files get its name and a table they share.
+            m = re.match(r"(?i)interface\\addons\\([^\\]+)\\", path)
+            args = [m.group(1), self.addon_tables.setdefault(m.group(1).lower(), Table())] if m else []
+            self.protect(f, args, path)
         self.context = old
 
     def load_xml(self, text, path):

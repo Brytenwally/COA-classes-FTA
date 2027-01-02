@@ -12,6 +12,8 @@ local function IconOf(token)
     end
 end
 
+Compat.ClassIcon = IconOf
+
 if CLASS_BUTTONS then
     setmetatable(CLASS_BUTTONS, { __index = function(_, token)
         if type(token) ~= "string" then

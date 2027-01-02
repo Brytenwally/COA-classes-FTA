@@ -23,6 +23,18 @@ function Compat.RolesOfSpec(specID)
     return false, HEALER_OR_DAMAGE[specID] or false, true
 end
 
+-- How a specialization fights, for addons: CASTER, RANGED (shoots) or MELEE. From the bots' table
+-- (mod-playerbots-COAFTA, CoaSpecialization.cpp, Profiles).
+local CASTER = { [5] = true, [6] = true, [7] = true, [13] = true, [14] = true, [15] = true, [25] = true, [26] = true,
+    [31] = true, [32] = true, [33] = true, [34] = true, [35] = true, [36] = true, [37] = true, [38] = true, [39] = true,
+    [40] = true, [41] = true, [43] = true, [44] = true, [46] = true, [51] = true, [54] = true, [62] = true, [95] = true,
+    [98] = true, [101] = true }
+local RANGED = { [1] = true, [4] = true, [10] = true, [11] = true, [28] = true, [29] = true, [49] = true, [50] = true }
+
+function Compat.StyleOfSpec(specID)
+    return CASTER[specID] and "CASTER" or RANGED[specID] and "RANGED" or "MELEE"
+end
+
 local function IsCoAClass()
     local _, _, classID = UnitClass("player")
     if classID then

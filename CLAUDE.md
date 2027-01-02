@@ -332,6 +332,19 @@ Learned the hard way:
 - Not covered: incoming heals and absorbs of CoA spells, roles of other players without a Dungeon Finder role.
 - Test: `simraidframes.py` (per class about 10 s, several at once); it runs with public stock interface files.
 
+## Other addons and CoA classes (`tools/addon-fixes/`)
+
+- To find what breaks: the client's `WTF/.../SavedVariables/BugVault.lua` keeps all Lua errors with counts. Group by the
+  first error of a login; most of the rest follows from it. It holds character names: never commit it.
+- Typical cause: a table by class token with the stock classes only, read at load. Our own interface (patch-O) gets fixed
+  in `CoACompat_*.lua`; FTA's addons with `fix_addons.py <AddOns folder> <output folder>` (writes copies, stops when the
+  text has changed). For addons: `CoACompat.RolesOfSpec(spec)` (tank, healer, damage), `CoACompat.StyleOfSpec(spec)`
+  (MELEE/RANGED/CASTER), `CoACompat.ClassIcon(token)`, `C_CharacterAdvancement.GetActiveChrSpec()`.
+- DBM-Core stopped loading at all (no role entry for the class). FTA's DBM is Zidras/DBM-Warmane, commit 4a53b451, so it
+  can be tested with `uisim.py` here (load DBM-StatusBarTimers first; replace `EnumerateFrames`, it is slow there).
+- `CoACompat_RaidPanel.lua`: the class buttons of Blizzard's raid window have places for ten classes only.
+- In combat never call `ActionButton_Update` (it shows the button: blocked); the State/Usable/Cooldown/Count parts are fine.
+
 ## Repack installer (`tools/installer/`)
 
 - `make-package.bat` (maintainer) makes the package: server build from the latest FTA-Build release, a zip or a folder
