@@ -6,8 +6,11 @@
   gets an entry that answers from its current specialization (CoACompat_Roles.lua in patch-O).
 * SpellChargeCooldowns: redraws action buttons in combat with ActionButton_Update, which shows the button: the client
   blocks that (ADDON_ACTION_BLOCKED, hundreds per fight). In combat it now redraws without showing.
-Every text must be found exactly once: after an FTA update that changes them it stops, and needs another look.
+replaces.json in the output names the original of each file (SHA-1): install.bat replaces only that version.
+Every text must be found exactly once, and the addons must not have the fixes yet: after an FTA update that changes them it stops, and needs another look.
 """
+import hashlib
+import json
 import os
 import sys
 
@@ -85,15 +88,18 @@ def main():
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     source, out = sys.argv[1:]
-    done = []
+    done, originals = [], {}
     for name, changes in FIXES.items():
         with open(os.path.join(source, name), encoding="latin-1", newline="") as fh:
             raw = fh.read()
         text = raw.replace("\r\n", "\n")
         for old, new in changes:
+            if new in text:
+                sys.exit(f"{name} is fixed already: give the original addons.\nNothing written.")
             if text.count(old) != 1:
                 sys.exit(f"{name}: expected once, found {text.count(old)} times: {old.strip()[:70]}\nNothing written.")
             text = text.replace(old, new)
+        originals[name] = hashlib.sha1(raw.encode("latin-1")).hexdigest()
         done.append((name, text.replace("\n", "\r\n") if "\r\n" in raw else text))
     for name, text in done:
         path = os.path.join(out, name)
@@ -101,6 +107,8 @@ def main():
         with open(path, "w", encoding="latin-1", newline="") as fh:
             fh.write(text)
         print("written:", path)
+    with open(os.path.join(out, "replaces.json"), "w", encoding="ascii", newline="\n") as fh:
+        json.dump(originals, fh, indent=1)
 
 
 if __name__ == "__main__":

@@ -75,14 +75,20 @@ What it changes
 - The SquidBots addon (Interface\AddOns\SquidBotsLite), to give orders to your
   bots in game. If the client has a newer version, that one stays. It is made by
   the CoA Bots team and is free software (see the LICENSE file in its folder).
+- The raid frames addon (Interface\AddOns\CompactRaidFrame): newer party and raid
+  frames, adapted to the CoA classes.
+- Corrected files for two addons that come with FTA, if yours are the version they
+  were made for: DBM-Core (it did not load for CoA classes) and SpellChargeCooldowns
+  (blocked actions in combat). Another version is left alone.
 
 One client for two servers
 --------------------------
 The client is large, so you may want to use one with both a server that has the
 CoA classes and one that has not:
 - clean-client.bat takes the patches, Wow-CoA.exe, the Cache folder and, if you
-  want, the SquidBots addon and its settings out of the client. It shows what it
-  will delete and asks first. The servers are not touched.
+  want, the SquidBots and raid frames addons and their settings out of the client.
+  The corrected DBM and SpellChargeCooldowns files stay; they do no harm. It shows
+  what it will delete and asks first. The servers are not touched.
 - To play the CoA classes again, run install.bat again.
 
 Backup and revert

@@ -372,6 +372,10 @@ Learned the hard way:
 - The package also carries the SquidBots addon (`client\Interface\AddOns\SquidBotsLite`, GPL, taken from the client;
   not in this repository); `install.bat` keeps a newer one. `clean-client.bat` takes everything the installer added out
   of a client only (for people with one client and two servers); it compares patches with `package.json` and asks about others.
+- Also in the package: the adapted CompactRaidFrame (from the client, version must end in `-CoA<n>`; its source has no
+  licence, so never commit it) and `client-fixes\` = the output of `tools/addon-fixes/fix_addons.py`, run on the ORIGINAL
+  addons (`COA_FIXES`). Its `replaces.json` holds the originals' SHA-1: `install.bat` replaces only those, and leaves
+  another version alone. Originals of 2027-01-02: `_merged24\backup_install` in the work folder.
 - [mod-10-man-world](https://github.com/Brytenwally/mod-10-man-world) is in the builds from 48 on (47 failed), idle until
   `configs\modules\mod-10-man-world.conf(.dist)` exists. The build's package has the `.conf.dist`; `install.bat` copies
   it only when the user answers y to "Turn on 10 Man World? (y/N)" or the server has it already (it makes every
@@ -393,7 +397,7 @@ patch, `server\worldserver.exe`, `server\authserver.exe`, the two `.conf.dist` f
 `pkg48.py` in `_claude_tools\work` on the copy (change its build, commits and folder names; without `--write` it only lists).
 Then rehearse the update in the container rig: install the last package, the new one over it, revert, and compare. An update
 over an older install keeps the user's settings and only appends the options `playerbots.conf` lacks (83 for build 48).
-Current package: `FTA-CoA-Classes-20270102-build53` (folder and .zip, build 53), made in one go with `make-package.bat`: answers
+Current package: `FTA-CoA-Classes-20270102-build53-2` (folder and .zip, build 53; `-2` has the raid frames, addon fixes and a newer patch-O), made in one go with `make-package.bat`: answers
 in the environment, `COA_BUILD` = the unzipped release, run with `Invoke-Expression ([IO.File]::ReadAllText(<make-package.bat>))`
 (no pause at the end), about 4 minutes. Then `diff -rq` it with the package before: only the intended files may differ. Rehearsed
 in the container (install, revert: databases, server and client as before) with the real world tables of `coa_world_rules.sql`.

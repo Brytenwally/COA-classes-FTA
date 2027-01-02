@@ -24,7 +24,10 @@ exit /b %RC%
 #   client\Data\    patch-J (DBCs), patch-K (class art), patch-L (character
 #                   creation screen), patch-N (starter gear), patch-O
 #                   (interface: talents, resource bars)
-#   client\Interface\AddOns\SquidBotsLite\  the SquidBots addon
+#   client\Interface\AddOns\  the SquidBots addon and the raid frames
+#                   (CompactRaidFrame, made by tools/raid-frames/adapt.py)
+#   client-fixes\  corrected files of FTA's own addons (tools/addon-fixes/
+#                   fix_addons.py); install.bat replaces only the known originals
 #   install.bat, clean-client.bat, README.txt, package.json (version and SHA-1 of each file)
 #
 #  Without the two .exe files (answer "later") everything else is packed but not
@@ -34,7 +37,8 @@ exit /b %RC%
 #  tools/dbc-merge/README.md); they are never part of the repository.
 #
 #  Answers can be given beforehand in the environment: COA_BUILD, COA_DBC,
-#  COA_ITEMS, COA_WORLD_SQL, COA_PATCHES, COA_ADDON, COA_OUT, COA_VERSION.
+#  COA_ITEMS, COA_WORLD_SQL, COA_PATCHES, COA_ADDON, COA_RAIDFRAMES,
+#  COA_FIXES, COA_OUT, COA_VERSION.
 # ---------------------------------------------------------------------------
 
 $ErrorActionPreference = 'Stop'
@@ -125,6 +129,14 @@ try {
     if ($env:COA_ADDON -or -not (& $addonOk $addonDir)) {
         $addonDir = Read-Path 'COA_ADDON' 'Folder of the SquidBots addon (Interface\AddOns\SquidBotsLite)' $addonOk 'It needs SquidBotsLite.toc and LICENSE.'
     }
+    $framesOk = { param($p) $toc = Join-Path $p 'CompactRaidFrame.toc'; (Test-Path -LiteralPath $toc) -and [IO.File]::ReadAllText($toc) -match '(?m)^## Version: \S+-CoA\d' }
+    $framesDir = Join-Path (Split-Path (Resolve-Path -LiteralPath $patchDir).ProviderPath) 'Interface\AddOns\CompactRaidFrame'  # that client's
+    if ($env:COA_RAIDFRAMES -or -not (& $framesOk $framesDir)) {
+        $framesDir = Read-Path 'COA_RAIDFRAMES' 'Folder of the raid frames addon (CompactRaidFrame, from tools\raid-frames\adapt.py)' $framesOk 'It needs CompactRaidFrame.toc with a version that ends in -CoA and a number.'
+    }
+    $fixesDir = Read-Path 'COA_FIXES' 'Folder with the corrected addon files (output of tools\addon-fixes\fix_addons.py)' {
+        param($p) Test-Path -LiteralPath (Join-Path $p 'replaces.json')
+    } 'It needs replaces.json.'
     $outRoot = Read-Path 'COA_OUT' 'Output folder for the package' { param($p) Test-Path -LiteralPath $p -PathType Container } 'That folder does not exist.'
 
     # 3. Lay out the package.
@@ -180,6 +192,8 @@ try {
     $addons = Join-Path $pkg 'client\Interface\AddOns'
     New-Item -ItemType Directory -Force $addons | Out-Null
     Copy-Item -LiteralPath $addonDir (Join-Path $addons 'SquidBotsLite') -Recurse
+    Copy-Item -LiteralPath $framesDir (Join-Path $addons 'CompactRaidFrame') -Recurse
+    Copy-Item -LiteralPath $fixesDir (Join-Path $pkg 'client-fixes') -Recurse
     Copy-Item -LiteralPath (Join-Path $Tools 'install.bat') $pkg
     Copy-Item -LiteralPath (Join-Path $Tools 'clean-client.bat') $pkg
     Copy-Item -LiteralPath (Join-Path $Tools 'README.txt') $pkg

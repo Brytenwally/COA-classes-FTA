@@ -31,9 +31,11 @@ exit /b %RC%
 #     and arena teams) and level 70 as the highest level, as in FTA.
 #   - client folder: the client patches (Data\patch-*.mpq), Wow-CoA.exe
 #     (a copy of Wow.exe that can show more than 10 classes; Wow.exe itself
-#     is never changed), the SquidBots addon (Interface\AddOns\SquidBotsLite;
-#     a newer one is kept), and the old Cache folder is moved to the backup.
-#     clean-client.bat takes all of that out of a client again.
+#     is never changed), the SquidBots addon and the raid frames (Interface\
+#     AddOns\SquidBotsLite, CompactRaidFrame; a newer one is kept), and the
+#     old Cache folder is moved to the backup. Two of FTA's addons (DBM-Core,
+#     SpellChargeCooldowns) get a corrected file, if theirs is the known one.
+#     clean-client.bat takes all but those corrections out of a client again.
 #
 #  Every file it replaces is copied to <server>\CoA-classes-backup\<time>
 #  first, with a list of what it did (manifest.json). Revert reads that list,
@@ -622,6 +624,26 @@ function Install {
         if ($rel -notlike 'Interface\AddOns\*') { Say "  client: $rel" }
         Install-File $f.FullName 'client' $client $rel
     }
+    # Corrected files of FTA's own addons: only for the version they were made from.
+    $fixes = Join-Path $Pkg 'client-fixes'
+    $list = Join-Path $fixes 'replaces.json'
+    if (Test-Path -LiteralPath $list) {
+        foreach ($fix in (Get-Content -LiteralPath $list -Raw | ConvertFrom-Json).PSObject.Properties) {
+            $part = $fix.Name.Replace('/', '\')
+            $src = Join-Path $fixes $part
+            $rel = Join-Path 'Interface\AddOns' $part
+            $dst = Join-Path $client $rel
+            if (-not (Test-Path -LiteralPath $dst)) { continue }
+            $have = Get-Sha1 $dst
+            if ($have -eq (Get-Sha1 $src)) { continue }
+            if ($have -ne $fix.Value) {
+                Say "  client: $rel is another version than the one this package corrects, and stays" 'Yellow'
+                continue
+            }
+            Install-File $src 'client' $client $rel
+            Say "  client: $rel corrected for the CoA classes"
+        }
+    }
     if ($wowOk) {
         $tmp = Join-Path $script:BackupDir 'Wow-CoA.exe.new'
         New-PatchedWow (Join-Path $client 'Wow.exe') $tmp
@@ -641,6 +663,7 @@ function Install {
     Say '- Start MySQL (if stopped), authserver and worldserver as usual.'
     Say '- Play with Wow-CoA.exe; the original Wow.exe cannot show the new classes.'
     Say '- The SquidBots addon gives orders to your bots; turn it on under AddOns on the character screen if it is off.'
+    Say '- New raid frames (CompactRaidFrame): their options are under Interface > AddOns. Without the addon the game shows its old ones.'
     Say '- NPCBots are off: playerbots take their role. To use NPCBots instead, set NpcBot.Enable = 1 in worldserver.conf.'
     Say '- The highest level is 70, as in FTA (MaxPlayerLevel in worldserver.conf).'
     Say '- Ordinary quests count in a raid group too (Quests.IgnoreRaid in worldserver.conf).'
@@ -835,8 +858,14 @@ function Undo-Install($m, $server, $client, $restorePlayers) {
                     Copy-Item -LiteralPath (Join-Path $m.dir (Join-Path $e.root $e.path)) $dst -Force
                 } elseif (Test-Path -LiteralPath $dst) {
                     Remove-Item -LiteralPath $dst -Force
-                    $dir = Split-Path $dst  # an addon's folder goes with its last file
-                    if ($e.path -like 'Interface\AddOns\*' -and -not (Get-ChildItem -LiteralPath $dir -Force)) { Remove-Item -LiteralPath $dir }
+                    if ($e.path -match '^Interface[\\/]AddOns[\\/]') {  # an addon's folders go with their last file
+                        $top = Join-Path $roots[$e.root] 'Interface\AddOns'
+                        $dir = Split-Path $dst
+                        while ($dir.Length -gt $top.Length -and -not (Get-ChildItem -LiteralPath $dir -Force)) {
+                            Remove-Item -LiteralPath $dir
+                            $dir = Split-Path $dir
+                        }
+                    }
                 }
             }
             'conf' {

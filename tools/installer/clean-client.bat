@@ -16,8 +16,9 @@ exit /b %RC%
 #  and its databases are not touched (install.bat, Revert, does that).
 #
 #  Removes: Data\patch-J, K, L, N and O.mpq, Wow-CoA.exe, the Cache folder
-#  (the game makes a new one) and, if you want, the SquidBots addon with its
-#  saved settings. A patch that is not the one of this package is asked about
+#  (the game makes a new one) and, if you want, the SquidBots and CompactRaidFrame
+#  addons with their saved settings. The corrected files of DBM and
+#  SpellChargeCooldowns stay: they work the same without the CoA classes. A patch that is not the one of this package is asked about
 #  first. Nothing is deleted before you confirm the list.
 #
 #  To play the CoA classes again, run install.bat again.
@@ -26,7 +27,7 @@ exit /b %RC%
 $ErrorActionPreference = 'Stop'
 $Pkg = $env:COA_PKG
 $Patches = 'patch-J.mpq', 'patch-K.mpq', 'patch-L.mpq', 'patch-N.mpq', 'patch-O.mpq'
-$Addon = 'SquidBotsLite'
+$Addons = 'SquidBotsLite', 'CompactRaidFrame'
 
 function Say($text, $color = 'Gray') { Write-Host $text -ForegroundColor $color }
 
@@ -78,15 +79,17 @@ try {
         if (Test-Path -LiteralPath $path) { $remove += $path }
     }
 
-    $addonDir = Join-Path (Join-Path (Join-Path $client 'Interface') 'AddOns') $Addon
     $wtf = Join-Path (Join-Path $client 'WTF') 'Account'
-    $addonPaths = @()
-    if (Test-Path -LiteralPath $addonDir) { $addonPaths += $addonDir }
-    if (Test-Path -LiteralPath $wtf) {
-        $addonPaths += @(Get-ChildItem -LiteralPath $wtf -Recurse -File | Where-Object {
-            $_.Name -in "$Addon.lua", "$Addon.lua.bak" -and $_.Directory.Name -eq 'SavedVariables' } | ForEach-Object { $_.FullName })
+    foreach ($addon in $Addons) {
+        $addonDir = Join-Path (Join-Path (Join-Path $client 'Interface') 'AddOns') $addon
+        $addonPaths = @()
+        if (Test-Path -LiteralPath $addonDir) { $addonPaths += $addonDir }
+        if (Test-Path -LiteralPath $wtf) {
+            $addonPaths += @(Get-ChildItem -LiteralPath $wtf -Recurse -File | Where-Object {
+                $_.Name -in "$addon.lua", "$addon.lua.bak" -and $_.Directory.Name -eq 'SavedVariables' } | ForEach-Object { $_.FullName })
+        }
+        if ($addonPaths -and (Read-Host "Remove the addon $addon and its saved settings too? (y/n)") -eq 'y') { $remove += $addonPaths }
     }
-    if ($addonPaths -and (Read-Host 'Remove the SquidBots addon and its saved settings too? (y/n)') -eq 'y') { $remove += $addonPaths }
 
     if (-not $remove) { Say 'There is nothing to remove.' 'Green'; exit 0 }
     Say ''
@@ -96,7 +99,7 @@ try {
         if ($path -match '[\\/]SavedVariables[\\/]') { $settings++; continue }
         Say "  $path"
     }
-    if ($settings) { Say "  $settings files with the addon's settings in the WTF folder" }
+    if ($settings) { Say "  $settings files with the addons' settings in the WTF folder" }
     if ((Read-Host 'Delete them? (y/n)') -ne 'y') { Say 'Nothing done.'; exit 0 }
     foreach ($path in $remove) { Remove-Item -LiteralPath $path -Recurse -Force }
 
