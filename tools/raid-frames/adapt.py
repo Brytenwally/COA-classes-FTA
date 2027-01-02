@@ -159,7 +159,7 @@ for p in glob.glob('**/*.lua',root_dir=R,recursive=True):
 sub('CompactRaidFrame.toc','\nembeds.xml','\nEnv.lua\nembeds.xml')
 sub('CompactRaidFrame.toc','Dependence\\load.xml','CoA.lua\nDependence\\load.xml')
 sub('CompactRaidFrame.toc','## SavedVariables: CompactRaidFrameDB','## SavedVariables: CompactRaidFrameDB, CompactRaidFrameCoADB')
-sub('CompactRaidFrame.toc','## Version: 1.2.2','## Version: 1.2.2-CoA1')
+sub('CompactRaidFrame.toc','## Version: 1.2.2','## Version: 1.2.2-CoA2')
 sub('CompactRaidFrame.toc','## Title: Compact Raid Frames','## Title: Compact Raid Frames |cff1784d1(CoA)|r')
 
 # --- locales: never replace a text the client has
@@ -272,3 +272,32 @@ for f in('CanApplyAura.lua','SpellGetVisibilityInfo.lua'):
     wr(L+f,s)
 
 os.remove(R+'Templates/SecureUIPanelTemplates.xml')
+
+# --- combat: the client blocks Show/Hide of the unit frames. Frames of a group get the secure unit watch the single
+# frames have already: it shows and hides them in combat too. The addon's own Show/Hide only out of combat.
+sub('CompactUnitFrame.lua','''        frame.unitExists = true;
+        frame:Show();''','''        frame.unitExists = true;
+        if ( not InCombatLockdown() and not frame:IsShown() ) then
+            frame:Show();
+        end''')
+sub('CompactUnitFrame.lua','''        CompactUnitFrame_ClearWidgetSet(frame);
+        frame:Hide();''','''        CompactUnitFrame_ClearWidgetSet(frame);
+        if ( not InCombatLockdown() and frame:IsShown() ) then
+            frame:Hide();
+        end''')
+sub('CompactRaidGroup.lua','''        CompactUnitFrame_SetUpdateAllEvent(unitFrame, "RAID_ROSTER_UPDATE");
+''','''        CompactUnitFrame_SetUpdateAllEvent(unitFrame, "RAID_ROSTER_UPDATE");
+        RegisterUnitWatch(unitFrame);
+''')
+sub('CompactPartyFrame.lua','''    self.title:SetText(PARTY);''','''    for i=1, MEMBERS_PER_RAID_GROUP do
+        RegisterUnitWatch(_G[self:GetName().."Member"..i]);
+    end
+
+    self.title:SetText(PARTY);''')
+# Changing the profile resizes and moves them: after combat (PLAYER_REGEN_ENABLED calls this again).
+sub('CUFProfiles/CompactUnitFrameProfiles.lua','''function CompactUnitFrameProfiles_CheckAutoActivation()
+''','''function CompactUnitFrameProfiles_CheckAutoActivation()
+	if ( InCombatLockdown() ) then
+		return;
+	end
+''')

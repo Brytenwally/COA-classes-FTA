@@ -4,7 +4,7 @@
 
 Stock files: git clone https://github.com/wowgaming/3.3.5-interface-files. Errors in Interface\\FrameXML come from the
 stand-in answers; none may name Interface\\AddOns\\CompactRaidFrame (PRIEST: IsEquippedItem is missing in the
-simulator). REPLACED must not list Mixin, C_Timer, SetAtlas, ...: those belong to patch-O. About 10 s a class.
+simulator). BLOCKED must be empty. REPLACED must not list Mixin, C_Timer, SetAtlas, ...: those belong to patch-O. About 10 s a class.
 """
 import sys,os,re,glob,time,argparse
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','ui-sim'))
@@ -97,6 +97,20 @@ def run():
     ui.run_lua('BEFORE={} for k,v in pairs(_G) do BEFORE[k]=v end TEX=getmetatable(CreateFrame("Frame"):CreateTexture()).__index BT={} for k,v in pairs(TEX) do BT[k]=v end','snap')
     t=time.time(); mark=len(ui.errors); nlog=len(ui.log)
     s.load_addon('CompactRaidFrame'); print('addon loaded %.1fs'%(time.time()-t))
+    # the client's combat rule: these calls on a secure frame, its parents or anchors are blocked
+    blocked={}
+    secure=re.compile(r'Compact(RaidFrame\d+|RaidGroup\d+(Member\d+)?|PartyFrame(Member\d+)?|RaidFrameManager|RaidFrameContainer)$|CompactRaidFrameManagerContainerResizeFrame$')
+    def guard(name,f):
+        def call(t=None,*v):
+            w=ui.widget(t)
+            fr=L.stack[-1].proto if L.stack else None  # the client's own secure state driver may
+            if state['combat'] and w and w.name and secure.match(w.name) and not (fr and 'FrameXML\\Secure' in fr.chunk): blocked[w.name+':'+name]=blocked.get(w.name+':'+name,0)+1; return None
+            return f(t,*v)
+        return call
+    for tab,_ in ui.methods.values():
+        for n in 'Show Hide SetPoint ClearAllPoints SetAllPoints SetAttribute SetParent SetWidth SetHeight SetSize SetScale SetFrameLevel SetFrameStrata EnableMouse RegisterForClicks'.split():
+            if n in tab.d: tab.d[n]=guard(n,tab.d[n])
+    g['InCombatLockdown']=lambda *_:state['combat']
     def errs(tag):
         nonlocal mark
         e=ui.errors[mark:]; mark=len(ui.errors); seen=set(); print('==',tag,len(e),'errors')
@@ -131,10 +145,20 @@ def run():
           SimPrint(f:GetName() or "?",f.unit,f.name and f.name:GetText(),string.format("%.2f %.2f %.2f",f.healthBar:GetStatusBarColor()),"role",CompactRaidFrameEnv and CompactRaidFrameEnv.UnitGroupRoles(f.unit) or UnitGroupRoles(f.unit),"buffs"..b,"debuffs"..d) end end SimPrint(n,"frames")''','list'); errs('list')
     print('--- PARTY'); show('party')
     state['combat']=1; fire('PLAYER_REGEN_DISABLED'); print('--- PARTY in combat'); show('combat'); state['combat']=None; fire('PLAYER_REGEN_ENABLED')
-    state['raid']=10; state['party']=4
+    # somebody joins and leaves during the fight
+    def fight(tag):
+        state['combat']=1; fire('PLAYER_REGEN_DISABLED')
+        for n in (state['raid']+1,state['raid']-1,state['raid']+1,state['raid']) if state['raid'] else ():
+            state['raid']=n
+            for e in('PARTY_MEMBERS_CHANGED','RAID_ROSTER_UPDATE','PARTY_LEADER_CHANGED'): fire(e)
+        for e in('PARTY_MEMBERS_CHANGED','RAID_ROSTER_UPDATE','PLAYER_ENTERING_WORLD','UPDATE_ACTIVE_BATTLEFIELD'): fire(e)
+        for u in('player','party1','raid2'): fire('UNIT_PET',u); fire('UNIT_FLAGS',u); fire('UNIT_NAME_UPDATE',u)
+        print('BLOCKED in combat,',tag+':',dict(blocked)); blocked.clear(); state['combat']=None; fire('PLAYER_REGEN_ENABLED'); errs('fight '+tag)
+    fight('party')
+    state['raid']=8; state['party']=4
     for e in('PARTY_MEMBERS_CHANGED','RAID_ROSTER_UPDATE'): fire(e)
-    print('--- RAID'); show('raid')
-    ui.run_lua('SetRaidProfileOption(GetActiveRaidProfile(),"keepGroupsTogether",true); CompactUnitFrameProfiles_ApplyCurrentSettings(); CompactRaidFrameManager_Toggle(CompactRaidFrameManager)','grp'); ui.tick(times=2); print('--- GROUPS'); show('groups')
+    print('--- RAID'); show('raid'); fight('raid')
+    ui.run_lua('SetRaidProfileOption(GetActiveRaidProfile(),"keepGroupsTogether",true); CompactUnitFrameProfiles_ApplyCurrentSettings(); CompactRaidFrameManager_Toggle(CompactRaidFrameManager)','grp'); ui.tick(times=2); print('--- GROUPS'); show('groups'); fight('groups')
     ui.run_lua('InterfaceOptionsFrame_OpenToCategory(CompactUnitFrameProfiles) CompactUnitFrameProfiles:Show() CompactUnitFrameProfilesNewProfileDialog:Show()','options'); ui.tick(times=2); errs('options')
     ui.run_lua('CompactRaidFrameEnv.C_PartyInfo.DoCountdown(3)','count') if 'CompactRaidFrameEnv' in g else None
     ui.tick(.5,times=10); errs('countdown')

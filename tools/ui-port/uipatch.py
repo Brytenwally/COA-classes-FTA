@@ -282,6 +282,10 @@ if CLASS_SORT_ORDER and LOCALIZED_CLASS_NAMES_MALE then
         if not LOCALIZED_CLASS_NAMES_MALE[CLASS_SORT_ORDER[i]] then table.remove(CLASS_SORT_ORDER, i) end
     end
 end
+
+-- CoA's PvE and PvP power: FTA's items have none, and they need a client function FTA lacks
+-- (GetInventoryItemTrueID). Addons take their presence for CoA's client and call them (DragonUI's tooltip).
+UnitPvEPower, UnitPvPPower = nil, nil
 """
 
 

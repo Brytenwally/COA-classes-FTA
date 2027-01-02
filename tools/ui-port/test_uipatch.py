@@ -154,6 +154,13 @@ class Globals(unittest.TestCase):
         out = subprocess.run(["lua5.1", "-"], input=lua, capture_output=True, text=True)
         self.assertEqual(out.stdout.strip(), "WARRIOR,MAGE,TINKER")
 
+    def test_no_power_functions_left(self):
+        import subprocess
+        lua = ("CoACompat = {FTAGlobals = {}}\nUnitPvEPower = print; UnitPvPPower = print\n"
+               + uipatch.RESTORE_LUA + "print(UnitPvEPower, UnitPvPPower)\n")
+        out = subprocess.run(["lua5.1", "-"], input=lua, capture_output=True, text=True)
+        self.assertEqual(out.stdout.split(), ["nil", "nil"])
+
 
 class ArchiveOrder(unittest.TestCase):
     def test_locale_patches_in_client_order(self):

@@ -325,6 +325,10 @@ Learned the hard way:
 - Why it needs adapting: unmodified it replaces `Mixin`, `C_Timer`, `CreateColor`, `IsInRaid`, `Texture:SetAtlas`, ...
   of patch-O (talent window), and errors on every aura for classes without a list of castable buffs. The adapted one keeps
   its helpers in `CompactRaidFrameEnv` (`Env.lua`: what is exported); class rules are in `CoA.lua` (own buffs, own role).
+- Combat: the client blocks Show/Hide/SetPoint/SetAttribute on secure frames (ADDON_ACTION_BLOCKED). Group members get
+  `RegisterUnitWatch`; the addon's own Show/Hide runs out of combat only. The test's BLOCKED lines must be empty.
+- CoA globals left by patch-O make addons take FTA for CoA's client (DragonUI called `UnitPvEPower`, which needs
+  `GetInventoryItemTrueID`): remove such functions in `RESTORE_LUA` (uipatch.py) when the talent window doesn't need them.
 - Not covered: incoming heals and absorbs of CoA spells, roles of other players without a Dungeon Finder role.
 - Test: `simraidframes.py` (per class about 10 s, several at once); it runs with public stock interface files.
 
