@@ -315,6 +315,19 @@ Learned the hard way:
   imports between tools (`from artpatch import ...`) fail.
 - Known gap: `Item\ObjectComponents\Weapon\1htrollspear01.blp` (Headhunter Spear) is in neither client.
 
+## Raid frames (`tools/raid-frames/`)
+
+- FTA's client has no retail-style raid frames. DragonUI's "Compact Frames" module (Modules > Advanced > Other) only
+  restyles them: without an addon that creates `CompactRaidFrameContainer` it does nothing. CoA's own addon is
+  `Ascension_CompactRaidFrames`.
+- `adapt.py <source> <new folder>` turns the public addon CompactRaidFrame 1.2.2 into the CoA version. The addon has no
+  licence: never commit it, only the script.
+- Why it needs adapting: unmodified it replaces `Mixin`, `C_Timer`, `CreateColor`, `IsInRaid`, `Texture:SetAtlas`, ...
+  of patch-O (talent window), and errors on every aura for classes without a list of castable buffs. The adapted one keeps
+  its helpers in `CompactRaidFrameEnv` (`Env.lua`: what is exported); class rules are in `CoA.lua` (own buffs, own role).
+- Not covered: incoming heals and absorbs of CoA spells, roles of other players without a Dungeon Finder role.
+- Test: `simraidframes.py` (per class about 10 s, several at once); it runs with public stock interface files.
+
 ## Repack installer (`tools/installer/`)
 
 - `make-package.bat` (maintainer) makes the package: server build from the latest FTA-Build release, a zip or a folder
