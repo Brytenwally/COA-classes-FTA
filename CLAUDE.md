@@ -190,6 +190,7 @@ row order in a DBC does not matter to the server.
 | [FTA-Build](https://github.com/Brytenwally/FTA-Build) | CI: builds the core and its modules for Windows, releases | main |
 | [mod-10-man-world](https://github.com/Brytenwally/mod-10-man-world) | raids of 10 in dungeons and battlegrounds; runs on the CoA core and on FTA | master |
 | [mod-dungeon-clear](https://github.com/Brytenwally/mod-dungeon-clear) | Dungeon Clear: tank bots lead a dungeon; upstream's copy, unchanged | coa |
+| [mod-bonusloot](https://github.com/Brytenwally/mod-bonusloot) | Our own module: dungeon and raid bosses drop extra items (written 2027-01-02, not built for Windows or tried in game yet) | main |
 | [azerothcore-wotlk-coa](https://github.com/Brytenwally/azerothcore-wotlk-coa) | CoA source, READ-ONLY; class code in `src/server/coa/` | - |
 | [mod-playerbots-COAFTA](https://github.com/Brytenwally/mod-playerbots-COAFTA) | "SquidBots": playerbots for the CoA classes, adapted to FTA (`modules/mod-playerbots`); its CLAUDE.md lists what differs | coa |
 
